@@ -1,6 +1,6 @@
 import random
-from edge import Edge
-from point import Point
+from .edge import Edge
+from .point import Point
 
 class PuzzlePiece:
     def __init__(self, edges: list[Edge], id: int):

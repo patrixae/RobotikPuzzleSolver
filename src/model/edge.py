@@ -1,15 +1,20 @@
-from point import Point, rotate_point, get_angle
-
+from .point import Point, rotate_point, get_angle
 
 class Edge:
     def __init__(self, points: list[Point]) -> None:
         self.points = points
+        self.male = self.__is_male()
+
+        def __is_male(self) -> bool:
+            y_values: list(float) = [ p.y for p in self.points ]
+            return (max(y) - min(y)) > 0 # This should never be 0
 
     def normalize(self):
         angle = get_angle(self.points[0], self.points[-1])
         self.rotate_points(self.points[0], -angle)
         self.transform_from(self.points[0])
         self.abs()
+        # Store the male feature
 
     def transform_to(self, point: Point):
         self.points = [Point(p.x + point.x, p.y + point.y) for p in self.points]
@@ -28,6 +33,3 @@ class Edge:
 
     def abs(self):
         self.points = [Point(p.x, abs(p.y)) for p in self.points]
-
-
-# 10 - 20

@@ -6,6 +6,7 @@ class Point:
     x: float
     y: float
 
+# TODO: Make this a class function
 def rotate_point(p1: Point, center: Point, angle: float) -> Point:
     cos_theta = math.cos(angle)
     sin_theta = math.sin(angle)
@@ -20,9 +21,10 @@ def rotate_point(p1: Point, center: Point, angle: float) -> Point:
 
     return Point(x_new, y_new)
 
+# TODO: Make this a class function
 def get_length_between(p1: Point, p2: Point) -> float:
     return math.sqrt(math.pow(p1.x - p2.x, 2) + math.pow(p1.y - p2.y, 2))
 
+# TODO: Make this a class function
 def get_angle(p1: Point, p2: Point) -> float:
     return math.atan2(p2.y - p1.y, p2.x - p1.x)
-
