@@ -1,6 +1,6 @@
 import random
-from edge import Edge
-from point import Point, get_length_between, get_angle
+from puzzle_solver.model.edge import Edge
+from puzzle_solver.model.point import Point, get_length_between, get_angle
 
 def generate_edge_between(p1: Point, p2: Point, inverted: bool = False) -> Edge:
     '''

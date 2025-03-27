@@ -1,9 +1,9 @@
 import random
-from puzzle import Puzzle
-from point import Point
-from edge import Edge
-from puzzle_piece import PuzzlePiece
-from generator.edge_generator import generate_edge_between, generate_straight_edge_between
+from puzzle_solver.model.puzzle import Puzzle
+from puzzle_solver.model.point import Point
+from puzzle_solver.model.edge import Edge
+from puzzle_solver.model.puzzle_piece import PuzzlePiece
+from .edge_generator import generate_edge_between, generate_straight_edge_between
 
 pize_width = 10
 pize_height = 8

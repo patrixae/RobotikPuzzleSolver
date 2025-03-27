@@ -1,6 +1,6 @@
 import random
-from puzzle_piece import PuzzlePiece
-from point import Point
+from .puzzle_piece import PuzzlePiece
+from .point import Point
 
 class Puzzle:
     def __init__(self, pieces: list[PuzzlePiece]):
