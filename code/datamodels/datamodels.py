@@ -10,10 +10,17 @@ class Point(BaseModel):
     g: int = Field(..., description="Green color value at the given X-coordinate and Y-coordinate")
     b: int = Field(..., description="Blue color value at the given X-coordinate and Y-coordinate")
 
+    def __eq__(self, other):
+        if not isinstance(other, Point):
+            return False
+        return (self.x, self.y, self.r, self.g, self.b) == (other.x, other.y, other.r, other.g, other.b)
+
+    def __hash__(self):
+        return hash((self.x, self.y, self.r, self.g, self.b))
+
 
 class Edge(BaseModel):
     label: str = Field(..., description="Label describing the edge position at the piece (Top, Right, Bottom, Left)")
-    is_bulge: bool = Field(..., description="Whether the edge is bulge or not (Mönch/Nonne)")
     amount_points: int = Field(..., description="Number of points along this edge")
     points: Dict[int, Point] = Field(..., description="Ordered dictionary mapping point IDs"
                                                       " to their coordinates and color values")

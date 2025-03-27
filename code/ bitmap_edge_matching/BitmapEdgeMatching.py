@@ -1,64 +1,67 @@
 import pathlib
-from typing import Dict, List
+from collections import Counter
+from typing import Dict
+
 from PIL import Image
-import numpy as np
+
+from datamodels.datamodels import Edge, Point
 
 
-def load_image_files():
-    tryout_file_path = pathlib.Path('../../resources/bitmap_tryouts/')  # Todo: Prettify filepath.
-    filenames = [tryout_file_path / f.name for f in tryout_file_path.iterdir() if f.is_file()]
-    return filenames
+class BitmapEdgeMatching:
+    @classmethod
+    def load_image_files(cls):
+        tryout_file_path = pathlib.Path('../../resources/bitmap_tryouts/')  # Todo: Prettify filepath.
+        filenames = [tryout_file_path / f.name for f in tryout_file_path.iterdir() if f.is_file()]
+        return filenames
 
+    @classmethod
+    def images_as_edges(cls) -> Dict[int, Edge]:
+        edges: Dict[int, Edge] = {}
+        for identifier, file_path in enumerate(cls.load_image_files()):
+            image = Image.open(file_path, "r")
+            edge = cls.image_to_edge(image=image)
+            edges[identifier] = edge
+        return edges
 
-def convert_image_to_matrix(image: Image, ):
-    # Later in development this step will not be necessary anymore and deleted.
-    # This is just for experimental purposes.
-    width, height = image.size
-    matrix = np.zeros((height, width))
-    for y in range(height):  # Each pixel has coordinates
-        for x in range(width):
-            SRGB = image.getpixel((x, y))
-            S, R, G, B = SRGB  # Extract RGB values
-            if B == 255:
-                # print(y, x)
-                matrix[y, x] = 1
-    return matrix
+    @classmethod
+    def find_overlap(cls, anchor_points, fixture_points):
+        # Todo: Could most definitely be solved better.
+        fused_points = list(anchor_points.values()) + list(fixture_points.values())
+        counter = Counter(fused_points)
+        return [point for point, count in counter.items() if count > 1]
 
+    @classmethod
+    def image_to_edge(cls, image: Image):
+        width, height = image.size
+        points = {}
+        count = 0
+        for y in range(height):  # Each pixel has coordinates
+            for x in range(width):
+                SRGB = image.getpixel((x, y))
+                S, R, G, B = SRGB  # Extract RGB values
+                if B == 255:
+                    points[count] = Point(y=y, x=x, r=0, g=0, b=0)
+                    count += 1
+        return Edge(points=points, amount_points=count, label="Top")
 
-def images_as_matrices() -> Dict[int, np.array]:
-    bitmaps: Dict[int, np.array] = {}
-    for identifier, file_path in enumerate(load_image_files()):
-        image = Image.open(file_path, "r")
-        bitmap = convert_image_to_matrix(image=image)
-        bitmaps[identifier] = bitmap
-    return bitmaps
+    @classmethod
+    def compare_edges(cls, anchor_edge: Edge, fixture_edge: Edge) -> float:
+        overlapping_points = cls.find_overlap(anchor_edge.points, fixture_edge.points)
+        score = len(overlapping_points) / len(anchor_edge.points) * 100
+        return score
 
-
-def add_matrices(try_to_fit, fitting_matrix):
-    """
-    # Wenn die Matrizen nicht gleich lang oder gleich breit sind dann können wir die ausschließen. --> Sollte aber nach der normalisierung nicht passieren.
-    # Wir können einen %-Wert ausrechnen zu wie viel % sich die Kanten überschneiden.
-    # Anzahl der Punkte einer Kante. Dann die anderen Kanten aufaddieren und 2er zählen.
-    # 2er-Anzahl durch die Anzahl der ursprungs-1er teilen * 100 für einen primitiven Fitting Score in %.
-    """
-    origin_unique_values, origin_counts = np.unique(try_to_fit, return_counts=True)
-    origin_occurences = dict(zip(origin_unique_values, origin_counts))
-    result = try_to_fit + fitting_matrix
-    unique_values, counts = np.unique(result, return_counts=True)
-    occurences = dict(zip(unique_values, counts))
-    twos_count = 0
-    if 2 in occurences:
-        twos_count = occurences[2]
-    score = twos_count / origin_occurences[1]
-    return score
+    @classmethod
+    def main(cls):
+        edges = BitmapEdgeMatching.images_as_edges()
+        anchor_identifier = 0
+        anchor_edge = edges[anchor_identifier]
+        for fixture_identifier in edges.keys():
+            if anchor_identifier == fixture_identifier:
+                continue
+            fixture_edge = edges[fixture_identifier]
+            score = BitmapEdgeMatching.compare_edges(anchor_edge=anchor_edge, fixture_edge=fixture_edge)
+            print(score)
 
 
 if __name__ == '__main__':
-    bitmaps = images_as_matrices()
-    current_id = 0
-    try_to_fit = bitmaps[current_id]
-    for bitmap_id in bitmaps.keys():
-        if bitmap_id == current_id:
-            continue
-        score = add_matrices(try_to_fit, bitmaps[bitmap_id])
-        print(score)
+    BitmapEdgeMatching.main()
