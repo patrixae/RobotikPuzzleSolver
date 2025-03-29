@@ -3,9 +3,8 @@ from .edge import Edge
 from .point import Point
 
 class PuzzlePiece:
-    def __init__(self, edges: list[Edge], id: int):
+    def __init__(self, edges: list[Edge]):
         self.edges = edges
-        self.id = id
 
     def shuffle(self):
         num = random.randint(0,3)

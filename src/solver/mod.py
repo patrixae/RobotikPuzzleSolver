@@ -1,8 +1,9 @@
 
 from typing import TypeAlias
 
-Propability: TypeAlias = float # to be moved
-EdgeMatchMatrix: TypeAlias = list[list[Propability]]
+Probability: TypeAlias = float # to be moved
+Rotation: TypeAlias = int # to be moved
+EdgeMatchMatrix: TypeAlias = list[list[Probability]]
 
 class Solver:
     def __init__(self, edge_matcher, data):

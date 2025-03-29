@@ -1,9 +1,10 @@
 from .point import Point, rotate_point, get_angle
 
 class Edge:
-    def __init__(self, points: list[Point]) -> None:
+    def __init__(self, points: list[Point], id: int) -> None:
         self.points = points
         self.male = self.__is_male()
+        self.id = id
 
         def __is_male(self) -> bool:
             y_values: list(float) = [ p.y for p in self.points ]
