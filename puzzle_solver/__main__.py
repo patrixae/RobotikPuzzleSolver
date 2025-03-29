@@ -4,6 +4,7 @@ import logging
 import puzzle_solver.file_parser
 from puzzle_solver import test_data
 from puzzle_solver.edge_matcher import EdgeMatcher, EdgeMatchingAlgorithm
+from puzzle_solver.piece_matcher import PieceMatcher
 from puzzle_solver.solver import Solver
 
 
@@ -49,11 +50,12 @@ def main():
         parser.print_help()
         exit(-1)
 
-    data = test_data.get_puzzle() if args.mock else file_parser.get_puzzle(args.DATA) 
+    puzzle = test_data.get_puzzle() if args.mock else file_parser.get_puzzle(args.DATA) 
     
     edge_matcher = EdgeMatcher(args.edge_matcher)
+    piece_matcher = PieceMatcher(edge_matcher)
 
-    Solver(edge_matcher, data)
+    Solver(piece_matcher)
 
 
 if __name__ == "__main__":

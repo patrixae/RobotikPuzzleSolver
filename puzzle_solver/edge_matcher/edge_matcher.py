@@ -2,12 +2,14 @@ from enum import Enum
 
 from puzzle_solver.edge_matcher import bitmap
 from puzzle_solver.edge_matcher import nearest_neighbor
+from puzzle_solver.model.puzzle import Puzzle
+from puzzle_solver.model.edge import Edge
 
 class EdgeMatchingAlgorithm(Enum):
     BITMAP = "BITMAP"
     NEAREST_NEIGHBOR = "NEAREST_NEIGHBOR"
 
-def instantiate(alg: EdgeMatchingAlgorithm):
+def instantiate(alg: EdgeMatchingAlgorithm, puzzle: Puzzle):
     match EdgeMatchingAlgorithm(alg):
         case EdgeMatchingAlgorithm.BITMAP:
             return bitmap.edge_matcher.EdgeMatcher()
@@ -18,8 +20,11 @@ def instantiate(alg: EdgeMatchingAlgorithm):
 
 
 class EdgeMatcher:
-    def __init__(self, chosen_algs: list(EdgeMatchingAlgorithm)):
+    def __init__(self, chosen_algs: list(EdgeMatchingAlgorithm), ):
         if chosen_algs is None:
             chosen_algs = [ opt.value for opt in EdgeMatchingAlgorithm ]
 
-        self.egde_matcher = [ instantiate(alg) for alg in chosen_algs ]
+        self.edge_matcher = [ instantiate(alg) for alg in chosen_algs ]
+
+    def match(self, edge: Edge)->Edge:
+        return self.edge_matcher.match(edge)

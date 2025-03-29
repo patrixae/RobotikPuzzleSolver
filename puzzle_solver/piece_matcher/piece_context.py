@@ -1,11 +1,17 @@
 from dataclasses import dataclass
 from typing import Optional
 
-from lib.model.edge import Edge
+from puzzle_solver.model.edge import Edge
 
 @dataclass
 class PieceContext:
-    top_edge: Optional[Edge]
-    right_edge: Optional[Edge]
-    bottom_edge: Optional[Edge]
-    left_edge: Optional[Edge]
+    top_edge: Optional[Edge] = None
+    right_edge: Optional[Edge] = None
+    bottom_edge: Optional[Edge] = None
+    left_edge: Optional[Edge] = None
+
+    def __iter__(self):
+        yield self.top_edge
+        yield self.right_edge
+        yield self.bottom_edge
+        yield self.left_edge

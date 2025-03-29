@@ -28,3 +28,8 @@ class Edge:
 
     def abs(self):
         self.points = [Point(p.x, abs(p.y)) for p in self.points]
+
+    def __sub__(self, other: "Edge") -> "Edge":
+        assert len(self.points) == len(other.points), \
+        f"to subtract two points their length must be equal, {len(self.points)} == {len(other.points)}"
+        return Edge([p1 - p2 for p1, p2 in zip(self.points, other.points)])
