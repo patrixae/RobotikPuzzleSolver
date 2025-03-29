@@ -1,7 +1,9 @@
 import pathlib
 from collections import Counter
-from typing import Dict
+from typing import Dict, Tuple
 
+import numpy as np
+import pandas as pd
 from PIL import Image
 
 from datamodels.datamodels import Edge, Point
@@ -45,22 +47,41 @@ class BitmapEdgeMatching:
         return Edge(points=points, amount_points=count, label="Top")
 
     @classmethod
-    def compare_edges(cls, anchor_edge: Edge, fixture_edge: Edge) -> float:
+    def compare_edges(cls, anchor_edge: Edge, fixture_edge: Edge) -> Tuple[float, float]:
         overlapping_points = cls.find_overlap(anchor_edge.points, fixture_edge.points)
+        # Score-unidirectional: edges can have different amount of pixels. If one edge has 5 pixels and the other one has 3,
+        # the 3 pixel edge can be mapped to 3 of the 5 pixels in the other edge, scoring 100%.
+        # The 5 pixel edge can only match 3 pixels in the 3 pixel edge, therefore the score can only be 3/5*1ß0.
         score = len(overlapping_points) / len(anchor_edge.points) * 100
-        return score
+        # Score-bidirectional: possibility of edge matching should be the same for two edges, regardless which is anchor_edge and which is fixture_edge
+        score_bidirectional = (len(overlapping_points) * 2) / (len(anchor_edge.points) + len(fixture_edge.points)) * 100
+        return score, score_bidirectional
 
     @classmethod
     def main(cls):
         edges = BitmapEdgeMatching.images_as_edges()
-        anchor_identifier = 0
-        anchor_edge = edges[anchor_identifier]
-        for fixture_identifier in edges.keys():
-            if anchor_identifier == fixture_identifier:
-                continue
-            fixture_edge = edges[fixture_identifier]
-            score = BitmapEdgeMatching.compare_edges(anchor_edge=anchor_edge, fixture_edge=fixture_edge)
-            print(score)
+        amount_edges = len(edges)
+
+        row_names = list(edges.keys())
+        col_names = list(edges.keys())
+
+        score_matrix = np.zeros((amount_edges, amount_edges), dtype=np.float32)
+        score_matrix_bi = np.zeros((amount_edges, amount_edges), dtype=np.float32)
+        df = pd.DataFrame(score_matrix, index=row_names, columns=col_names)
+        df_biscore = pd.DataFrame(score_matrix_bi, index=row_names, columns=col_names)
+
+        for anchor_identifier in edges.keys():
+            anchor_edge = edges[anchor_identifier]
+            for fixture_identifier in edges.keys():
+                if anchor_identifier == fixture_identifier:
+                    df.loc[anchor_identifier, fixture_identifier] = None
+                    df_biscore.loc[anchor_identifier, fixture_identifier] = None
+                    continue
+                fixture_edge = edges[fixture_identifier]
+                score, score_bidirectional = BitmapEdgeMatching.compare_edges(anchor_edge=anchor_edge,
+                                                                              fixture_edge=fixture_edge)
+                df.loc[anchor_identifier, fixture_identifier] = score
+                df_biscore.loc[anchor_identifier, fixture_identifier] = score_bidirectional
 
 
 if __name__ == '__main__':
