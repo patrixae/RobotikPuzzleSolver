@@ -7,3 +7,4 @@ ROWS    = 10
 def get_puzzle() -> Puzzle:
     puzzle = Generator(ROWS, COLUMNS).generate()
     puzzle.shuffle()
+    return puzzle

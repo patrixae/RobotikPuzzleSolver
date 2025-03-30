@@ -1,10 +1,10 @@
-from puzzle_solver.model.edge import Edge
-from puzzle_solver.model.puzzle import Puzzle
+from ..edge_matcher import EdgeMatcher
+from puzzle_solver.model import Edge, Puzzle
 
-class EdgeMatcher:
+class NearestEdgeMatcher(EdgeMatcher):
     def __init__(self, puzzle: Puzzle):
         pass
     
     def match(self, edge: Edge) -> Edge:
-        pass
+        raise Exception("not implemented")
 

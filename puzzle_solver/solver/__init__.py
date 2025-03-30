@@ -1,1 +1,1 @@
-from .solver import Solver, EdgeMatchMatrix
+from .ring_solver import RingSolver

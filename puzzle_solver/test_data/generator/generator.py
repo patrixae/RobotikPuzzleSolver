@@ -22,8 +22,8 @@ class Generator:
 
 
     def __generate_corner(self, row_nr: int, col_nr: int) -> Point:
-        x = col_nr * pize_width
-        y = row_nr * pize_height
+        x: float = col_nr * pize_width
+        y: float = row_nr * pize_height
 
         if row_nr != 0 and row_nr != self.rows:
             y += (random.random() - 0.5) * pize_height * 0.4

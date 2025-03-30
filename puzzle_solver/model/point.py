@@ -6,6 +6,12 @@ class Point:
     x: float
     y: float
 
+    def __sub__(self, other: "Point")->"Point":
+        return Point(self.x -other.x, self.y- other.y)
+
+    def length(self)->float:
+        return math.sqrt(math.pow(self.x, 2) + math.pow(self.y, 2))
+
 # TODO: Make this a class function
 def rotate_point(p1: Point, center: Point, angle: float) -> Point:
     cos_theta = math.cos(angle)

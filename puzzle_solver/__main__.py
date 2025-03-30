@@ -1,11 +1,11 @@
 from argparse import ArgumentParser
 import logging
 
-import puzzle_solver.file_parser
-from puzzle_solver import test_data
-from puzzle_solver.edge_matcher import EdgeMatcher, EdgeMatchingAlgorithm
-from puzzle_solver.piece_matcher import PieceMatcher
-from puzzle_solver.solver import Solver
+from puzzle_solver import file_parser
+from puzzle_solver.test_data import test_data
+from puzzle_solver.edge_matcher import CompositeEdgeMatcher, EdgeMatchingAlgorithm
+from puzzle_solver.piece_matcher import PieceMatcherImpl
+from puzzle_solver.solver.ring_solver import RingSolver
 
 
 def arg_parse() -> ArgumentParser:
@@ -34,7 +34,7 @@ def arg_parse() -> ArgumentParser:
 def set_log_level(log_level: str):
     numeric_level = getattr(logging, log_level.upper(), None)
     if not isinstance(numeric_level, int):
-        raise ValueError(f'Invalid log level: {args.log_level}')
+        raise ValueError(f'Invalid log level: {log_level}')
 
     logging.basicConfig(level=numeric_level)
 
@@ -52,10 +52,9 @@ def main():
 
     puzzle = test_data.get_puzzle() if args.mock else file_parser.get_puzzle(args.DATA) 
     
-    edge_matcher = EdgeMatcher(args.edge_matcher)
-    piece_matcher = PieceMatcher(edge_matcher)
-
-    Solver(piece_matcher)
+    edge_matcher = CompositeEdgeMatcher(args.edge_matcher, puzzle)
+    piece_matcher = PieceMatcherImpl(edge_matcher)
+    RingSolver(piece_matcher)
 
 
 if __name__ == "__main__":
