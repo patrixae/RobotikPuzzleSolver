@@ -20,7 +20,4 @@ class PuzzlePiece:
             edge.normalize()
 
     def get_points(self) -> list[Point]:
-        points: list[Point] = []
-        for edge in self.edges:
-            points += edge.get_points()
-        return points
+        return [point for edge in self.edges for point in edge.get_points()]

@@ -26,5 +26,5 @@ class CompositeEdgeMatcher(EdgeMatcher):
 
         self.edge_matcher = [ instantiate(alg, puzzle) for alg in chosen_algs ]
 
-    def match(self, edge: Edge)->Edge:
+    def match(self, edge: Edge) -> Edge:
         raise Exception("not implemented")

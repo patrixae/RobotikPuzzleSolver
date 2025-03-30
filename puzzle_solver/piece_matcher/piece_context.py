@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from typing import Optional
+from typing import Iterator, Optional
 
 from puzzle_solver.model import Edge
 
@@ -10,7 +10,7 @@ class PieceContext:
     bottom_edge: Optional[Edge] = None
     left_edge: Optional[Edge] = None
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[Optional["Edge"]]:
         yield self.top_edge
         yield self.right_edge
         yield self.bottom_edge
