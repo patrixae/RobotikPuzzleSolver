@@ -1,0 +1,13 @@
+from puzzle_solver.test_data import get_puzzle
+from puzzle_solver.piece_matcher import PieceContext
+from .mock_piece_matcher import MockPieceMatcher
+import unittest
+
+class TestMockPieceMatcher(unittest.TestCase):
+    def test_matches_piece(self):
+        puzzle = get_puzzle(3, 3)
+        top = puzzle.pieces[4]
+        bottom = puzzle.pieces[1]
+
+        piece_matcher = MockPieceMatcher(puzzle)
+        piece_matcher.match_piece(PieceContext())
