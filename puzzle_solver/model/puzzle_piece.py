@@ -3,7 +3,7 @@ from .edge import Edge
 from .point import Point
 
 class PuzzlePiece:
-    def __init__(self, edges: list[Edge], id: int):
+    def __init__(self, edges: list[Edge], id: str):
         self.edges = edges
         self.id = id
 

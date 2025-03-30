@@ -1,8 +1,13 @@
 from .point import Point, rotate_point, get_angle
 
 class Edge:
-    def __init__(self, points: list[Point]):
+    def __init__(self, points: list[Point], id: str) -> None:
         self.points = points
+        self._id = id
+
+    @property
+    def id(self):
+        return self._id 
 
     def normalize(self):
         angle = get_angle(self.points[0], self.points[-1])
@@ -31,4 +36,4 @@ class Edge:
     def __sub__(self, other: "Edge") -> "Edge":
         assert len(self.points) == len(other.points), \
         f"to subtract two points their length must be equal, {len(self.points)} == {len(other.points)}"
-        return Edge([p1 - p2 for p1, p2 in zip(self.points, other.points)])
+        return Edge([p1 - p2 for p1, p2 in zip(self.points, other.points)], f"{self._id} - {other._id}")
