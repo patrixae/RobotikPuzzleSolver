@@ -15,3 +15,10 @@ class PieceContext:
         yield self.right_edge
         yield self.bottom_edge
         yield self.left_edge
+
+    def get_context_size(self)-> int:
+        size = 0
+        for edge in self:
+            if edge is not None:
+                size += 1
+        return size

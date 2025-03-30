@@ -3,7 +3,7 @@ from typing import Literal
 
 @dataclass
 class PieceMatchResult:
-    id: int
+    id: str
     edge: Literal[0,1,2,3]
     probability: float
     
