@@ -7,4 +7,3 @@ class BitmapEdgeMatcher(EdgeMatcher):
     
     def match(self, edge: Edge) -> Edge:
         raise Exception("not implemented")
-
