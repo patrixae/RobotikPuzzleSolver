@@ -6,18 +6,59 @@ from puzzle_solver.model.puzzle import Puzzle
 from puzzle_solver.model.edge import Edge
 from puzzle_solver.piece_matcher import PieceContext, PieceMatchResult, PieceMatcher
 
+piece_return_count = 10
+
 class MockPieceMatcher(PieceMatcher):
     def __init__(self, puzzle: Puzzle):
         self.puzzle = deepcopy(puzzle)
         self.puzzle.normalize()
-        edges = puzzle.get_edges()
+
+        pieces = self.puzzle.pieces
+        edges = []
+        self.piece_id_by_index = {}
+        self.indices_by_edge_id = {}
+        self.edge_number_by_index = {}
+
+        i=0
+        for piece in pieces:
+            for edge_number, edge in enumerate(piece.edges):
+                edges.append(edge)
+                self.piece_id_by_index[i] = piece.id
+                self.indices_by_edge_id[edge.id] = i
+                self.edge_number_by_index[i] = edge_number
+                i+=1
         self.edge_match_matrix = compute_match_matrix(edges)
-    
 
     def match_piece(self, context: PieceContext) -> list[PieceMatchResult]:
+        combined_probabilities: dict[int, float] = {}
+        context_size = context.get_context_size()
         for edge in context:
-            print(edge)
-        raise Exception("not implemented")
+            if edge is None:
+                continue
+            index = self.indices_by_edge_id[edge.id]
+            top_propabilities = self.get_top_probabilities(index)
+            for top_i, top_prob in top_propabilities.items():
+                if top_i not in combined_probabilities:
+                    combined_probabilities[top_i] = 0
+                combined_probabilities[top_i] += top_prob/context_size
+        top_matches = sorted(combined_probabilities.items(), key=lambda it: it[1], reverse=True)
+        return [self.get_result(match[0], match[1]) for match in top_matches]
+
+    def get_result(self, index: int, propability: float)-> PieceMatchResult:
+        return PieceMatchResult(
+            self.piece_id_by_index[index],
+            self.edge_number_by_index[index],
+            propability
+        )
+
+    def get_top_probabilities(self, index: int) -> dict[int, float]:
+        probabilities = self.edge_match_matrix[index]
+        sorted_indices = sorted(range(len(probabilities)), key=lambda i: probabilities[i], reverse=True)
+        top_indices = sorted_indices[:min(len(probabilities), piece_return_count)]
+        ret: dict[int, float] = {}
+        for i in top_indices:
+            ret[i] = probabilities[i]
+        return ret
 
 def compute_match_matrix(edges: list[Edge]) -> EdgeMatchMatrix:
     matrix: EdgeMatchMatrix = []
