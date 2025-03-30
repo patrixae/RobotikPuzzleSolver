@@ -1,16 +1,17 @@
-from .point import Point, rotate_point, get_angle
+from dataclasses import dataclass
+from .point import Point
 
+@dataclass
 class Edge:
-    def __init__(self, points: list[Point], id: str) -> None:
-        self.points = points
-        self._id = id
+    points: list[Point]
+    _id: str = id # are we sure we do not want an int here?
 
     @property
     def id(self):
         return self._id 
 
     def normalize(self):
-        angle = get_angle(self.points[0], self.points[-1])
+        angle = self.points[0].get_angle(self.points[-1])
         self.rotate_points(self.points[0], -angle)
         self.transform_from(self.points[0])
         self.abs()
@@ -25,7 +26,8 @@ class Edge:
         self.points = [Point(p.x, -p.y) for p in self.points]
 
     def rotate_points(self, center: Point, angle: float):
-        self.points = [rotate_point(p, center, angle) for p in self.points]
+        for p in self.points: 
+            p.rotate_point(center, angle)
 
     def get_points(self) -> list[Point]:
         return self.points

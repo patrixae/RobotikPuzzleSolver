@@ -1,12 +1,13 @@
+from dataclasses import dataclass
 import random
 from .puzzle_piece import PuzzlePiece
 from .point import Point
 from .edge import Edge
 
+@dataclass
 class Puzzle:
-    def __init__(self, pieces: list[PuzzlePiece]):
-        self.pieces = pieces
-
+    pieces: list[PuzzlePiece]
+    
     def shuffle(self):
         random.shuffle(self.pieces)
         for piece in self.pieces:

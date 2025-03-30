@@ -1,11 +1,12 @@
+from dataclasses import dataclass
 import random
 from .edge import Edge
 from .point import Point
 
+@dataclass
 class PuzzlePiece:
-    def __init__(self, edges: list[Edge], id: str):
-        self.edges = edges
-        self.id = id
+    edges: list[Edge]
+    id: str = id
 
     def shuffle(self):
         num = random.randint(0,3)

@@ -1,6 +1,6 @@
 import random
 from puzzle_solver.model.edge import Edge
-from puzzle_solver.model.point import Point, get_length_between, get_angle
+from puzzle_solver.model.point import Point
 
 linear_sample_points = 5
 qubic_sample_points = 5
@@ -10,8 +10,8 @@ def generate_edge_between(p1: Point, p2: Point, id:str, inverted: bool = False) 
     inverted : boolean
         determines in what direction the tap will point
     '''
-    length_between = get_length_between(p1, p2)
-    angle = get_angle(p1, p2)
+    length_between = p1.get_length_to(p2)
+    angle = p1.get_angle(p2)
     edge = generate_edge(length_between, id)
     if inverted:
         edge.invert_y()
