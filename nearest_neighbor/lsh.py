@@ -8,7 +8,7 @@ def read_fvecs(fp):
 
 class Lsh():
     def __init__(self):
-        xb = read_fvecs('sift/sift_base.fvecs')
+        xb = read_fvecs('nearest_neighbor/sift/sift_base.fvecs')
 
         k = 32
         d = 128
@@ -33,13 +33,13 @@ class Lsh():
         v_dot = np.dot(v, self.hyperplane_norms.T)
         v_dot = v_dot > 0
         v_dot = v_dot.astype(int)
-        hash_str = ''.join(self.vectors[i].astype(str))
+        hash_str = ''.join(v_dot.astype(str))
         if hash_str not in self.buckets.keys():
             return 0
         return len(self.buckets[hash_str])
 
 if __name__ == '__main__':
-    xq = read_fvecs('sift/sift_query.fvecs')
+    xq = read_fvecs('nearest_neighbor/sift/sift_query.fvecs')
     lsh = Lsh()
     for i, vq in enumerate(xq):
         matches = lsh.match(vq)
