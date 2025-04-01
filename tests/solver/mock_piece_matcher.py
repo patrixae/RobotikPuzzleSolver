@@ -8,6 +8,7 @@ from puzzle_solver.piece_matcher import PieceContext, PieceMatchResult, PieceMat
 
 piece_return_count = 10
 
+
 class MockPieceMatcher(PieceMatcher):
     def __init__(self, puzzle: Puzzle):
         self.puzzle = deepcopy(puzzle)
@@ -19,14 +20,14 @@ class MockPieceMatcher(PieceMatcher):
         self.indices_by_edge_id = {}
         self.edge_number_by_index = {}
 
-        i=0
+        i = 0
         for piece in pieces:
             for edge_number, edge in enumerate(piece.edges):
                 edges.append(edge)
                 self.piece_id_by_index[i] = piece.id
                 self.indices_by_edge_id[edge.id] = i
                 self.edge_number_by_index[i] = edge_number
-                i+=1
+                i += 1
         self.edge_match_matrix = compute_match_matrix(edges)
 
     def match_piece(self, context: PieceContext) -> list[PieceMatchResult]:
@@ -40,37 +41,41 @@ class MockPieceMatcher(PieceMatcher):
             for top_i, top_prob in top_propabilities.items():
                 if top_i not in combined_probabilities:
                     combined_probabilities[top_i] = 0
-                combined_probabilities[top_i] += top_prob/context_size
-        top_matches = sorted(combined_probabilities.items(), key=lambda it: it[1], reverse=True)
+                combined_probabilities[top_i] += top_prob / context_size
+        top_matches = sorted(
+            combined_probabilities.items(), key=lambda it: it[1], reverse=True
+        )
         return [self.get_result(match[0], match[1]) for match in top_matches]
 
-    def get_result(self, index: int, propability: float)-> PieceMatchResult:
+    def get_result(self, index: int, propability: float) -> PieceMatchResult:
         return PieceMatchResult(
-            self.piece_id_by_index[index],
-            self.edge_number_by_index[index],
-            propability
+            self.piece_id_by_index[index], self.edge_number_by_index[index], propability
         )
 
     def get_top_probabilities(self, index: int) -> dict[int, float]:
         probabilities = self.edge_match_matrix[index]
-        sorted_indices = sorted(range(len(probabilities)), key=lambda i: probabilities[i], reverse=True)
-        top_indices = sorted_indices[:min(len(probabilities), piece_return_count)]
+        sorted_indices = sorted(
+            range(len(probabilities)), key=lambda i: probabilities[i], reverse=True
+        )
+        top_indices = sorted_indices[: min(len(probabilities), piece_return_count)]
         ret: dict[int, float] = {}
         for i in top_indices:
             ret[i] = probabilities[i]
         return ret
+
 
 def compute_match_matrix(edges: list[Edge]) -> EdgeMatchMatrix:
     matrix: EdgeMatchMatrix = []
     for i, edge1 in enumerate(edges):
         row: list[float] = []
         for j, edge2 in enumerate(edges):
-            if i==j:
+            if i == j:
                 row.append(0)
             else:
                 row.append(compare_edge(edge1, edge2))
         matrix.append(row)
     return matrix
+
 
 def compare_edge(e1: Edge, e2: Edge) -> float:
     diff = e1 - e2

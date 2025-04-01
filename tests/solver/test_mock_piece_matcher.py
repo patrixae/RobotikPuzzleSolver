@@ -3,6 +3,7 @@ from puzzle_solver.piece_matcher import PieceContext
 from .mock_piece_matcher import MockPieceMatcher
 import unittest
 
+
 class TestMockPieceMatcher(unittest.TestCase):
     def test_matches_piece(self):
         puzzle = get_puzzle(3, 3)
