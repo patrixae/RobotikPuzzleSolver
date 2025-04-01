@@ -1,4 +1,6 @@
 from dataclasses import dataclass
+from typing import Iterator
+
 import random
 from .puzzle_piece import PuzzlePiece
 from .point import Point
@@ -8,6 +10,9 @@ from .edge import Edge
 @dataclass
 class Puzzle:
     pieces: list[PuzzlePiece]
+
+    def __iter__(self) -> Iterator[PuzzlePiece]:
+        yield from self.pieces
 
     def shuffle(self) -> None:
         """Shuffle all pieces individually and order or pieces in puzzle"""

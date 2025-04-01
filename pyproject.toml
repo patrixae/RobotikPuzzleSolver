@@ -15,6 +15,7 @@ dev = [
   "mypy==1.15.0",
   "pylint==3.3.6",
   "pytest==8.3.5",
+  "matplotlib==3.10.1"
 ]
 
 [tool.setuptools]
@@ -31,7 +32,6 @@ disallow_subclassing_any = true
 disallow_untyped_defs = true
 local_partial_types = true
 strict_equality = true
-strict_bytes = true
 
 [tool.pylint.main]
 source-roots = ["."]

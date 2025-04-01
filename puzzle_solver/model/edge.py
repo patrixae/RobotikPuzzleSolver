@@ -1,4 +1,6 @@
 from dataclasses import dataclass
+from typing import Iterator
+
 from .point import Point
 
 
@@ -41,6 +43,9 @@ class Edge:
     def abs(self) -> None:
         """Moves every point above the x axis"""
         self.points = [Point(p.x, abs(p.y)) for p in self.points]
+
+    def __iter__(self) -> Iterator[Point]:
+        yield from self.points
 
     def __sub__(self, other: "Edge") -> "Edge":
         assert len(self.points) == len(
