@@ -3,6 +3,7 @@ from typing import Iterator, Optional
 
 from puzzle_solver.model import Edge
 
+
 @dataclass
 class PieceContext:
     top_edge: Optional[Edge] = None
@@ -16,7 +17,7 @@ class PieceContext:
         yield self.bottom_edge
         yield self.left_edge
 
-    def get_context_size(self)-> int:
+    def get_context_size(self) -> int:
         size = 0
         for edge in self:
             if edge is not None:

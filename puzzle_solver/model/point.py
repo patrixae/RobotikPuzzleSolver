@@ -1,15 +1,16 @@
 from dataclasses import dataclass
 import math
 
+
 @dataclass
 class Point:
     x: float
     y: float
 
-    def __sub__(self, other: "Point")->"Point":
-        return Point(self.x -other.x, self.y- other.y)
+    def __sub__(self, other: "Point") -> "Point":
+        return Point(self.x - other.x, self.y - other.y)
 
-    def length(self)->float:
+    def length(self) -> float:
         return math.sqrt(math.pow(self.x, 2) + math.pow(self.y, 2))
 
     def rotate_point(self, center: "Point", angle: float):

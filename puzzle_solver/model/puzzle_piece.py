@@ -3,13 +3,14 @@ import random
 from .edge import Edge
 from .point import Point
 
+
 @dataclass
 class PuzzlePiece:
     edges: list[Edge]
     id: str = id
 
     def shuffle(self):
-        num = random.randint(0,3)
+        num = random.randint(0, 3)
         for _ in range(num):
             self.rotate()
 

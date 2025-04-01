@@ -1,14 +1,15 @@
 from dataclasses import dataclass
 from .point import Point
 
+
 @dataclass
 class Edge:
     points: list[Point]
-    _id: str = id # are we sure we do not want an int here?
+    _id: str = id  # are we sure we do not want an int here?
 
     @property
     def id(self):
-        return self._id 
+        return self._id
 
     def normalize(self):
         angle = self.points[0].get_angle(self.points[-1])
@@ -26,7 +27,7 @@ class Edge:
         self.points = [Point(p.x, -p.y) for p in self.points]
 
     def rotate_points(self, center: Point, angle: float):
-        for p in self.points: 
+        for p in self.points:
             p.rotate_point(center, angle)
 
     def get_points(self) -> list[Point]:
@@ -36,6 +37,10 @@ class Edge:
         self.points = [Point(p.x, abs(p.y)) for p in self.points]
 
     def __sub__(self, other: "Edge") -> "Edge":
-        assert len(self.points) == len(other.points), \
-        f"to subtract two points their length must be equal, {len(self.points)} == {len(other.points)}"
-        return Edge([p1 - p2 for p1, p2 in zip(self.points, other.points)], f"{self._id} - {other._id}")
+        assert len(self.points) == len(
+            other.points
+        ), f"to subtract two points their length must be equal, {len(self.points)} == {len(other.points)}"
+        return Edge(
+            [p1 - p2 for p1, p2 in zip(self.points, other.points)],
+            f"{self._id} - {other._id}",
+        )

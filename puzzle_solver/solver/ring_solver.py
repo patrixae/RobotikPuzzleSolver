@@ -4,6 +4,7 @@ from puzzle_solver.piece_matcher import PieceContext, PieceMatcher, PieceMatchRe
 
 SolvedPuzzle: TypeAlias = list[list[int]]
 
+
 class RingSolver:
     """
     Ring Solver:
@@ -13,7 +14,7 @@ class RingSolver:
 
     def __init__(self, piece_matcher: PieceMatcher):
         self.piece_matcher = piece_matcher
-    
+
     def solve(self, puzzle: Puzzle) -> SolvedPuzzle:
         raise Exception("not implemented")
 

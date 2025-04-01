@@ -4,10 +4,11 @@ from .puzzle_piece import PuzzlePiece
 from .point import Point
 from .edge import Edge
 
+
 @dataclass
 class Puzzle:
     pieces: list[PuzzlePiece]
-    
+
     def shuffle(self):
         random.shuffle(self.pieces)
         for piece in self.pieces:
