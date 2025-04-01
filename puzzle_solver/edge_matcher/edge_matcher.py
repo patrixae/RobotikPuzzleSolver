@@ -1,0 +1,8 @@
+from abc import ABC, abstractmethod
+from puzzle_solver.model.edge import Edge
+
+
+class EdgeMatcher(ABC):
+    @abstractmethod
+    def match(self, edge: Edge) -> Edge:
+        pass

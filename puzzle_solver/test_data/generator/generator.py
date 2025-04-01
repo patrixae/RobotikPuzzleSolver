@@ -1,0 +1,107 @@
+import random
+from puzzle_solver.model.puzzle import Puzzle
+from puzzle_solver.model.point import Point
+from puzzle_solver.model.edge import Edge
+from puzzle_solver.model.puzzle_piece import PuzzlePiece
+from .edge_id_generator import EdgeIdGenerator
+from .edge_generator import generate_edge_between, generate_straight_edge_between
+
+pize_width = 10
+pize_height = 8
+
+
+class Generator:
+    def __init__(self, rows: int, cols: int) -> None:
+        self.rows = rows
+        self.cols = cols
+        self.edge_id_generator = EdgeIdGenerator()
+
+    def generate(self) -> Puzzle:
+        self.edge_id_generator.reset()
+        corners = self.generate_corners()
+        edges_h = self.generate_horizontal_edges(corners)
+        edges_v = self.generate_vertical_edges(corners)
+        pieces = self.generate_puzzle_pieces(edges_h, edges_v)
+        return Puzzle(pieces)
+
+    def __generate_corner(self, row_nr: int, col_nr: int) -> Point:
+        x: float = col_nr * pize_width
+        y: float = row_nr * pize_height
+
+        if row_nr != 0 and row_nr != self.rows:
+            y += (random.random() - 0.5) * pize_height * 0.4
+
+        if col_nr != 0 and col_nr != self.cols:
+            x += (random.random() - 0.5) * pize_width * 0.4
+
+        return Point(x, y)
+
+    def generate_corners(self) -> list[list[Point]]:
+        corners: list[list[Point]] = []
+        for i in range(self.rows + 1):
+            row: list[Point] = []
+            for j in range(self.cols + 1):
+                row.append(self.__generate_corner(i, j))
+            corners.append(row)
+        return corners
+
+    def generate_horizontal_edges(self, corners: list[list[Point]]) -> list[list[Edge]]:
+        edges_h: list[list[Edge]] = []
+        for row_nr, row in enumerate(corners):
+            edges_row: list[Edge] = []
+            for i in range(1, len(row)):
+                start_p = row[i - 1]
+                end_p = row[i]
+                id = self.edge_id_generator.get_next_id()
+                if row_nr == 0 or row_nr == len(corners) - 1:
+                    edges_row.append(generate_straight_edge_between(start_p, end_p, id))
+                else:
+                    edges_row.append(
+                        generate_edge_between(start_p, end_p, id, random_boolean())
+                    )
+            edges_h.append(edges_row)
+        return edges_h
+
+    def generate_vertical_edges(self, corners: list[list[Point]]) -> list[list[Edge]]:
+        edges_v: list[list[Edge]] = []
+        for row_nr in range(1, len(corners)):
+            edges_row: list[Edge] = []
+            for col_nr in range(0, len(corners[row_nr])):
+                start_p = corners[row_nr - 1][col_nr]
+                end_p = corners[row_nr][col_nr]
+                id = self.edge_id_generator.get_next_id()
+                if col_nr == 0 or col_nr == len(corners[row_nr]) - 1:
+                    edges_row.append(generate_straight_edge_between(start_p, end_p, id))
+                else:
+                    edges_row.append(
+                        generate_edge_between(start_p, end_p, id, random_boolean())
+                    )
+            edges_v.append(edges_row)
+        return edges_v
+
+    def generate_puzzle_pieces(
+        self, edges_h: list[list[Edge]], edges_v: list[list[Edge]]
+    ) -> list[PuzzlePiece]:
+        return [
+            self.generate_puzzle_pice(i, edges_h, edges_v)
+            for i in range(self.rows * self.cols)
+        ]
+
+    def generate_puzzle_pice(
+        self, number: int, edges_h: list[list[Edge]], edges_v: list[list[Edge]]
+    ) -> PuzzlePiece:
+        """0 indexed starting at 0,0"""
+        row = number // self.cols
+        col = number % self.cols
+
+        result_edges: list[Edge] = []
+        result_edges.append(edges_h[row][col])
+        result_edges.append(edges_v[row][col])
+        result_edges.append(edges_h[row + 1][col])
+        result_edges.append(edges_v[row][col + 1])
+
+        return PuzzlePiece(result_edges, str(number))
+
+
+def random_boolean():
+    return random.random() < 0.5
