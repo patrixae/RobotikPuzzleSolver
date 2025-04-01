@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from typing import Iterator
 import random
 from .edge import Edge
 from .point import Point
@@ -8,6 +9,10 @@ from .point import Point
 class PuzzlePiece:
     edges: list[Edge]
     id: str
+
+    def __iter__(self) -> Iterator[Edge]:
+        for edge in self.edges:
+            yield edge
 
     def rotate_random_amount(self) -> None:
         num = random.randint(0, 3)
