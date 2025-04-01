@@ -1,0 +1,46 @@
+import os
+import unittest
+import matplotlib.pyplot as plot
+
+from puzzle_solver.test_data import get_puzzle
+from puzzle_solver.edge_matcher.edge_match_matrix import EdgeMatchMatrix
+from .mock_piece_matcher import MockPieceMatcher
+
+
+def plot_edge_match_matrix(edge_match_matrix: EdgeMatchMatrix, alg: str):
+    def save_plot(alg: str):
+        base_dir = os.path.dirname(os.path.abspath(__file__))
+        path = os.path.join(
+            base_dir, f"../test_results/edge-match-matrix-{alg}-eval.png"
+        )
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        plot.savefig(path, bbox_inches="tight")
+        print(f"Edge-matcher evalutation written: {path}")
+
+    flattened_matrix = [i for sub in edge_match_matrix for i in sub]
+
+    counts, _, bars = plot.hist(flattened_matrix, bins=10, edgecolor="black")
+    plot.xlabel("Probability")
+    plot.ylabel("Count")
+    plot.title(f"Edge Matcher Eval: {alg}")
+    for bar, count in zip(bars, counts):
+        plot.text(
+            bar.get_x() + bar.get_width() / 2,
+            count,
+            int(count),
+            ha="center",
+            va="bottom",
+            fontsize=9,
+        )
+    save_plot(alg)
+
+
+class TestEvalEdgeMatcher(unittest.TestCase):
+    def test_mock_piece_matcher(self):
+        puzzle = get_puzzle(9, 9)
+        piece_matcher = MockPieceMatcher(puzzle)
+
+        plot_edge_match_matrix(
+            piece_matcher.edge_match_matrix,
+            "Mock-Piece-Matcher",
+        )
