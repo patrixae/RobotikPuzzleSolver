@@ -91,18 +91,18 @@ if __name__ == '__main__':
         print(f"  Exact search found nearest at index {euclidean_idx} with distance {euclidean_dist:.4f} in {euclidean_time:.6f}s")
         print(f"  Speed ratio: {euclidean_time/lsh_time:.2f}x")
 
-        # Hybrid LSH
-        hybrid_lsh = hybridLSH()
-        print("\nTesting Hybrid LSH = LSH + Euclidean")
-        for i in range(num_test_queries):
-            query = xq[i]
-        
-            hybrid_start = time.time()
-            result = hybrid_lsh.find_nearest_neighbor(query)
-            hybrid_time = time.time() - hybrid_start
+    # Hybrid LSH
+    hybrid_lsh = hybridLSH()
+    print("\nTesting Hybrid LSH = LSH + Euclidean")
+    for i in range(num_test_queries):
+        query = xq[i]
+    
+        hybrid_start = time.time()
+        result = hybrid_lsh.find_nearest_neighbor(query)
+        hybrid_time = time.time() - hybrid_start
 
-            if result:
-                nearest_index, dist = result
-                print(f"Query {i}: Found nearest index {nearest_index} with distance {dist:.4f} in {hybrid_time:.6f}s")
-            else:
-                print(f"Query {i}: NO match found in bucket")
+        if result:
+            nearest_index, dist = result
+            print(f"Query {i}: Found nearest index {nearest_index} with distance {dist:.4f} in {hybrid_time:.6f}s")
+        else:
+            print(f"Query {i}: NO match found in bucket")
