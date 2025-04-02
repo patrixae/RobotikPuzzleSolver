@@ -52,3 +52,19 @@ Run:
 ```bash
 make linting
 ```
+
+## Checking everything
+
+All static checks can be run at once with:
+
+```bash
+make check
+```
+
+## Tests
+
+All tests in the `./test` folder can be run with:
+
+```bash
+make test
+```
