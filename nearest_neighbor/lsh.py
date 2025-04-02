@@ -8,9 +8,9 @@ def read_fvecs(fp):
 
 class Lsh():
     def __init__(self):
-        xb = read_fvecs('nearest_neighbor/sift/sift_base.fvecs')
+        xb = read_fvecs('nearest_neighbor/sift/sift_base.fvecs') # Save as
 
-        k = 32
+        k = 24
         d = 128
         
         self.hyperplane_norms = np.random.rand(k, d) - .5
@@ -46,7 +46,7 @@ class Lsh():
         target_hash = ''.join(v_dot.astype(str))
         
         # If this is the only vector in its bucket, find nearest bucket
-        if target_hash not in self.buckets or len(self.buckets[target_hash]) != 1:
+        if target_hash in self.buckets:
             return None  # Not a single-vector bucket
         
         min_distance = float('inf')
@@ -70,6 +70,6 @@ if __name__ == '__main__':
     for i, vq in enumerate(xq):
         matches = lsh.match(vq)
         print(f'for vec {i}: found {matches} matches')
-        if matches == 1:  # Found a single-vector bucket
+        if matches == 0:  # Found a bucket with no match
             distance = lsh.find_nearest_bucket_distance(vq)
             print(f'Vector {i} is alone in its bucket. Nearest bucket Hamming distance: {distance}')
