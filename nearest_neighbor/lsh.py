@@ -29,21 +29,22 @@ class Lsh():
                 self.buckets[hash_str] = []
             self.buckets[hash_str].append(i)
 
-    def match(self, v):
+    def compute_hash(self, v):
         v_dot = np.dot(v, self.hyperplane_norms.T)
         v_dot = v_dot > 0
         v_dot = v_dot.astype(int)
         hash_str = ''.join(v_dot.astype(str))
+        return hash_str
+    
+    def match(self, v):
+        hash_str = self.compute_hash(v)
         if hash_str not in self.buckets.keys():
             return 0
         return len(self.buckets[hash_str])
     
     def find_nearest_bucket_distance(self, v):
         # Get the hash of the input vector
-        v_dot = np.dot(v, self.hyperplane_norms.T)
-        v_dot = v_dot > 0
-        v_dot = v_dot.astype(int)
-        target_hash = ''.join(v_dot.astype(str))
+        target_hash = self.compute_hash(v)
         
         # If this is the only vector in its bucket, find nearest bucket
         if target_hash in self.buckets:
@@ -63,6 +64,7 @@ class Lsh():
                 min_distance = distance
                 
         return min_distance if min_distance != float('inf') else None
+        
 
 if __name__ == '__main__':
     xq = read_fvecs('nearest_neighbor/sift/sift_query.fvecs')
@@ -70,6 +72,6 @@ if __name__ == '__main__':
     for i, vq in enumerate(xq):
         matches = lsh.match(vq)
         print(f'for vec {i}: found {matches} matches')
-        if matches == 0:  # Found a bucket with no match
-            distance = lsh.find_nearest_bucket_distance(vq)
-            print(f'Vector {i} is alone in its bucket. Nearest bucket Hamming distance: {distance}')
+        # if matches == 0:  # Found a bucket with no match
+        #     distance = lsh.find_nearest_bucket_distance(vq)
+        #     print(f'Vector {i} is alone in its bucket. Nearest bucket Hamming distance: {distance}')
