@@ -1,17 +1,20 @@
 from enum import Enum
 
+from puzzle_solver.model import Puzzle, Edge
 from .bitmap.edge_matcher import BitmapEdgeMatcher
 from .nearest_neighbor.edge_matcher import NearestEdgeMatcher
-from puzzle_solver.model import Puzzle, Edge
 from .edge_matcher import EdgeMatcher
 
 
 class EdgeMatchingAlgorithm(Enum):
+    """Enum containing the available Algorithms"""
+
     BITMAP = "BITMAP"
     NEAREST_NEIGHBOR = "NEAREST_NEIGHBOR"
 
 
 def instantiate(alg: EdgeMatchingAlgorithm, puzzle: Puzzle) -> EdgeMatcher:
+    """Returns the corresponding EdgeMatcher"""
     match EdgeMatchingAlgorithm(alg):
         case EdgeMatchingAlgorithm.BITMAP:
             return BitmapEdgeMatcher(puzzle)
@@ -29,4 +32,4 @@ class CompositeEdgeMatcher(EdgeMatcher):
         self.edge_matcher = [instantiate(alg, puzzle) for alg in chosen_algs]
 
     def match(self, edge: Edge) -> Edge:
-        raise Exception("not implemented")
+        raise NotImplementedError

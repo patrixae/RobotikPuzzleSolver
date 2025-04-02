@@ -6,4 +6,4 @@ from .piece_match_result import PieceMatchResult
 class PieceMatcher(ABC):
     @abstractmethod
     def match_piece(self, context: PieceContext) -> list[PieceMatchResult]:
-        pass
+        """Match a piece to all other matching pieces"""

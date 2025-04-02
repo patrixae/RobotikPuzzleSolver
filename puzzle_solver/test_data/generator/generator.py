@@ -6,8 +6,8 @@ from puzzle_solver.model.puzzle_piece import PuzzlePiece
 from .edge_id_generator import EdgeIdGenerator
 from .edge_generator import generate_edge_between, generate_straight_edge_between
 
-pize_width = 10
-pize_height = 8
+PIZE_WIDTH = 10
+PIZE_HEIGHT = 8
 
 
 class Generator:
@@ -25,14 +25,14 @@ class Generator:
         return Puzzle(pieces)
 
     def __generate_corner(self, row_nr: int, col_nr: int) -> Point:
-        x: float = col_nr * pize_width
-        y: float = row_nr * pize_height
+        x: float = col_nr * PIZE_WIDTH
+        y: float = row_nr * PIZE_HEIGHT
 
-        if row_nr != 0 and row_nr != self.rows:
-            y += (random.random() - 0.5) * pize_height * 0.4
+        if row_nr not in (0, self.rows):
+            y += (random.random() - 0.5) * PIZE_HEIGHT * 0.4
 
-        if col_nr != 0 and col_nr != self.cols:
-            x += (random.random() - 0.5) * pize_width * 0.4
+        if col_nr not in (0, self.cols):
+            x += (random.random() - 0.5) * PIZE_WIDTH * 0.4
 
         return Point(x, y)
 
@@ -52,12 +52,12 @@ class Generator:
             for i in range(1, len(row)):
                 start_p = row[i - 1]
                 end_p = row[i]
-                id = self.edge_id_generator.get_next_id()
-                if row_nr == 0 or row_nr == len(corners) - 1:
-                    edges_row.append(generate_straight_edge_between(start_p, end_p, id))
+                edge_id = self.edge_id_generator.get_next_id()
+                if row_nr in (0, len(corners) - 1):
+                    edges_row.append(generate_straight_edge_between(start_p, end_p, edge_id))
                 else:
                     edges_row.append(
-                        generate_edge_between(start_p, end_p, id, random_boolean())
+                        generate_edge_between(start_p, end_p, edge_id, random_boolean())
                     )
             edges_h.append(edges_row)
         return edges_h
@@ -69,12 +69,12 @@ class Generator:
             for col_nr in range(0, len(corners[row_nr])):
                 start_p = corners[row_nr - 1][col_nr]
                 end_p = corners[row_nr][col_nr]
-                id = self.edge_id_generator.get_next_id()
-                if col_nr == 0 or col_nr == len(corners[row_nr]) - 1:
-                    edges_row.append(generate_straight_edge_between(start_p, end_p, id))
+                edge_id = self.edge_id_generator.get_next_id()
+                if col_nr in (0, len(corners[row_nr]) - 1):
+                    edges_row.append(generate_straight_edge_between(start_p, end_p, edge_id))
                 else:
                     edges_row.append(
-                        generate_edge_between(start_p, end_p, id, random_boolean())
+                        generate_edge_between(start_p, end_p, edge_id, random_boolean())
                     )
             edges_v.append(edges_row)
         return edges_v
@@ -83,8 +83,7 @@ class Generator:
         self, edges_h: list[list[Edge]], edges_v: list[list[Edge]]
     ) -> list[PuzzlePiece]:
         return [
-            self.generate_puzzle_pice(i, edges_h, edges_v)
-            for i in range(self.rows * self.cols)
+            self.generate_puzzle_pice(i, edges_h, edges_v) for i in range(self.rows * self.cols)
         ]
 
     def generate_puzzle_pice(
@@ -103,5 +102,5 @@ class Generator:
         return PuzzlePiece(result_edges, str(number))
 
 
-def random_boolean():
+def random_boolean() -> bool:
     return random.random() < 0.5

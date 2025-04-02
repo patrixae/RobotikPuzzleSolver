@@ -9,12 +9,14 @@ from .edge import Edge
 class Puzzle:
     pieces: list[PuzzlePiece]
 
-    def shuffle(self):
+    def shuffle(self) -> None:
+        """Shuffle all pieces individually"""
         random.shuffle(self.pieces)
         for piece in self.pieces:
             piece.shuffle()
 
-    def normalize(self):
+    def normalize(self) -> None:
+        """Normalize all Edges of all pieces"""
         for piece in self.pieces:
             piece.normalize_edges()
 
@@ -25,4 +27,5 @@ class Puzzle:
         return edges
 
     def get_points(self) -> list[Point]:
+        """Get all points of all edges of all pieces"""
         return [point for piece in self.pieces for point in piece.get_points()]

@@ -2,20 +2,18 @@ import random
 from puzzle_solver.model.edge import Edge
 from puzzle_solver.model.point import Point
 
-linear_sample_points = 5
-qubic_sample_points = 5
+LINEAR_SAMPLE_POINTS = 5
+QUBIC_SAMPLE_POINTS = 5
 
 
-def generate_edge_between(
-    p1: Point, p2: Point, id: str, inverted: bool = False
-) -> Edge:
+def generate_edge_between(p1: Point, p2: Point, edge_id: str, inverted: bool = False) -> Edge:
     """
     inverted : boolean
         determines in what direction the tap will point
     """
     length_between = p1.get_length_to(p2)
     angle = p1.get_angle(p2)
-    edge = generate_edge(length_between, id)
+    edge = generate_edge(length_between, edge_id)
     if inverted:
         edge.invert_y()
 
@@ -24,12 +22,12 @@ def generate_edge_between(
     return edge
 
 
-def generate_straight_edge_between(p1: Point, p2: Point, id: str) -> Edge:
-    sample_points = 4 * linear_sample_points + 3 * qubic_sample_points
-    return Edge(sample_linear(p1, p2, sample_points), id)
+def generate_straight_edge_between(p1: Point, p2: Point, edge_id: str) -> Edge:
+    sample_points = 4 * LINEAR_SAMPLE_POINTS + 3 * QUBIC_SAMPLE_POINTS
+    return Edge(sample_linear(p1, p2, sample_points), edge_id)
 
 
-def generate_edge(length: float, id: str) -> Edge:
+def generate_edge(length: float, edge_id: str) -> Edge:
     center = get_random_center(length)
     tab_center_h = center  # todo + get_random_offset(length)*.5
     tab_width_top = get_tab_width_top(length)
@@ -59,15 +57,15 @@ def generate_edge(length: float, id: str) -> Edge:
     c7 = Point(p6.x, 0)
 
     edge_points: list[Point] = []
-    edge_points += sample_linear(p1, p2, linear_sample_points)
-    edge_points += sample_qubic(p2, c2, p3, c3, qubic_sample_points)
-    edge_points += sample_linear(p3, p4, linear_sample_points)
-    edge_points += sample_qubic(p4, c4, p5, c5, qubic_sample_points)
-    edge_points += sample_linear(p5, p6, linear_sample_points)
-    edge_points += sample_qubic(p6, c6, p7, c7, qubic_sample_points)
-    edge_points += sample_linear(p7, p8, linear_sample_points)
+    edge_points += sample_linear(p1, p2, LINEAR_SAMPLE_POINTS)
+    edge_points += sample_qubic(p2, c2, p3, c3, QUBIC_SAMPLE_POINTS)
+    edge_points += sample_linear(p3, p4, LINEAR_SAMPLE_POINTS)
+    edge_points += sample_qubic(p4, c4, p5, c5, QUBIC_SAMPLE_POINTS)
+    edge_points += sample_linear(p5, p6, LINEAR_SAMPLE_POINTS)
+    edge_points += sample_qubic(p6, c6, p7, c7, QUBIC_SAMPLE_POINTS)
+    edge_points += sample_linear(p7, p8, LINEAR_SAMPLE_POINTS)
     # draw_points(edge_points)
-    return Edge(edge_points, id)
+    return Edge(edge_points, edge_id)
 
 
 def get_random_offset(length: float) -> float:

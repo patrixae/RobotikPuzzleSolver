@@ -1,5 +1,5 @@
-from ..edge_matcher import EdgeMatcher
 from puzzle_solver.model import Edge, Puzzle
+from ..edge_matcher import EdgeMatcher
 
 
 class BitmapEdgeMatcher(EdgeMatcher):
@@ -7,4 +7,4 @@ class BitmapEdgeMatcher(EdgeMatcher):
         pass
 
     def match(self, edge: Edge) -> Edge:
-        raise Exception("not implemented")
+        raise NotImplementedError
