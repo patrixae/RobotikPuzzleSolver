@@ -10,7 +10,7 @@ class Puzzle:
     pieces: list[PuzzlePiece]
 
     def shuffle(self) -> None:
-        """Shuffle all pieces individually"""
+        """Shuffle all pieces individually and order or pieces in puzzle"""
         random.shuffle(self.pieces)
         for piece in self.pieces:
             piece.shuffle()

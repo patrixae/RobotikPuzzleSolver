@@ -2,42 +2,33 @@ stages:
   - checks
   - test
 
-check-format:
-  stage: checks
+.job_template: &job_template
   image: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/python:3.12-alpine
   needs: []
   before_script:
     - apk add make
+    - make prepare-dev
+
+check-format:
+  <<: *job_template
+  stage: checks
   script:
-    - pip install black
     - make check-format
 
 check-typing:
+  <<: *job_template
   stage: checks
-  image: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/python:3.12-alpine
-  needs: []
-  before_script:
-    - apk add make
   script:
-    - pip install mypy
     - make typing
 
 check-linting:
+  <<: *job_template
   stage: checks
-  image: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/python:3.12-alpine
-  needs: []
-  before_script:
-    - apk add make
   script:
-    - pip install pylint
     - make linting
 
 test:
+  <<: *job_template
   stage: test
-  image: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/python:3.12-alpine
-  needs: []
-  before_script:
-    - apk add make
   script:
-    - pip install pytest
     - make test

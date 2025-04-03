@@ -1,4 +1,4 @@
-.PHONY: check, format, typing, linting, check-format, test
+.PHONY: check, format, typing, linting, check-format, test, prepare, prepare-dev
 
 check: format typing linting
 
@@ -9,12 +9,16 @@ typing:
 	@mypy puzzle_solver
 
 linting:
-	@pylint --source-roots=. \
-		--disable=too-few-public-methods,fixme,too-many-locals,missing-function-docstring,missing-module-docstring,missing-class-docstring \
-		puzzle_solver
+	@pylint puzzle_solver
 
 check-format:
 	@black --line-length=100 --check --diff puzzle_solver
 
 test:
 	@python -m pytest test
+
+prepare:
+	@pip install -e .
+
+prepare-dev:
+	@pip install -e '.[dev]'
