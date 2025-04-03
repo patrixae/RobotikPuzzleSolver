@@ -13,7 +13,7 @@ class Puzzle:
         """Shuffle all pieces individually and order or pieces in puzzle"""
         random.shuffle(self.pieces)
         for piece in self.pieces:
-            piece.shuffle()
+            piece.rotate_random_amount()
 
     def normalize(self) -> None:
         """Normalize all Edges of all pieces"""

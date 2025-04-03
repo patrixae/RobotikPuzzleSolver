@@ -9,14 +9,12 @@ class PuzzlePiece:
     edges: list[Edge]
     id: str
 
-    def shuffle(self) -> None:
-        """Rotate the edges of this piece by a random amount"""
+    def rotate_random_amount(self) -> None:
         num = random.randint(0, 3)
         for _ in range(num):
-            self.rotate()
+            self.rotate_edges()
 
-    def rotate(self) -> None:
-        """Rotate the edge by one"""
+    def rotate_edges(self) -> None:
         self.edges[:] = self.edges[1:] + self.edges[:1]
 
     def normalize_edges(self) -> None:
