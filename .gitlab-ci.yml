@@ -1,0 +1,34 @@
+stages:
+  - checks
+  - test
+
+.job_template: &job_template
+  image: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/python:3.12-alpine
+  needs: []
+  before_script:
+    - apk add make
+    - make prepare-dev
+
+check-format:
+  <<: *job_template
+  stage: checks
+  script:
+    - make check-format
+
+check-typing:
+  <<: *job_template
+  stage: checks
+  script:
+    - make typing
+
+check-linting:
+  <<: *job_template
+  stage: checks
+  script:
+    - make linting
+
+test:
+  <<: *job_template
+  stage: test
+  script:
+    - make test
