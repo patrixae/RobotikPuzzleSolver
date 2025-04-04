@@ -1,5 +1,3 @@
-"""Main function, starting point of program"""
-
 from argparse import ArgumentParser
 import logging
 import sys

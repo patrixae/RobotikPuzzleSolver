@@ -6,8 +6,8 @@ from puzzle_solver.model.puzzle_piece import PuzzlePiece
 from .edge_id_generator import EdgeIdGenerator
 from .edge_generator import generate_edge_between, generate_straight_edge_between
 
-PIZE_WIDTH = 10
-PIZE_HEIGHT = 8
+PUZZLE_WIDTH = 10
+PUZZLE_HEIGHT = 8
 
 
 class Generator:
@@ -25,14 +25,14 @@ class Generator:
         return Puzzle(pieces)
 
     def __generate_corner(self, row_nr: int, col_nr: int) -> Point:
-        x: float = col_nr * PIZE_WIDTH
-        y: float = row_nr * PIZE_HEIGHT
+        x: float = col_nr * PUZZLE_WIDTH
+        y: float = row_nr * PUZZLE_HEIGHT
 
         if row_nr not in (0, self.rows):
-            y += (random.random() - 0.5) * PIZE_HEIGHT * 0.4
+            y += (random.random() - 0.5) * PUZZLE_HEIGHT * 0.4
 
         if col_nr not in (0, self.cols):
-            x += (random.random() - 0.5) * PIZE_WIDTH * 0.4
+            x += (random.random() - 0.5) * PUZZLE_WIDTH * 0.4
 
         return Point(x, y)
 
