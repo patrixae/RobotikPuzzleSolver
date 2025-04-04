@@ -7,9 +7,9 @@ class EdgeIdGenerator:
         self.count = 0
 
     def get_next_id(self) -> str:
-        id = str(self.count)
+        edge_id = str(self.count)
         self.count += 1
-        return id
+        return edge_id
 
-    def reset(self):
+    def reset(self) -> None:
         self.count = 0
