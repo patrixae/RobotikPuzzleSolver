@@ -1,6 +1,6 @@
 import unittest
 from puzzle_solver.test_data.generator import Generator
-from .mock_piece_matcher import MockPieceMatcher
+from puzzle_solver.piece_matcher.mock_piece_matcher import MockPieceMatcher
 from puzzle_solver.solver import RingSolver
 
 

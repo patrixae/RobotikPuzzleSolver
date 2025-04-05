@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from typing import Iterator
+from typing import Iterator, Literal
 import random
 from .edge import Edge
 from .point import Point
@@ -9,9 +9,23 @@ from .point import Point
 class PuzzlePiece:
     edges: list[Edge]
     id: str
+    _rotation: Literal[0, 1, 2, 3] = 0
+        
+    @property
+    def top_edge(self) -> Edge:
+        return self.edges[0]
 
-    def __iter__(self) -> Iterator[Edge]:
-        yield from self.edges
+    @property
+    def right_edge(self) -> Edge:
+        return self.edges[1]
+
+    @property
+    def bottom_edge(self) -> Edge:
+        return self.edges[2]
+    
+    @property
+    def left_edge(self) -> Edge:
+        return self.edges[3]
 
     def rotate_random_amount(self) -> None:
         num = random.randint(0, 3)
@@ -19,6 +33,7 @@ class PuzzlePiece:
             self.rotate_edges()
 
     def rotate_edges(self) -> None:
+        self._rotation = (self._rotation + 1) % 4
         self.edges[:] = self.edges[1:] + self.edges[:1]
 
     def normalize_edges(self) -> None:
@@ -27,3 +42,10 @@ class PuzzlePiece:
 
     def get_points(self) -> list[Point]:
         return [point for edge in self.edges for point in edge.get_points()]
+
+
+    def __iter__(self) -> Iterator[Edge]:
+        yield from self.edges
+
+    def __str__(self) -> str:
+        return self.id
