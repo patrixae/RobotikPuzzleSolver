@@ -15,6 +15,8 @@ dev = [
   "mypy==1.15.0",
   "pylint==3.3.6",
   "pytest==8.3.5",
+  "networkx==3.4.2",
+  "pygraphviz==1.14",
 ]
 
 [tool.setuptools]
