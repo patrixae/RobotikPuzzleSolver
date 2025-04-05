@@ -7,24 +7,25 @@ from puzzle_solver.edge_matcher.edge_match_matrix import EdgeMatchMatrix
 from .mock_piece_matcher import MockPieceMatcher
 
 
+def save_plot(fig, filename: str, dpi: int = 100):
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    path = os.path.join(base_dir, f"../test_results/{filename}.png")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    fig.savefig(path, bbox_inches="tight", dpi=dpi)
+    print(f"File written: {path}")
+
+
 def plot_edge_match_matrix(edge_match_matrix: EdgeMatchMatrix, alg: str):
-    def save_plot(alg: str):
-        base_dir = os.path.dirname(os.path.abspath(__file__))
-        path = os.path.join(
-            base_dir, f"../test_results/edge-match-matrix-{alg}-eval.png"
-        )
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        plot.savefig(path, bbox_inches="tight")
-        print(f"Edge-matcher evalutation written: {path}")
+    fig, ax = plot.subplots(figsize=(16, 12))
 
     flattened_matrix = [i for sub in edge_match_matrix for i in sub]
 
-    counts, _, bars = plot.hist(flattened_matrix, bins=10, edgecolor="black")
-    plot.xlabel("Probability")
-    plot.ylabel("Count")
-    plot.title(f"Edge Matcher Eval: {alg}")
+    counts, _, bars = ax.hist(flattened_matrix, bins=10, edgecolor="black")
+    ax.set_xlabel("Probability")
+    ax.set_ylabel("Count")
+    ax.set_title(f"Edge Matcher Eval: {alg}")
     for bar, count in zip(bars, counts):
-        plot.text(
+        ax.text(
             bar.get_x() + bar.get_width() / 2,
             count,
             int(count),
@@ -32,7 +33,8 @@ def plot_edge_match_matrix(edge_match_matrix: EdgeMatchMatrix, alg: str):
             va="bottom",
             fontsize=9,
         )
-    save_plot(alg)
+    save_plot(fig, f"edge-match-matrix-{alg}-eval")
+    plot.close(fig)
 
 
 class TestEvalEdgeMatcher(unittest.TestCase):

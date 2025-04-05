@@ -22,6 +22,10 @@ class RingSolver:
 
     def next_piece(self, context: PieceContext) -> PieceMatchResult:
         possible_next_pieces = self.piece_matcher.match_piece(context)
-        probability_extractor: Callable[[PieceMatchResult], float] = lambda x: x.probability
-        best_match: PieceMatchResult = sorted(possible_next_pieces, key=probability_extractor)[0]
+        probability_extractor: Callable[[PieceMatchResult], float] = (
+            lambda x: x.probability
+        )
+        best_match: PieceMatchResult = sorted(
+            possible_next_pieces, key=probability_extractor
+        )[0]
         return best_match
