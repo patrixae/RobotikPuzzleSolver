@@ -4,7 +4,7 @@ import matplotlib.pyplot as plot
 
 from puzzle_solver.test_data import get_puzzle
 from puzzle_solver.edge_matcher.edge_match_matrix import EdgeMatchMatrix
-from .mock_piece_matcher import MockPieceMatcher
+from puzzle_solver.piece_matcher.mock_piece_matcher import MockPieceMatcher
 
 
 def save_plot(fig, filename: str, dpi: int = 100):
@@ -28,7 +28,7 @@ def plot_edge_match_matrix(edge_match_matrix: EdgeMatchMatrix, alg: str):
         ax.text(
             bar.get_x() + bar.get_width() / 2,
             count,
-            int(count),
+            count,
             ha="center",
             va="bottom",
             fontsize=9,

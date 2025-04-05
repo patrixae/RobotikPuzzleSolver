@@ -59,9 +59,6 @@ class MockPieceMatcher(PieceMatcher):
         )
         return [self.__get_result(match[0], match[1]) for match in top_matches]
 
-    def get_corner_piece(self) -> PieceContext:
-        pass
-
     def __get_result(self, index: int, propability: float) -> PieceMatchResult:
         return PieceMatchResult(
             self.piece_id_by_index[index], self.edge_number_by_index[index], propability
