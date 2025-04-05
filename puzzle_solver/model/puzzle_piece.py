@@ -11,8 +11,7 @@ class PuzzlePiece:
     id: str
 
     def __iter__(self) -> Iterator[Edge]:
-        for edge in self.edges:
-            yield edge
+        yield from self.edges
 
     def rotate_random_amount(self) -> None:
         num = random.randint(0, 3)

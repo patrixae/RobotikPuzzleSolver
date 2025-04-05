@@ -12,8 +12,7 @@ class Puzzle:
     pieces: list[PuzzlePiece]
 
     def __iter__(self) -> Iterator[PuzzlePiece]:
-        for piece in self.pieces:
-            yield piece
+        yield from self.pieces
 
     def shuffle(self) -> None:
         """Shuffle all pieces individually and order or pieces in puzzle"""
