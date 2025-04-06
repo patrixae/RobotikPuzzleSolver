@@ -28,7 +28,9 @@ class PuzzlePiece:
         return self.edges[3]
 
     def rotate_random_amount(self) -> None:
-        num = random.randint(0, 3)
+        self.rotate_n_times(random.randint(0, 3))
+        
+    def rotate_n_times(self, num: int) -> None:
         for _ in range(num):
             self.rotate_edges()
 
@@ -49,3 +51,6 @@ class PuzzlePiece:
 
     def __str__(self) -> str:
         return self.id
+
+    def __repr__(self) -> str:
+        return str(self)
