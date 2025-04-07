@@ -34,7 +34,16 @@ def find_best(node: Optional[Node]) -> Optional[Node]:
     return best
 
 
+def remove_bad_children(node: Node, threshold: Probability):
+    """Removes children of a node if these have a probabilty lower than threshold"""
+    pruned_children = []
+    for child in node.children:
+        if child is not None and child.probability >= threshold:
+            pruned_children.append(child)
+    node.children = pruned_children
+
 def remove_bad_nodes(node: Optional[Node], threshold: Probability) -> Optional[Node]:
+    """removes all nodes in the graph with a probability lower than threshold."""
     if node is None:
         return None
     pruned_children: list[Optional[Node]] = []

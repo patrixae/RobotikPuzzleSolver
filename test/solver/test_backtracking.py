@@ -59,7 +59,7 @@ def plot_tree(root):
 
 class TestBacktracking(unittest.TestCase):
     def test_backtracking(self):
-        pieces = 49  # How many pieces must be matched
+        pieces = 50  # How many pieces must be matched
         threshold = 0.7  # Cut off probability
         iterations = pieces**2
         root = backtracking.Node("root", 0, 0)
@@ -67,12 +67,12 @@ class TestBacktracking(unittest.TestCase):
 
         # we wont need more than pieces**2 iterations
         for i in range(iterations):
-            backtracking.remove_bad_nodes(root, threshold)
             best_node = backtracking.find_best(root)
-            # print(f"{best_node.depth}")
             if best_node.depth == (pieces - 1):  # reduce by one because we start at 0
                 break
             best_node.children = piece_matcher_get_next_piece(best_node.depth)
+            backtracking.remove_bad_children(best_node, threshold)
+            
         else:
             # If we reach the else clause, the loop never broke
             self.fail(f"Failed to find a solution within {iterations} iterations")
