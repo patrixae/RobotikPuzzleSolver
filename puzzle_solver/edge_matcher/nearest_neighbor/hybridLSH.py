@@ -2,14 +2,14 @@ import time
 import sys
 sys.path.append("c:/Users/lamba/Documents/SMT 3/Robotik/loesung/")
 import numpy as np
-from nearest_neighbor.lsh import Lsh, read_fvecs
-from nearest_neighbor.euclidean import euclidean
+from puzzle_solver.edge_matcher.nearest_neighbor.lsh import Lsh, read_fvecs
+from puzzle_solver.edge_matcher.nearest_neighbor.euclidean import euclidean
 
 class hybridLSH(Lsh):
     """
     Extends LSH class to add exact distance refinement within buckets with Euclidean Distance.
     """
-    def __init__(self, base_path='nearest_neighbor/sift/sift_base.fvecs', k=24):
+    def __init__(self, base_path='puzzle_solver/edge_matcher/nearest_neighbor/sift/sift_base.fvecs', k=24):
         # Load base vectors
         self.xb = read_fvecs(base_path)
         d = self.xb.shape[1]
@@ -57,8 +57,8 @@ class hybridLSH(Lsh):
             return None
         
 if __name__ == '__main__':
-    base_path = 'nearest_neighbor/sift/sift_base.fvecs'
-    query_path = 'nearest_neighbor/sift/sift_query.fvecs'
+    base_path = 'puzzle_solver/edge_matcher/nearest_neighbor/sift/sift_base.fvecs'
+    query_path = 'puzzle_solver/edge_matcher/nearest_neighbor/sift/sift_query.fvecs'
 
     xq = read_fvecs(query_path)
     print(f"Loaded {len(xq)} query vectors")

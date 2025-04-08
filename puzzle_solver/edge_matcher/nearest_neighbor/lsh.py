@@ -8,7 +8,7 @@ def read_fvecs(fp):
 
 class Lsh():
     def __init__(self):
-        xb = read_fvecs('./sift/sift_base.fvecs') # Save as
+        xb = read_fvecs('puzzle_solver/edge_matcher/nearest_neighbor/sift/sift_base.fvecs') # Save as
 
         k = 24
         d = 128
@@ -67,7 +67,7 @@ class Lsh():
         
 
 if __name__ == '__main__':
-    xq = read_fvecs('./sift/sift_query.fvecs')
+    xq = read_fvecs('puzzle_solver/edge_matcher/nearest_neighbor/sift/sift_query.fvecs')
     lsh = Lsh()
     for i, vq in enumerate(xq):
         matches = lsh.match(vq)
