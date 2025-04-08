@@ -1,4 +1,57 @@
-from typing import TypeAlias
+from dataclasses import dataclass
+from typing import List, Dict
 
-Probability: TypeAlias = float
-EdgeMatchMatrix: TypeAlias = list[list[Probability]]
+import numpy as np
+import pandas as pd
+
+from puzzle_solver.model import Edge
+
+
+@dataclass
+class EdgeMatchMatrix:
+    edge_ids: List[int]
+
+    def __post_init__(self):
+        self.edge_match_df: pd.DataFrame = pd.DataFrame(np.zeros((len(self.edge_ids), len(self.edge_ids))),
+                                                        index=self.edge_ids,
+                                                        columns=self.edge_ids)
+
+    def get_all_edge_probabilities_for_one_edge(self, edge: Edge) -> pd.DataFrame:
+        """
+        Returns all probabilities that the supplied edge matches another edge.
+        :param edge: The Edge to be matched.
+        :return:
+        """
+        return self.edge_match_df.loc[[edge.id]]
+
+    def get_highest_edge_probability_for_one_edge(self, edge: Edge) -> Dict[str, float]:
+        """
+        Returns the edge id and probability of the highest matched edge to the supplied edge.
+        :param edge: The Edge to be matched.
+        :return:
+        """
+        best_match: pd.Series = self.edge_match_df.loc[edge.id]
+        return {"edge_id": best_match.idxmax(), "probability": best_match.max()}
+
+    def normalize_matrix(self):
+        """
+        Normalizes the probabilities of each row/edge so that the sum of all columns is equal to one.
+        Not really a softmax but the columns in a row divided by the sum of each row.
+        Short Example:
+        0 | 10  40  70
+        Summed row:
+        10+40+70 = 120
+        Divided column values by summed row:
+        1/12 + 4/12 + 7/12 = 1
+        :return:
+        """
+        self.edge_match_df = self.edge_match_df.div(self.edge_match_df.sum(axis=1), axis=0)
+
+    def remove_flat_edges(self, flat_edge_ids: List[int]):
+        """
+        Removes all flat edges from the matrix rows and columns.
+        :param flat_edge_ids: A list of all flat edge ids to be removed.
+        :return:
+        """
+        self.edge_match_df.drop(columns=flat_edge_ids, inplace=True)
+        self.edge_match_df.drop(index=flat_edge_ids, inplace=True)
