@@ -2,8 +2,8 @@ import time
 import sys
 sys.path.append("c:/Users/lamba/Documents/SMT 3/Robotik/loesung/")
 import numpy as np
-from nearest_neighbor.lsh import Lsh, read_fvecs
-from nearest_neighbor.euclidean import euclidean
+from puzzle_solver.edge_matcher.nearest_neighbor.lsh import Lsh, read_fvecs
+from puzzle_solver.edge_matcher.nearest_neighbor import euclidean
 
 class hybridLSH(Lsh):
     """
