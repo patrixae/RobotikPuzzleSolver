@@ -6,5 +6,5 @@ class BitmapEdgeMatcher(EdgeMatcher):
     def __init__(self, puzzle: Puzzle):
         pass
 
-    def match(self, edge: Edge) -> Edge:
+    def match(self, edge1: Edge, edge2: Edge) -> float:
         raise NotImplementedError

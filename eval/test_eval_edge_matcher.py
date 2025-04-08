@@ -6,11 +6,10 @@ from puzzle_solver.test_data import get_puzzle
 from puzzle_solver.edge_matcher.edge_match_matrix import EdgeMatchMatrix
 from puzzle_solver.solver.mock_piece_matcher import MockPieceMatcher
 
+
 def save_plot(alg: str):
     base_dir = os.path.dirname(os.path.abspath(__file__))
-    path = os.path.join(
-        base_dir, f"results/edge-match-matrix-{alg}-eval.png"
-    )
+    path = os.path.join(base_dir, f"results/edge-match-matrix-{alg}-eval.png")
     os.makedirs(os.path.dirname(path), exist_ok=True)
     plot.savefig(path, bbox_inches="tight")
     print(f"Edge-matcher evaluation written: {path}")
