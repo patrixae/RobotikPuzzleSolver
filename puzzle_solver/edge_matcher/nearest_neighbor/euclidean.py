@@ -9,7 +9,7 @@ def read_fvecs(fp):
 class euclidean():
     def __init__(self, xb):
         # Load the base vectors
-        self.xb = read_fvecs('nearest_neighbor/sift/sift_base.fvecs')
+        self.xb = read_fvecs('puzzle_solver/edge_matcher/nearest_neighbor/sift/sift_base.fvecs')
         self.dim = self.xb.shape[1]  # Should be 128 for SIFT
         print(f"Loaded {len(self.xb)} vectors with {self.dim} dimensions")
     
