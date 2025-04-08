@@ -5,8 +5,8 @@ from .piece_match_result import PieceMatchResult
 
 
 class PieceMatcherImpl(PieceMatcher):
-    def __init__(self, edge_matcher: EdgeMatcher):
+    def __init__(self, edge_match_matrix: EdgeMatchMatrix, puzzle: Puzzle):
         self.edge_matcher = edge_matcher
 
-    def match_piece(self, context: PieceContext) -> list[PieceMatchResult]:
+    def match_piece(self, context: PieceContext, limit = -1) -> list[PieceMatchResult]:
         raise NotImplementedError
