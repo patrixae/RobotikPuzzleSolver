@@ -13,7 +13,8 @@ class EdgeMatchMatrix:
         :param sorted_edge_ids:
         :param matrix: 2D Matrix in the same order as sorted_edge_ids.
         """
-
+        # Indicates whether the matrix has already been normalized.
+        self.is_normalized = False
         self.sorted_edge_ids = sorted_edge_ids
         self.edge_match_df: pd.DataFrame = self.init_edge_match_df(matrix)
 
@@ -42,13 +43,17 @@ class EdgeMatchMatrix:
         """
         return self.edge_match_df.loc[[edge.id]]
 
-    def get_highest_edge_similarity_score_for_one_edge(self, edge: Edge) -> Dict[str, float]:
+    def get_highest_edge_similarity_score_for_one_edge(self, edge: Edge, low_value_indicates_match: bool = True) -> \
+            Dict[str, float]:
         """
         Returns the edge id and similarity_score of the highest matched edge to the supplied edge.
         :param edge: The Edge to be matched.
+        :param low_value_indicates_match: The smallest value indicates the best match, not the greatest one.
         :return:
         """
         best_match: pd.Series = self.edge_match_df.loc[edge.id]
+        if low_value_indicates_match:
+            return {"edge_id": best_match.idxmin(), "similarity_score": best_match.min()}
         return {"edge_id": best_match.idxmax(), "similarity_score": best_match.max()}
 
     def get_specific_edge_pair_similarity_score(self, row_edge: Edge, column_edge: Edge) -> np.float64:
@@ -72,6 +77,9 @@ class EdgeMatchMatrix:
         1/12 + 4/12 + 7/12 = 1
         :return:
         """
+        if self.is_normalized:
+            return
+        self.is_normalized = True
         self.edge_match_df = self.edge_match_df.div(self.edge_match_df.sum(axis=1), axis=0)
 
     def remove_flat_edges(self, flat_edge_ids: List[int]):
