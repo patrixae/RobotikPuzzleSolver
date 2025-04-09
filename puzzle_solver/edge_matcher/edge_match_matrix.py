@@ -34,26 +34,26 @@ class EdgeMatchMatrix:
         """
         self.edge_match_df.loc[row_edge.id, column_edge.id] = similarity_score
 
-    def get_all_edge_probabilities_for_one_edge(self, edge: Edge) -> pd.DataFrame:
+    def get_all_edge_similarity_scores_for_one_edge(self, edge: Edge) -> pd.DataFrame:
         """
-        Returns all probabilities that the supplied edge matches another edge.
+        Returns all similarity_scores that the supplied edge matches another edge.
         :param edge: The Edge to be matched.
         :return:
         """
         return self.edge_match_df.loc[[edge.id]]
 
-    def get_highest_edge_probability_for_one_edge(self, edge: Edge) -> Dict[str, float]:
+    def get_highest_edge_similarity_score_for_one_edge(self, edge: Edge) -> Dict[str, float]:
         """
-        Returns the edge id and probability of the highest matched edge to the supplied edge.
+        Returns the edge id and similarity_score of the highest matched edge to the supplied edge.
         :param edge: The Edge to be matched.
         :return:
         """
         best_match: pd.Series = self.edge_match_df.loc[edge.id]
-        return {"edge_id": best_match.idxmax(), "probability": best_match.max()}
+        return {"edge_id": best_match.idxmax(), "similarity_score": best_match.max()}
 
-    def get_specific_edge_pair_probability(self, row_edge: Edge, column_edge: Edge) -> np.float64:
+    def get_specific_edge_pair_similarity_score(self, row_edge: Edge, column_edge: Edge) -> np.float64:
         """
-        Returns the probability value of an edge pair.
+        Returns the similarity_score value of an edge pair.
         :param row_edge: The row edge to be matched.
         :param column_edge: The column edge we want the
         :return:
@@ -62,7 +62,7 @@ class EdgeMatchMatrix:
 
     def normalize_matrix(self):
         """
-        Normalizes the probabilities of each row/edge so that the sum of all columns is equal to one.
+        Normalizes the similarity_score of each row/edge so that the sum of all columns is equal to one.
         Not really a softmax but the columns in a row divided by the sum of each row.
         Short Example:
         0 | 10  40  70
