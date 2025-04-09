@@ -16,6 +16,16 @@ class EdgeMatchMatrix:
                                                         index=self.edge_ids,
                                                         columns=self.edge_ids)
 
+    def set_similarity_score_for_edge_match_pair(self, source_edge: Edge, target_edge: Edge, similarity_score: float):
+        """
+        Sets the intersection of the source_edge and target_edge to the supplied similarity score.
+        :param source_edge: source_edge describes a row
+        :param target_edge: target_edge describes a column
+        :param similarity_score: The similarity score of source_edge and target_edge.
+        :return:
+        """
+        self.edge_match_df.loc[source_edge.id, target_edge.id] = similarity_score
+
     def get_all_edge_probabilities_for_one_edge(self, edge: Edge) -> pd.DataFrame:
         """
         Returns all probabilities that the supplied edge matches another edge.
@@ -32,6 +42,15 @@ class EdgeMatchMatrix:
         """
         best_match: pd.Series = self.edge_match_df.loc[edge.id]
         return {"edge_id": best_match.idxmax(), "probability": best_match.max()}
+
+    def get_specific_edge_pair_probability(self, source_edge: Edge, target_edge: Edge) -> np.float64:
+        """
+        Returns the probability value of an edge pair.
+        :param source_edge: The row edge to be matched.
+        :param target_edge: The column edge we want the
+        :return:
+        """
+        return self.edge_match_df.loc[source_edge.id, target_edge.id]
 
     def normalize_matrix(self):
         """
