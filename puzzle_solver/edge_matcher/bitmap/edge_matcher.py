@@ -1,8 +1,8 @@
 import cv2
-from typing import List, Tuple
+from typing import List, Tuple, Callable
 import numpy as np
-import matplotlib.pyplot as plt
 from numpy._typing import NDArray
+import matplotlib.pyplot as plt
 
 from puzzle_solver.edge_matcher import EdgeMatcher
 from puzzle_solver.model import Edge, Puzzle
@@ -12,10 +12,15 @@ from puzzle_solver.edge_matcher.edge_match_matrix import EdgeMatchMatrix
 class BitmapEdgeMatcher(EdgeMatcher):
     def __init__(self, puzzle: Puzzle):
         self.puzzle: Puzzle = puzzle
-        edges: List[Edge] = self.puzzle.get_edges()
-        self.sorted_edges = sorted(edges, key=lambda edge: int(edge.id))
-        self.sorted_edge_ids: List[int] = [int(edge.id) for edge in self.sorted_edges]
+        self.sorted_edges = self._sort_edges(edges=self.puzzle.get_edges())
+        self.sorted_edge_ids: List[str] = [edge.id for edge in self.sorted_edges]
+        self.hd: cv2.HausdorffDistanceExtractor = cv2.createHausdorffDistanceExtractor()
         self.edgeMatchMatrix: EdgeMatchMatrix = self.match_all_edges()
+
+    @staticmethod
+    def _sort_edges(edges: List[Edge]) -> List[Edge]:
+        key_fn: Callable[[Edge], str] = lambda edge: edge.id
+        return sorted(edges, key=key_fn)
 
     @staticmethod
     def _get_points_as_tuple_list(edge: Edge) -> List[Tuple[float, float]]:
@@ -47,8 +52,7 @@ class BitmapEdgeMatcher(EdgeMatcher):
         cnt2 = np.array(self._get_points_as_tuple_list(edge=edge2), dtype=np.float32).reshape(
             -1, 1, 2
         )
-        hd = cv2.createHausdorffDistanceExtractor()
-        distance = hd.computeDistance(cnt1, cnt2)
+        distance = self.hd.computeDistance(cnt1, cnt2)
         return distance
 
     def match_all_edges(self) -> EdgeMatchMatrix:

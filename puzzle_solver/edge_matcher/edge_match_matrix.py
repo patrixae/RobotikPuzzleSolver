@@ -7,7 +7,7 @@ from puzzle_solver.model import Edge
 
 class EdgeMatchMatrix:
 
-    def __init__(self, sorted_edge_ids: List[int], matrix: NDArray[np.float32]):
+    def __init__(self, sorted_edge_ids: List[str], matrix: NDArray[np.float32]):
         """
         :param sorted_edge_ids:
         :param matrix: 2D Matrix in the same order as sorted_edge_ids.
@@ -22,7 +22,7 @@ class EdgeMatchMatrix:
         return pd.DataFrame(matrix, index=self.sorted_edge_ids, columns=self.sorted_edge_ids)
 
     def set_similarity_score_for_edge_match_pair(
-        self, row_edge: Edge, column_edge: Edge, similarity_score: Optional[float]
+            self, row_edge: Edge, column_edge: Edge, similarity_score: Optional[float]
     ) -> None:
         """
         Sets the intersection of the source_edge and target_edge to the supplied similarity score.
@@ -39,10 +39,10 @@ class EdgeMatchMatrix:
         :param edge: The Edge to be matched.
         :return:
         """
-        return self.edge_match_df.loc[[int(edge.id)]]
+        return self.edge_match_df.loc[[edge.id]]
 
     def get_highest_edge_similarity_score_for_one_edge(
-        self, edge: Edge, low_value_indicates_match: bool = True
+            self, edge: Edge, low_value_indicates_match: bool = True
     ) -> Dict[str, Union[str, int, float]]:
         """
         Returns the edge id and similarity_score of the highest matched edge to the supplied edge.
@@ -62,9 +62,9 @@ class EdgeMatchMatrix:
         :param column_edge: The column edge we want the
         :return:
         """
-        return cast(float, self.edge_match_df.loc[int(row_edge.id), int(column_edge.id)])
+        return cast(float, self.edge_match_df.loc[row_edge.id, column_edge.id])
 
-    def normalize_matrix(self) -> None:
+    def normalize_rows(self) -> None:
         """
         Normalizes the similarity_score of each row/edge so that the sum of all columns is equal to one.
         Not really a softmax but the columns in a row divided by the sum of each row.
@@ -83,11 +83,11 @@ class EdgeMatchMatrix:
         row_sums: pd.Series[float] = self.edge_match_df.sum(axis=1)
         self.edge_match_df = self.edge_match_df.div(row_sums, axis=0)
 
-    def remove_flat_edges(self, flat_edge_ids: List[int]) -> None:
+    def remove_edges(self, edge_ids: List[str]) -> None:
         """
         Removes all flat edges from the matrix rows and columns.
-        :param flat_edge_ids: A list of all flat edge ids to be removed.
+        :param edge_ids: A list of all flat edge ids to be removed.
         :return:
         """
-        self.edge_match_df.drop(columns=flat_edge_ids, inplace=True)
-        self.edge_match_df.drop(index=flat_edge_ids, inplace=True)
+        self.edge_match_df.drop(columns=edge_ids, inplace=True)
+        self.edge_match_df.drop(index=edge_ids, inplace=True)
