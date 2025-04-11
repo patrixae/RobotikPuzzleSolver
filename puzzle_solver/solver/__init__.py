@@ -1,1 +1,1 @@
-from .ring_solver import RingSolver
+from .bottom_up_solver import BottomUpSolver

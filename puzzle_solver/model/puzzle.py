@@ -34,3 +34,9 @@ class Puzzle:
     def get_points(self) -> list[Point]:
         """Get all points of all edges of all pieces"""
         return [point for piece in self.pieces for point in piece.get_points()]
+
+    def get_piece(self, piece_id: str)->PuzzlePiece:
+        for piece in self.pieces:
+            if piece.id == piece_id:
+                return piece
+        raise Exception(f"piece with id {piece_id} not found")

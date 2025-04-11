@@ -12,7 +12,7 @@ class PuzzlePiece:
     edges: list[Edge]
     id: str
     _rotation: Literal[0, 1, 2, 3] = 0
-        
+
     @property
     def top_edge(self) -> Edge:
         return self.edges[0]

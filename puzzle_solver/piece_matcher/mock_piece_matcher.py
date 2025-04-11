@@ -1,6 +1,7 @@
 import math
 from copy import deepcopy
 
+from puzzle_solver.test_data.generator.edge_generator import generate_straight_edge_between
 from puzzle_solver.edge_matcher import EdgeMatchMatrix
 from puzzle_solver.model.puzzle import Puzzle
 from puzzle_solver.model.edge import Edge
@@ -8,13 +9,13 @@ from puzzle_solver.piece_matcher import PieceContext, PieceMatchResult, PieceMat
 
 piece_return_count = 10
 
+class StraightEdge(Edge):
+    pass
 
 class MockPieceMatcher(PieceMatcher):
     def __init__(self, puzzle: Puzzle):
         self.puzzle = deepcopy(puzzle)
         self.puzzle.normalize()
-        self.corners = self.__corner_pieces()
-        # print(f"Corner Pieces: {self.corners}")
 
         edges = []
         self.piece_id_by_index = {}
@@ -30,17 +31,10 @@ class MockPieceMatcher(PieceMatcher):
                 self.edge_number_by_index[i] = edge_number
                 i += 1
         self.edge_match_matrix = compute_match_matrix(edges)
+        self.straight_edge_probabilities = compute_straight_edge_probabilities(edges)
 
-    @staticmethod
-    def is_outer_edge(edge) -> bool:
-        return sum(round(point.y) for point in edge) == 0
-
-    def __corner_pieces(self):
-        corners = []
-        for index, piece in enumerate(self.puzzle):
-            if sum(MockPieceMatcher.is_outer_edge(edge) for edge in piece) == 2:
-                corners.append(index)
-        return corners
+    def get_straight_edge(self)->Edge:
+        return StraightEdge([], "straight")
 
     def match_piece(self, context: PieceContext) -> list[PieceMatchResult]:
         combined_probabilities: dict[int, float] = {}
@@ -48,8 +42,11 @@ class MockPieceMatcher(PieceMatcher):
         for edge in context:
             if edge is None:
                 continue
-            index = self.indices_by_edge_id[edge.id]
-            top_propabilities = self.__get_top_probabilities(index)
+            if isinstance(edge, StraightEdge):
+                top_propabilities = self.straight_edge_probabilities
+            else:
+                index = self.indices_by_edge_id[edge.id]
+                top_propabilities = self.__get_top_probabilities(index)
             for top_i, top_prob in top_propabilities.items():
                 if top_i not in combined_probabilities:
                     combined_probabilities[top_i] = 0
@@ -93,3 +90,9 @@ def compare_edge(e1: Edge, e2: Edge) -> float:
     diff = e1 - e2
     diff_sum = sum([p.length() for p in diff.points])
     return math.exp(-diff_sum)
+
+def compute_straight_edge_probabilities(edges: list[Edge]) -> dict[int, float]:
+    probabilities: dict[int, float] = {}
+    for i, e in enumerate(edges):
+        probabilities[i] = math.exp(-sum(map(lambda it: it.y , e.points)))
+    return probabilities
