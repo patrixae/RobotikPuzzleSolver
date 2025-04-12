@@ -1,9 +1,10 @@
 from puzzle_solver.model import PuzzlePiece, Point
+from puzzle_solver.piece_placer.placed_piece import PlacedPiece
 
 
 def generate_piece_positions(
     original_puzzle: list[PuzzlePiece], solved_puzzle: list[list[tuple[PuzzlePiece, float]]]
-) -> dict[str, tuple[float, float, float]]:
+) -> dict[str, PlacedPiece]:
     """
     param:
     solved_puzzle: matrix of tuple of puzzle pieces and rotation in rad.
@@ -18,12 +19,9 @@ def generate_piece_positions(
     piece_to_middle: dict[PuzzlePiece, Point] = {i: i.get_middle_point() for i in original_puzzle}
     result: dict[PuzzlePiece, tuple[Point, float]] = {}
 
-    width = len(solved_puzzle)
     height = len(solved_puzzle[0])
-    for i in range(0, width):
-        for j in range(height - 1, -1, -1):
-            puzzle_piece = solved_puzzle[i][j][0]
-            rotation = solved_puzzle[i][j][1]
+    for i, line in enumerate(reversed(solved_puzzle)):
+        for j, (puzzle_piece, rotation) in enumerate(line):
             middle_point = piece_to_middle[puzzle_piece]
             if i == 0 and j == height - 1:  # first piece
                 left_lower_corner = puzzle_piece.edges[-1].points[0]
@@ -78,4 +76,4 @@ def generate_piece_positions(
         angle += offset_angle
         result[key] = (point, angle)
 
-    return {i.id: (j[0].x, j[0].y, j[1]) for (i, j) in result.items()}
+    return {i.id: PlacedPiece(j[0].x, j[0].y, j[1]) for (i, j) in result.items()}
