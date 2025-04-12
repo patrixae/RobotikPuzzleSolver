@@ -1,7 +1,7 @@
 import math
+from typing import Callable
 from copy import deepcopy
 
-from puzzle_solver.test_data.generator.edge_generator import generate_straight_edge_between
 from puzzle_solver.edge_matcher import EdgeMatchMatrix
 from puzzle_solver.model.puzzle import Puzzle
 from puzzle_solver.model.edge import Edge
@@ -37,9 +37,8 @@ class MockPieceMatcher(PieceMatcher):
         return StraightEdge([], "straight")
 
     def match_piece(self, context: PieceContext) -> list[PieceMatchResult]:
-        combined_probabilities: dict[int, float] = {}
-        context_size = context.get_context_size()
-        for edge in context:
+        combined_probabilities: dict[str, list[list[float]]] = {} # stores probability for each  by piece id
+        for ctx_i, edge in enumerate(context):
             if edge is None:
                 continue
             if isinstance(edge, StraightEdge):
@@ -48,17 +47,30 @@ class MockPieceMatcher(PieceMatcher):
                 index = self.indices_by_edge_id[edge.id]
                 top_propabilities = self.__get_top_probabilities(index)
             for top_i, top_prob in top_propabilities.items():
-                if top_i not in combined_probabilities:
-                    combined_probabilities[top_i] = 0
-                combined_probabilities[top_i] += top_prob / context_size
+                piece_id = self.piece_id_by_index[top_i]
+                if piece_id not in combined_probabilities:
+                    combined_probabilities[piece_id] = [[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]]
+                edge_nr = self.edge_number_by_index[top_i]
+                rotation = [0,1,2,3][ctx_i - edge_nr]
+                combined_probabilities[piece_id][rotation][ctx_i] = top_prob
+        key_fn: Callable[[tuple[str, list[list[float]]]], float] = lambda it: max([sum(props) for props in it[1]])
         top_matches = sorted(
-            combined_probabilities.items(), key=lambda it: it[1], reverse=True
+            combined_probabilities.items(), key=key_fn, reverse=True
         )
+
         return [self.__get_result(match[0], match[1]) for match in top_matches]
 
-    def __get_result(self, index: int, propability: float) -> PieceMatchResult:
+    def __get_result(self, piece_id: str, propabilities: list[list[float]]) -> PieceMatchResult:
+        best_orientation = 0
+        best_probability = 0
+        for orientation, orientation_probabilities in enumerate(propabilities):
+            orientation_probability = sum(orientation_probabilities) / 4
+            if orientation_probability > best_probability:
+                best_probability = orientation_probability
+                best_orientation = orientation
+
         return PieceMatchResult(
-            self.piece_id_by_index[index], self.edge_number_by_index[index], propability
+            piece_id, best_orientation, best_probability
         )
 
     def __get_top_probabilities(self, index: int) -> dict[int, float]:
@@ -94,5 +106,5 @@ def compare_edge(e1: Edge, e2: Edge) -> float:
 def compute_straight_edge_probabilities(edges: list[Edge]) -> dict[int, float]:
     probabilities: dict[int, float] = {}
     for i, e in enumerate(edges):
-        probabilities[i] = math.exp(-sum(map(lambda it: it.y , e.points)))
+        probabilities[i] = math.exp(-abs(sum(map(lambda it: it.y , e.points))))
     return probabilities

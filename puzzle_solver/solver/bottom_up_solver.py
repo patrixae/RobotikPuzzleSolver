@@ -1,3 +1,4 @@
+from copy import deepcopy
 from typing import TypeAlias, Optional
 from puzzle_solver.model import Puzzle, PuzzlePiece, Edge
 from puzzle_solver.piece_matcher import PieceContext, PieceMatcher, PieceMatchResult
@@ -35,7 +36,7 @@ class BottomUpSolver:
     def solve_recursive(self, x: int, y: int) -> bool:
         """returns true when a solution was found otherwise false"""
         context = self.build_context(x, y)
-        best_matches = self.piece_matcher.match_piece(context)
+        best_matches = self.match_piece(context)
         if len(best_matches) == 0:
             return False
         
@@ -63,7 +64,7 @@ class BottomUpSolver:
 
     def get_next_index_to_solve(self) -> tuple[int, int]:
         max_prob = 0
-        next_x, next_y = 0, 0
+        next_pos = None
         for x, row in enumerate(self.solved):
             for y in range(len(row)):
                 is_piece_to_right = y < len(row)-1 and row[y+1] is not None
@@ -71,27 +72,33 @@ class BottomUpSolver:
                     p = self.get_best_probability_at(x, y+1)
                     if p>max_prob:
                         max_prob = p
-                        next_x = x
-                        next_y = y + 1
+                        next_pos = (x, y + 1)
                 row_above = self.solved[x+1] if x < len(self.solved)-1 else None
-                is_piece_above = row_above[y] is not None if row_above is not None and y < len(row_above) else None
+                is_piece_above = row_above[y] is not None if row_above is not None and y < len(row_above) else False
                 if not is_piece_above:
                     p = self.get_best_probability_at(x+1, y)
                     if p>max_prob:
                         max_prob = p
-                        next_x = x+1
-                        next_y = y
-        return next_x, next_y
+                        next_pos = (x+1, y)
+        return next_pos if next_pos is not None else (0, 0)
     
     def get_best_probability_at(self, x: int, y: int)->float:
         ctx = self.build_context(x, y)
-        matches = self.piece_matcher.match_piece(ctx)
+        matches = self.match_piece(ctx)
         if len(matches)==0:
             return 0
         return max(list(map(lambda it: it.probability, matches)))
+    
+    def match_piece(self, ctx: PieceContext)->list[PieceMatchResult]:
+        picked_ids = {piece.id for row in self.solved for piece in row if piece is not None}
+
+        matches: list[PieceMatchResult] = self.piece_matcher.match_piece(ctx)
+        matches = [match for match in matches if match.id not in picked_ids]
+        return matches
 
     def insert_piece_at(self, match_result: PieceMatchResult, x: int, y: int) -> None:
-        piece = self.puzzle.get_piece(match_result.id) # todo js apply orientation from the piece matcher
+        piece = deepcopy(self.puzzle.get_piece(match_result.id))
+        piece.rotate_n_times(match_result.piece_orientation)
         while len(self.solved) <= x:
             self.solved.append([])
         while len(self.solved[x]) <= y:
