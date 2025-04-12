@@ -2,11 +2,11 @@ import math
 from copy import deepcopy
 from typing import Callable
 
-from puzzle_solver.edge_matcher import EdgeMatchMatrix
 from puzzle_solver.model.edge_index import EdgeIndex
 from puzzle_solver.model.puzzle import Puzzle
 from puzzle_solver.model.edge import Edge
 from puzzle_solver.piece_matcher import PieceContext, PieceMatchResult, PieceMatcher
+from puzzle_solver.edge_matcher.edge_match_matrix import compute_match_matrix
 
 PIECE_RETURN_COUNT = 10
 
@@ -29,7 +29,7 @@ class MockPieceMatcher(PieceMatcher):
                 self.indices_by_edge_id[edge.id] = i
                 self.edge_number_by_index[i] = edge_number
                 i += 1
-        self.edge_match_matrix = compute_match_matrix(edges)
+        self.edge_match_matrix = compute_match_matrix(compare_edge, edges)
 
     @staticmethod
     def is_outer_edge(edge: Edge) -> bool:
@@ -69,19 +69,6 @@ class MockPieceMatcher(PieceMatcher):
         for i in top_indices:
             ret[i] = probabilities[i]
         return ret
-
-
-def compute_match_matrix(edges: list[Edge]) -> EdgeMatchMatrix:
-    matrix: EdgeMatchMatrix = []
-    for i, edge1 in enumerate(edges):
-        row: list[float] = []
-        for j, edge2 in enumerate(edges):
-            if i == j:
-                row.append(0)
-            else:
-                row.append(compare_edge(edge1, edge2))
-        matrix.append(row)
-    return matrix
 
 
 def compare_edge(e1: Edge, e2: Edge) -> float:

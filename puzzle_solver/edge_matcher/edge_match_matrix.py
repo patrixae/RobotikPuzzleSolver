@@ -12,24 +12,27 @@ class EdgeMatchMatrixes:
         inner: list[Edge],
     ):
         self.__matcher = edge_matcher
-        self.inner: EdgeMatchMatrix = self.__compute_match_matrix(inner)
-        self.frame: EdgeMatchMatrix = self.__compute_match_matrix(frame)
+        self.inner: EdgeMatchMatrix = compute_match_matrix(self.__matcher, inner)
+        self.frame: EdgeMatchMatrix = compute_match_matrix(self.__matcher, frame)
 
     def __iter__(self) -> Iterator[EdgeMatchMatrix]:
         yield self.inner
         yield self.frame
 
-    def __compute_match_matrix(self, edges: list[Edge]) -> EdgeMatchMatrix:
-        matrix: EdgeMatchMatrix = []
-        for i, edge1 in enumerate(edges):
-            row: list[float] = []
-            for j, edge2 in enumerate(edges):
-                if i == j:
-                    row.append(0)
-                else:
-                    row.append(self.__matcher(edge1, edge2))
-            matrix.append(row)
-        return matrix
+
+def compute_match_matrix(
+    matcher: Callable[[Edge, Edge], float], edges: list[Edge]
+) -> EdgeMatchMatrix:
+    matrix: EdgeMatchMatrix = []
+    for i, edge1 in enumerate(edges):
+        row: list[float] = []
+        for j, edge2 in enumerate(edges):
+            if i == j:
+                row.append(0)
+            else:
+                row.append(matcher(edge1, edge2))
+        matrix.append(row)
+    return matrix
 
 
 def create_edge_match_matrixes(

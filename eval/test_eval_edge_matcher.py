@@ -18,13 +18,13 @@ def save_plot(alg: str):
 def plot_edge_match_matrix(edge_match_matrix: EdgeMatchMatrix, alg: str):
     flattened_matrix = [i for sub in edge_match_matrix for i in sub]
 
-    counts, _, bars = plot.hist(flattened_matrix, bins=10, edgecolor="black")
+    counts, _, columns = plot.hist(flattened_matrix, bins=10, edgecolor="black")
     plot.xlabel("Probability")
     plot.ylabel("Count")
     plot.title(f"Edge Matcher Eval: {alg}")
-    for bar, count in zip(bars, counts):
+    for column, count in zip(columns, counts):
         plot.text(
-            bar.get_x() + bar.get_width() / 2,
+            column.get_x() + column.get_width() / 2,
             count,
             int(count),
             ha="center",
