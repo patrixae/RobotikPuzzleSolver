@@ -17,7 +17,7 @@ def generate_piece_positions(
     rot is the rotation of the original piece in rad
     """
     piece_to_middle: dict[PuzzlePiece, Point] = {i: i.get_middle_point() for i in original_puzzle}
-    result: dict[PuzzlePiece, tuple[Point, float]] = {}
+    result: dict[str, tuple[Point, float]] = {}
 
     height = len(solved_puzzle[0])
     for i, line in enumerate(reversed(solved_puzzle)):
@@ -25,7 +25,7 @@ def generate_piece_positions(
             middle_point = piece_to_middle[puzzle_piece]
             if i == 0 and j == height - 1:  # first piece
                 left_lower_corner = puzzle_piece.edges[-1].points[0]
-                result[puzzle_piece] = (
+                result[puzzle_piece.id] = (
                     Point(
                         middle_point.x - left_lower_corner.x, middle_point.y - left_lower_corner.y
                     ),
@@ -45,12 +45,12 @@ def generate_piece_positions(
                     reference_corner = reference_piece.edges[1].points[-1]
 
                 reference_middle_point = reference_piece.get_middle_point()
-                result[puzzle_piece] = (
+                result[puzzle_piece.id] = (
                     Point(
-                        result[reference_piece][0].x
+                        result[reference_piece.id][0].x
                         + (reference_corner.x - reference_middle_point.x)
                         + (middle_point.x - own_corner.x),
-                        result[reference_piece][0].y
+                        result[reference_piece.id][0].y
                         + (reference_corner.y - reference_middle_point.y)
                         + (middle_point.y - own_corner.y),
                     ),
@@ -63,8 +63,8 @@ def generate_piece_positions(
     middle_point = bottom_right_piece.get_middle_point()
     offset_angle = Point(0, 0).get_angle(
         Point(
-            result[bottom_right_piece][0].x + (corner_point.x - middle_point.x),
-            result[bottom_right_piece][0].y + (corner_point.y - middle_point.y),
+            result[bottom_right_piece.id][0].x + (corner_point.x - middle_point.x),
+            result[bottom_right_piece.id][0].y + (corner_point.y - middle_point.y),
         )
     )
 
@@ -76,4 +76,4 @@ def generate_piece_positions(
         angle += offset_angle
         result[key] = (point, angle)
 
-    return {i.id: PlacedPiece(j[0].x, j[0].y, j[1]) for (i, j) in result.items()}
+    return {i: PlacedPiece(j[0].x, j[0].y, j[1]) for (i, j) in result.items()}
