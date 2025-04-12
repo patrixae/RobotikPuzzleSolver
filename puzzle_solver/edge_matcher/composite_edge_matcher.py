@@ -26,10 +26,10 @@ def instantiate(alg: EdgeMatchingAlgorithm, puzzle: Puzzle) -> EdgeMatcher:
 
 class CompositeEdgeMatcher(EdgeMatcher):
     def __init__(self, chosen_algs: list[EdgeMatchingAlgorithm], puzzle: Puzzle):
-        if chosen_algs is None:
-            chosen_algs = [opt.value for opt in EdgeMatchingAlgorithm]
-
         self.edge_matcher = [instantiate(alg, puzzle) for alg in chosen_algs]
 
     def match(self, edge: Edge) -> Edge:
+        raise NotImplementedError
+
+    def straight_edge(self) -> Edge:
         raise NotImplementedError

@@ -24,20 +24,20 @@ class PuzzlePiece:
     @property
     def bottom_edge(self) -> Edge:
         return self.edges[2]
-    
+
     @property
     def left_edge(self) -> Edge:
         return self.edges[3]
 
     def rotate_random_amount(self) -> None:
         self.rotate_n_times(random.randint(0, 3))
-        
+
     def rotate_n_times(self, num: int) -> None:
         for _ in range(num):
             self.rotate_edges()
 
     def rotate_edges(self) -> None:
-        self._rotation = (self._rotation + 1) % 4
+        self._rotation = (self._rotation + 1) % 4  # type: ignore
         self.edges[:] = self.edges[-1:] + self.edges[:-1]
 
     def normalize_edges(self) -> None:
@@ -50,7 +50,7 @@ class PuzzlePiece:
     def get_edges_by_index(self) -> list[tuple[EdgeIndex, Edge]]:
         return [(to_edge_index(i), edge) for i, edge in enumerate(self.edges)]
 
-    def get_edge_ids(self)->list[str]:
+    def get_edge_ids(self) -> list[str]:
         return [it.id for it in self.edges]
 
     def __iter__(self) -> Iterator[Edge]:

@@ -84,8 +84,7 @@ class Generator:
         self, edges_h: list[list[Edge]], edges_v: list[list[Edge]]
     ) -> list[PuzzlePiece]:
         return [
-            self.generate_puzzle_pice(i, edges_h, edges_v)
-            for i in range(self.rows * self.cols)
+            self.generate_puzzle_pice(i, edges_h, edges_v) for i in range(self.rows * self.cols)
         ]
 
     def generate_puzzle_pice(

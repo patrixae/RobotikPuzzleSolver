@@ -8,3 +8,6 @@ class NearestEdgeMatcher(EdgeMatcher):
 
     def match(self, edge: Edge) -> Edge:
         raise NotImplementedError
+
+    def straight_edge(self) -> Edge:
+        raise NotImplementedError

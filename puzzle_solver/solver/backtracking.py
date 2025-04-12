@@ -1,12 +1,11 @@
 import heapq
 from typing import Optional
-from puzzle_solver.edge_matcher.edge_match_matrix import Probability
 
 
 class Node:
-    def __init__(self, piece_id: str, probability: Probability, depth: int) -> None:
+    def __init__(self, piece_id: str, probability: float, depth: int) -> None:
         self.piece_id: str = piece_id
-        self.probability: Probability = probability
+        self.probability: float = probability
         self.depth: int = depth
         self.children: list[Optional["Node"]] = []
 
@@ -21,9 +20,7 @@ def find_best(node: Optional[Node]) -> Optional[Node]:
     heapq.heappush(frontier, node)
     best: Optional[Node] = None
     while frontier:
-        current: Node = heapq.heappop(frontier)
-        if current is None:
-            continue
+        current = heapq.heappop(frontier)
         if not current.children:
             if best is None or current.probability > best.probability:
                 best = current
@@ -34,15 +31,16 @@ def find_best(node: Optional[Node]) -> Optional[Node]:
     return best
 
 
-def remove_bad_children(node: Node, threshold: Probability):
+def remove_bad_children(node: Node, threshold: float) -> None:
     """Removes children of a node if these have a probabilty lower than threshold"""
-    pruned_children = []
+    pruned_children: list[Optional[Node]] = []
     for child in node.children:
         if child is not None and child.probability >= threshold:
             pruned_children.append(child)
     node.children = pruned_children
 
-def remove_bad_nodes(node: Optional[Node], threshold: Probability) -> Optional[Node]:
+
+def remove_bad_nodes(node: Optional[Node], threshold: float) -> Optional[Node]:
     """removes all nodes in the graph with a probability lower than threshold."""
     if node is None:
         return None
