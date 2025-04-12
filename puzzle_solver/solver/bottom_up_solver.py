@@ -22,7 +22,7 @@ class BottomUpSolver:
 
     def solve(self) -> list[list[PuzzlePiece]]:
         self.solve_recursive(0,0)
-        solved: list[list[PuzzlePiece]] = []
+        solved_asserted: list[list[PuzzlePiece]] = []
         for solved_row in self.solved:
             solved_row_asserted: list[PuzzlePiece] = []
             for solved_piece in solved_row:
@@ -30,15 +30,13 @@ class BottomUpSolver:
                     print(self.solved)
                     raise Exception("No solution found")
                 solved_row_asserted.append(solved_piece)
-            solved.append(solved_row_asserted)
-        return solved
+            solved_asserted.append(solved_row_asserted)
+        return solved_asserted
 
     def solve_recursive(self, x: int, y: int) -> bool:
         """returns true when a solution was found otherwise false"""
         context = self.build_context(x, y)
         best_matches = self.match_piece(context)
-        if len(best_matches) == 0:
-            return False
         
         for i, best_match in enumerate(best_matches):
             self.insert_piece_at(best_match, x, y)
@@ -91,6 +89,7 @@ class BottomUpSolver:
         return max(list(map(lambda it: it.probability, matches)))
     
     def match_piece(self, ctx: PieceContext)->list[PieceMatchResult]:
+        #todo think about ignoring the picked pieces in the piece matcher
         picked_ids = {piece.id for row in self.solved for piece in row if piece is not None}
 
         matches: list[PieceMatchResult] = self.piece_matcher.match_piece(ctx)
