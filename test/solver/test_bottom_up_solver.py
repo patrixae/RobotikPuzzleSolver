@@ -2,6 +2,7 @@ import unittest
 from puzzle_solver.test_data.generator import Generator
 from puzzle_solver.piece_matcher.mock_piece_matcher import MockPieceMatcher
 from puzzle_solver.solver import BottomUpSolver
+from test.solver.assert_puzzle_solved import assert_puzzle_solved
 
 
 class TestSolver(unittest.TestCase):
@@ -18,8 +19,7 @@ class TestSolver(unittest.TestCase):
 
     def test_solves_puzzle(self):
         puzzle = Generator(3, 3).generate()
-        print(puzzle)
         puzzle.shuffle()
         piece_matcher = MockPieceMatcher(puzzle)
         solver = BottomUpSolver(piece_matcher, puzzle, piece_matcher.get_straight_edge())
-        print(solver.solve())
+        assert_puzzle_solved(solver.solve(), 3, 3)
