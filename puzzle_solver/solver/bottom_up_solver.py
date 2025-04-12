@@ -63,6 +63,7 @@ class BottomUpSolver:
         return False
 
     def get_next_index_to_solve(self) -> tuple[int, int]:
+        # todo here can be a lot memoized
         max_prob = 0
         next_pos = None
         for x, row in enumerate(self.solved):

@@ -17,8 +17,9 @@ class TestSolver(unittest.TestCase):
 
 
     def test_solves_puzzle(self):
-        puzzle = Generator(4, 4).generate()
+        puzzle = Generator(3, 3).generate()
         print(puzzle)
+        puzzle.shuffle()
         piece_matcher = MockPieceMatcher(puzzle)
         solver = BottomUpSolver(piece_matcher, puzzle, piece_matcher.get_straight_edge())
         print(solver.solve())

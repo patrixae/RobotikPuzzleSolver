@@ -38,7 +38,7 @@ class PuzzlePiece:
 
     def rotate_edges(self) -> None:
         self._rotation = (self._rotation + 1) % 4
-        self.edges[:] = self.edges[1:] + self.edges[:1]
+        self.edges[:] = self.edges[-1:] + self.edges[:-1]
 
     def normalize_edges(self) -> None:
         for edge in self.edges:
@@ -49,6 +49,9 @@ class PuzzlePiece:
 
     def get_edges_by_index(self) -> list[tuple[EdgeIndex, Edge]]:
         return [(to_edge_index(i), edge) for i, edge in enumerate(self.edges)]
+
+    def get_edge_ids(self)->list[str]:
+        return [it.id for it in self.edges]
 
     def __iter__(self) -> Iterator[Edge]:
         yield from self.edges
