@@ -6,7 +6,6 @@ from .bitmap.edge_matcher import BitmapEdgeMatcher
 from .nearest_neighbor.edge_matcher import NearestEdgeMatcher
 from .mock.edge_matcher import MockEdgeMatcher
 from .edge_matcher import EdgeMatcher
-from .edge_match_matrix import EdgeMatchMatrixes, create_edge_match_matrixes
 
 
 class EdgeMatchingAlgorithm(Enum):
@@ -42,6 +41,3 @@ class CompositeEdgeMatcher(EdgeMatcher):
     def match(self, edge1: Edge, edge2: Edge) -> float:
         res = [matcher.match(edge1, edge2) for matcher in self.edge_matcher]
         return sum(res) / len(res)  # Replace in case a weighted approach is wanted
-
-    def get_edge_match_matrixes(self) -> EdgeMatchMatrixes:
-        return create_edge_match_matrixes(self.match, self.puzzle)

@@ -1,23 +1,7 @@
-from typing import Iterator, TypeAlias, Callable
+from typing import TypeAlias, Callable
 from puzzle_solver.model import Edge, EdgeType, Puzzle
 
 EdgeMatchMatrix: TypeAlias = list[list[float]]
-
-
-class EdgeMatchMatrixes:
-    def __init__(
-        self,
-        edge_matcher: Callable[[Edge, Edge], float],
-        frame: list[Edge],
-        inner: list[Edge],
-    ):
-        self.__matcher = edge_matcher
-        self.inner: EdgeMatchMatrix = compute_match_matrix(self.__matcher, inner)
-        self.frame: EdgeMatchMatrix = compute_match_matrix(self.__matcher, frame)
-
-    def __iter__(self) -> Iterator[EdgeMatchMatrix]:
-        yield self.inner
-        yield self.frame
 
 
 def compute_match_matrix(
@@ -35,9 +19,9 @@ def compute_match_matrix(
     return matrix
 
 
-def create_edge_match_matrixes(
+def create_edge_match_matrices(
     edge_matcher: Callable[[Edge, Edge], float], puzzle: Puzzle
-) -> EdgeMatchMatrixes:
+) -> tuple[EdgeMatchMatrix, EdgeMatchMatrix]:
     inner: list[Edge] = []
     frame: list[Edge] = []
 
@@ -63,4 +47,4 @@ def create_edge_match_matrixes(
                 raise TypeError("Piece with more than two frame borders")
         else:  # No frame edges -> all inner
             inner += piece.edges
-    return EdgeMatchMatrixes(edge_matcher, frame, inner)
+    return (compute_match_matrix(edge_matcher, inner), compute_match_matrix(edge_matcher, frame))

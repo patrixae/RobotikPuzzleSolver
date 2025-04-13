@@ -1,13 +1,13 @@
 import unittest
 import random
 from puzzle_solver.test_data.generator import Generator
-from puzzle_solver.edge_matcher import CompositeEdgeMatcher, EdgeMatchingAlgorithm
+from puzzle_solver.edge_matcher import CompositeEdgeMatcher, EdgeMatchingAlgorithm, create_edge_match_matrices
 
 
 def check_size(testcase: unittest.TestCase, dim_x: int, dim_y: int):
     puzzle = Generator(dim_x, dim_y).generate()
     edge_matcher = CompositeEdgeMatcher([EdgeMatchingAlgorithm.MOCK], puzzle)
-    inner, frame = edge_matcher.get_edge_match_matrixes()
+    inner, frame = create_edge_match_matrices(edge_matcher.match, puzzle)
     frame_pieces = dim_x * 2 + dim_y * 2 - 4
     frame_amount = 16 + (frame_pieces - 4) * 3
     total_edges = 4 * len(puzzle.pieces)
