@@ -7,12 +7,7 @@ from .point import Point
 @dataclass
 class Edge:
     points: list[Point]
-    _id: str  # are we sure we do not want an int here?
-
-    @property
-    def id(self) -> str:
-        """The id of the edge. Is unique across the whole puzzle"""
-        return self._id
+    id: str
 
     def normalize(self) -> None:
         angle = self.points[0].get_angle(self.points[-1])
@@ -54,5 +49,11 @@ class Edge:
             {len(self.points)} == {len(other.points)}"
         return Edge(
             [p1 - p2 for p1, p2 in zip(self.points, other.points)],
-            f"{self._id} - {other._id}",
+            f"{self.id} - {other.id}",
         )
+
+    def __str__(self) -> str:
+        return self.id
+
+    def __repr__(self) -> str:
+        return str(self)

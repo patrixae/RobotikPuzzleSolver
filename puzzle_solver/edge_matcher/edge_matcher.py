@@ -6,3 +6,7 @@ class EdgeMatcher(ABC):
     @abstractmethod
     def match(self, edge: Edge) -> Edge:
         pass
+
+    @abstractmethod
+    def straight_edge(self) -> Edge:
+        pass
