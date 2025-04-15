@@ -16,8 +16,8 @@ class PuzzleContext:
 
     therefore a puzzle with 16 pieces must remain within the bounds
         sqrt(piece_count) / 2
-        #
-        ######## sqrt(piece_count) * 2
+        |
+        -------- sqrt(piece_count) * 2
     """
 
     def __init__(self, piece_count: int) -> None:
