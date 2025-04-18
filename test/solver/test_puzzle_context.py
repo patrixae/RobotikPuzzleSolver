@@ -4,7 +4,7 @@ from puzzle_solver.test_data import get_puzzle
 
 class TestPuzzleContext(unittest.TestCase):
     def test_get_piece_context(self):
-        puzzle = get_puzzle(3,3)
+        puzzle = get_puzzle(3, 3, 100)
         puzzle_context = PuzzleContext(16)
         puzzle_context.add_piece_at(puzzle.pieces[0], 0, 1)
         puzzle_context.add_piece_at(puzzle.pieces[1], 1, 0)

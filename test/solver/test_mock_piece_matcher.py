@@ -6,7 +6,7 @@ import unittest
 
 class TestMockPieceMatcher(unittest.TestCase):
     def test_matches_piece(self):
-        puzzle = get_puzzle(3, 3)
+        puzzle = get_puzzle(3, 3, 5)
         top = puzzle.pieces[4]
         bottom = puzzle.pieces[1]
 

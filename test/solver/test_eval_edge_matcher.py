@@ -39,7 +39,7 @@ def plot_edge_match_matrix(edge_match_matrix: EdgeMatchMatrix, alg: str):
 
 class TestEvalEdgeMatcher(unittest.TestCase):
     def test_mock_piece_matcher(self):
-        puzzle = get_puzzle(9, 9)
+        puzzle = get_puzzle(9, 9, 42)
         piece_matcher = MockPieceMatcher(puzzle)
 
         plot_edge_match_matrix(
