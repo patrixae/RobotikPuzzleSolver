@@ -2,14 +2,9 @@ from copy import deepcopy
 from typing import TypeAlias, Optional
 from puzzle_solver.model import Puzzle, PuzzlePiece, Edge
 from puzzle_solver.piece_matcher import PieceContext, PieceMatcher, PieceMatchResult
+from puzzle_solver.solver.exceptions import NoSolutionError
 
 SolvedPuzzle: TypeAlias = list[list[PuzzlePiece]]
-
-
-class NoSolutionError(Exception):
-    def __init__(self) -> None:
-        super().__init__("No solution found")
-
 
 class BottomUpSolver:
     """
