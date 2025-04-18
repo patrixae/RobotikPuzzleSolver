@@ -1,7 +1,6 @@
 from dataclasses import dataclass
 from typing import Iterator, Optional
-
-from puzzle_solver.model import Edge
+from model.edge import Edge
 
 
 @dataclass

@@ -2,7 +2,7 @@ from typing import List, Dict, Optional, cast, Union
 from numpy.typing import NDArray
 import numpy as np
 import pandas as pd
-from puzzle_solver.model import Edge
+from model import Edge
 
 
 class EdgeMatchMatrix:
