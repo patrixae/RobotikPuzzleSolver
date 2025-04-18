@@ -45,10 +45,10 @@ class PuzzleContext:
         bottom_piece = self.context[x - 1][y] if x > 0 and y < len(self.context[0]) else None
         left_piece = self.context[x][y - 1] if x < len(self.context) and y > 0 else None
 
-        top_edge = top_piece.bottom_edge if top_piece is not None else None
-        right_edge = right_piece.left_edge if right_piece is not None else None
-        bottom_edge = bottom_piece.top_edge if bottom_piece is not None else None
-        left_edge = left_piece.right_edge if left_piece is not None else None
+        top_edge = top_piece.bottom_edge if top_piece else None
+        right_edge = right_piece.left_edge if right_piece else None
+        bottom_edge = bottom_piece.top_edge if bottom_piece else None
+        left_edge = left_piece.right_edge if left_piece else None
 
         return PieceContext(top_edge, right_edge, bottom_edge, left_edge)
 
