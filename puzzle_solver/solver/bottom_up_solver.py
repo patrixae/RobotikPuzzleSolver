@@ -1,6 +1,7 @@
 from copy import deepcopy
 from typing import TypeAlias, Optional
 from puzzle_solver.model import Puzzle, PuzzlePiece, Edge
+from puzzle_solver.model.edge import EdgeType
 from puzzle_solver.piece_matcher import PieceContext, PieceMatcher, PieceMatchResult
 
 SolvedPuzzle: TypeAlias = list[list[PuzzlePiece]]
@@ -99,6 +100,12 @@ class BottomUpSolver:
     def get_best_probability_at(self, x: int, y: int) -> float:
         ctx = self.build_context(x, y)
         matches = self.match_piece(ctx)
+        if y > 0 and ctx.left_edge and ctx.left_edge.type == EdgeType.OUTER:
+            # trying to add a piece to a piece on the right border
+            return 0
+        if x > 0 and ctx.bottom_edge and ctx.bottom_edge == EdgeType.OUTER:
+            # trying to add an piece to a piece on the top border
+            return 0
         if not matches:
             return 0
         return max(m.probability for m in matches)
