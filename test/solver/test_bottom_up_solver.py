@@ -11,7 +11,9 @@ class TestSolver(unittest.TestCase):
     def test_get_next_index(self):
         puzzle = get_puzzle(4, 4, 1337)
         piece_matcher = MockPieceMatcher(puzzle)
-        solver = BottomUpSolver(piece_matcher, puzzle, piece_matcher.get_straight_edge())
+        solver = BottomUpSolver(
+            piece_matcher, puzzle, piece_matcher.get_straight_edge()
+        )
         solver.solved = [
             [puzzle.pieces[0], puzzle.pieces[1]]
         ]
@@ -21,4 +23,5 @@ class TestSolver(unittest.TestCase):
         puzzle = get_puzzle(3, 3, 123)
         piece_matcher = MockPieceMatcher(puzzle)
         solver = BottomUpSolver(piece_matcher, puzzle, piece_matcher.get_straight_edge())
+
         assert_puzzle_solved(solver.solve(), 3, 3)
