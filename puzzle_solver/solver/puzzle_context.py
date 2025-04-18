@@ -23,27 +23,33 @@ class PuzzleContext:
     def __init__(self, piece_count: int) -> None:
         self.max_side_length = math.ceil(math.sqrt(piece_count) * 2)
         self.context: list[list[Optional[PuzzlePiece]]] = [
-            [None for _ in range(self.max_side_length)] for _ in range(self.max_side_length)
+            [None for _ in range(self.max_side_length)]
+            for _ in range(self.max_side_length)
         ]
+
+    def contained_pieces(self) -> set[str]:
+        return {p.id for row in self.context for p in row if p}
 
     def add_piece_at(self, piece: PuzzlePiece, x: int, y: int) -> None:
         assert (
-            self.context[x][y] is None
+            self.context[y][x] is None
         ), f"tried to override piece at {x}, {y}, please delete the piece if this is intentional"
-        self.context[x][y] = piece
+        self.context[y][x] = piece
 
     def remove_piece_at(self, x: int, y: int) -> None:
-        self.context[x][y] = None
+        self.context[y][x] = None
+
+    def piece_at(self, x: int, y: int) -> bool:
+        return bool(self.context[y][x])
 
     def get_context(self, x: int, y: int) -> PieceContext:
-        top_piece = (
-            self.context[x + 1][y] if x <= len(self.context) and y < len(self.context[0]) else None
-        )
-        right_piece = (
-            self.context[x][y + 1] if x < len(self.context) and y < len(self.context[0]) else None
-        )
-        bottom_piece = self.context[x - 1][y] if x > 0 and y < len(self.context[0]) else None
-        left_piece = self.context[x][y - 1] if x < len(self.context) and y > 0 else None
+        limit_y = len(self.context)
+        limit_x = len(self.context[0])
+
+        top_piece = self.context[y + 1][x] if y + 1 < limit_y else None
+        right_piece = self.context[y][x + 1] if x + 1 < limit_x else None
+        bottom_piece = self.context[y - 1][x] if y - 1 >= 0 else None
+        left_piece = self.context[y][x - 1] if x - 1 >= 0 else None
 
         top_edge = top_piece.bottom_edge if top_piece else None
         right_edge = right_piece.left_edge if right_piece else None
@@ -54,3 +60,17 @@ class PuzzleContext:
 
     def __str__(self) -> str:
         return tabulate(self.context, tablefmt="grid")
+
+    def to_list(self) -> list[list[PuzzlePiece]]:
+        mx, my = map(
+            max,
+            zip(
+                *[
+                    (x, y)
+                    for y, row in enumerate(self.context)
+                    for x, p in enumerate(row)
+                    if p
+                ]
+            ),
+        )
+        return [[self.context[y][x] for x in range(mx + 1)] for y in range(my + 1)]

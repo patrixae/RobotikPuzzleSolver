@@ -1,3 +1,4 @@
+from copy import deepcopy
 from dataclasses import dataclass
 from typing import Iterator
 
@@ -19,16 +20,21 @@ class Puzzle:
     def __iter__(self) -> Iterator[PuzzlePiece]:
         yield from self.pieces
 
+    def __len__(self):
+        return len(self.pieces)
+
     def shuffle(self) -> None:
         """Shuffle all pieces individually and order or pieces in puzzle"""
         random.shuffle(self.pieces)
         for piece in self.pieces:
             piece.rotate_random_amount()
 
-    def normalize(self) -> None:
-        """Normalize all Edges of all pieces"""
-        for piece in self.pieces:
+    def normalize(self) -> "Puzzle":
+        """Normalize all Edges of all pieces, return a normalized instance of puzzle"""
+        pieces = deepcopy(self.pieces)
+        for piece in pieces:
             piece.normalize_edges()
+        return Puzzle(pieces)
 
     def get_edges(self) -> list[Edge]:
         edges: list[Edge] = []

@@ -57,7 +57,9 @@ class Generator:
                     )
                 else:
                     edges_row.append(
-                        generate_edge_between(start_p, end_p, "to_be_assigned", random_boolean())
+                        generate_edge_between(
+                            start_p, end_p, "to_be_assigned", random_boolean()
+                        )
                     )
             edges_h.append(edges_row)
         return edges_h
@@ -75,7 +77,9 @@ class Generator:
                     )
                 else:
                     edges_row.append(
-                        generate_edge_between(start_p, end_p, "to_be_assigned", random_boolean())
+                        generate_edge_between(
+                            start_p, end_p, "to_be_assigned", random_boolean()
+                        )
                     )
             edges_v.append(edges_row)
         return edges_v
@@ -84,7 +88,8 @@ class Generator:
         self, edges_h: list[list[Edge]], edges_v: list[list[Edge]]
     ) -> list[PuzzlePiece]:
         return [
-            self.generate_puzzle_pice(i, edges_h, edges_v) for i in range(self.rows * self.cols)
+            self.generate_puzzle_pice(i, edges_h, edges_v)
+            for i in range(self.rows * self.cols)
         ]
 
     def generate_puzzle_pice(

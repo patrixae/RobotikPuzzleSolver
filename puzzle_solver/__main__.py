@@ -30,7 +30,9 @@ def arg_parse() -> ArgumentParser:
         help="set log level",
         default="WARNING",
     )
-    parser.add_argument("--mock", "-m", help="use generated test data", action="store_true")
+    parser.add_argument(
+        "--mock", "-m", help="use generated test data", action="store_true"
+    )
     parser.add_argument(
         "--edge-matcher",
         "-e",
@@ -39,7 +41,9 @@ def arg_parse() -> ArgumentParser:
         default=None,
         help="Choose one or more options(default: ALL).",
     )
-    parser.add_argument("DATA", help="file storing puzzle data", type=str, nargs="?", default=None)
+    parser.add_argument(
+        "DATA", help="file storing puzzle data", type=str, nargs="?", default=None
+    )
 
     return parser
 
@@ -74,7 +78,9 @@ def main() -> None:
 
     edge_matcher = CompositeEdgeMatcher(args.edge_matcher)  # type: ignore
     piece_matcher = PieceMatcherImpl(edge_matcher)
-    BottomUpSolver(piece_matcher, puzzle, Edge([], "straight"))  # todo give straight edge to solver
+    BottomUpSolver(
+        piece_matcher, puzzle, Edge([], "straight")
+    )  # todo give straight edge to solver
 
 
 if __name__ == "__main__":

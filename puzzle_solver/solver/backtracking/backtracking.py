@@ -3,10 +3,23 @@ from typing import Optional
 
 
 class Node:
-    def __init__(self, piece_id: str, probability: float, depth: int) -> None:
+    def __init__(
+        self,
+        parent: "Node | None",
+        depth: int,
+        piece_id: str,
+        probability: float,
+        orientation: int,
+        x: int,
+        y: int,
+    ) -> None:
+        self.parent = parent
+        self.depth: int = depth
         self.piece_id: str = piece_id
         self.probability: float = probability
-        self.depth: int = depth
+        self.orientation = orientation
+        self.x = x
+        self.y = y
         self.children: list[Optional["Node"]] = []
 
     def __lt__(self, other: "Node") -> bool:
@@ -32,7 +45,7 @@ def find_best(node: Optional[Node]) -> Optional[Node]:
 
 
 def remove_bad_children(node: Node, threshold: float) -> None:
-    """Removes children of a node if these have a probabilty lower than threshold"""
+    """Removes children of a node if these have a probability lower than threshold"""
     pruned_children: list[Optional[Node]] = []
     for child in node.children:
         if child is not None and child.probability >= threshold:

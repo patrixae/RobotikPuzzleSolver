@@ -17,6 +17,7 @@ def get_piece_matcher(puzzle: Puzzle) -> PieceMatcher:
     edge_match_matrix = create_edge_match_matrix(edge_matcher.match, deepcopy(puzzle))
     return MockPieceMatcher(edge_match_matrix)
 
+
 class TestSolver(unittest.TestCase):
 
     def test_get_next_index(self):
@@ -25,15 +26,15 @@ class TestSolver(unittest.TestCase):
         solver = BottomUpSolver(
             piece_matcher, puzzle, piece_matcher.get_straight_edge()
         )
-        solver.solved = [
-            [puzzle.pieces[0], puzzle.pieces[1]]
-        ]
+        solver.solved = [[puzzle.pieces[0], puzzle.pieces[1]]]
         assert (1, 0) == solver.get_next_index_to_solve()
 
     def test_solves_puzzle(self):
         puzzle = get_puzzle(3, 3, 123)
         puzzle.normalize()
         piece_matcher = get_piece_matcher(puzzle)
-        solver = BottomUpSolver(piece_matcher, puzzle, piece_matcher.get_straight_edge())
+        solver = BottomUpSolver(
+            piece_matcher, puzzle, piece_matcher.get_straight_edge()
+        )
 
         assert_puzzle_solved(solver.solve(), 3, 3)

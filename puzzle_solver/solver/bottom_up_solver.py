@@ -3,13 +3,9 @@ from typing import TypeAlias, Optional
 from puzzle_solver.model import Puzzle, PuzzlePiece, Edge
 from puzzle_solver.model.edge import EdgeType
 from puzzle_solver.piece_matcher import PieceContext, PieceMatcher, PieceMatchResult
+from puzzle_solver.solver.exceptions import NoSolutionError
 
 SolvedPuzzle: TypeAlias = list[list[PuzzlePiece]]
-
-
-class NoSolutionError(Exception):
-    def __init__(self) -> None:
-        super().__init__("No solution found")
 
 
 class BottomUpSolver:
@@ -20,7 +16,9 @@ class BottomUpSolver:
     building rows on top
     """
 
-    def __init__(self, piece_matcher: PieceMatcher, puzzle: Puzzle, straight_edge: Edge):
+    def __init__(
+        self, piece_matcher: PieceMatcher, puzzle: Puzzle, straight_edge: Edge
+    ):
         self.puzzle = puzzle
         self.piece_matcher = piece_matcher
         self.solved: list[list[Optional[PuzzlePiece]]] = []
@@ -112,7 +110,9 @@ class BottomUpSolver:
 
     def match_piece(self, ctx: PieceContext) -> list[PieceMatchResult]:
         # todo think about ignoring the picked pieces in the piece matcher
-        picked_ids = {piece.id for row in self.solved for piece in row if piece is not None}
+        picked_ids = {
+            piece.id for row in self.solved for piece in row if piece is not None
+        }
 
         matches: list[PieceMatchResult] = self.piece_matcher.match_piece(ctx)
         matches = [match for match in matches if match.id not in picked_ids]
@@ -134,7 +134,9 @@ class BottomUpSolver:
             else None
         )
         right_piece = (
-            self.solved[x][y + 1] if x < len(self.solved) and y < len(self.solved[x]) - 1 else None
+            self.solved[x][y + 1]
+            if x < len(self.solved) and y < len(self.solved[x]) - 1
+            else None
         )
         bottom_piece = (
             self.solved[x - 1][y]

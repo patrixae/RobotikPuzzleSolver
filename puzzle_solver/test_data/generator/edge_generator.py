@@ -6,7 +6,9 @@ LINEAR_SAMPLE_POINTS = 5
 QUBIC_SAMPLE_POINTS = 15
 
 
-def generate_edge_between(p1: Point, p2: Point, edge_id: str, inverted: bool = False) -> Edge:
+def generate_edge_between(
+    p1: Point, p2: Point, edge_id: str, inverted: bool = False
+) -> Edge:
     """
     inverted : boolean
         determines in what direction the tap will point
