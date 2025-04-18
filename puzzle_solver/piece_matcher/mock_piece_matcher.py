@@ -1,15 +1,8 @@
 import math
-from copy import deepcopy
-from typing import Callable
-
-from puzzle_solver.edge_matcher import (
-    CompositeEdgeMatcher,
-    EdgeMatchingAlgorithm,
-    create_edge_match_matrix,
-)
+from puzzle_solver.edge_matcher.edge_match_matrix import EdgeMatchMatrix
+from puzzle_solver.model.edge import EdgeType
 from puzzle_solver.model.edge_index import to_edge_index
-from puzzle_solver.model import Puzzle, Edge
-from puzzle_solver.model.point import Point
+from puzzle_solver.model import Edge
 from puzzle_solver.piece_matcher import PieceContext, PieceMatchResult, PieceMatcher
 
 PIECE_RETURN_COUNT = 10
@@ -20,21 +13,17 @@ class StraightEdge(Edge):
 
 
 class MockPieceMatcher(PieceMatcher):
-    def __init__(self, puzzle: Puzzle):
-        self.puzzle = deepcopy(puzzle)
-        self.puzzle.normalize()
-        self.edge_matcher = CompositeEdgeMatcher([EdgeMatchingAlgorithm.MOCK], puzzle)
-
-        edges: list[Edge] = []
-        for piece in self.puzzle:
-            for edge in piece.edges:
-                edges.append(edge)
-
-        self.edge_match_matrix = create_edge_match_matrix(self.edge_matcher.match, self.puzzle)
-        self.straight_edge_probabilities = compute_straight_edge_probabilities(edges)
+    def __init__(self, edge_match_matrix: EdgeMatchMatrix):
+        self.edge_match_matrix = edge_match_matrix
+        edges: list[Edge] = [edge_attr.edge for edge_attr in edge_match_matrix.meta_data_by_index]
+        self.straight_edge_probabilities = compute_straight_edge_probabilities(
+            edges
+        )
 
     def get_straight_edge(self) -> Edge:
-        return StraightEdge([], "straight")
+        e = StraightEdge([], "straight")
+        e.type = EdgeType.OUTER
+        return e
 
     def match_piece(self, context: PieceContext) -> list[PieceMatchResult]:
         combined_probabilities: dict[str, list[list[float]]] = (
@@ -43,8 +32,9 @@ class MockPieceMatcher(PieceMatcher):
         for ctx_i, edge in enumerate(context):
             if edge is None:
                 continue
-            if isinstance(edge, StraightEdge):
+            if edge.type == EdgeType.OUTER:
                 top_probabilities = self.straight_edge_probabilities
+                print(f"top_props outer: {top_probabilities}")
             else:
                 index = self.edge_match_matrix.index_by_id[edge.id]
                 top_probabilities = self.__get_top_probabilities(index)
@@ -93,10 +83,8 @@ class MockPieceMatcher(PieceMatcher):
                 best_orientation = orientation
         return PieceMatchResult(piece_id, to_edge_index(best_orientation), best_probability)
 
-
 def compute_straight_edge_probabilities(edges: list[Edge]) -> dict[int, float]:
-    probabilities: dict[int, float] = {}
-    get_y_values: Callable[[Point], float] = lambda it: it.y
-    for i, e in enumerate(edges):
-        probabilities[i] = math.exp(-abs(sum(map(get_y_values, e.points))))
-    return probabilities
+    probs: dict[int, float] = {}
+    for i, edge in enumerate(edges):
+        probs[i] = 1 if edge.type == EdgeType.OUTER else 0
+    return probs

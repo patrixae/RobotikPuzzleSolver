@@ -16,7 +16,7 @@ class BottomUpSolver:
     BottomUpSolver
 
     This class will solve the puzzle starting with the first row and then iteratively
-    builing rows on top
+    building rows on top
     """
 
     def __init__(self, piece_matcher: PieceMatcher, puzzle: Puzzle, straight_edge: Edge):
@@ -62,7 +62,9 @@ class BottomUpSolver:
             self.alternative_probabilities.pop()
             self.solved[x][y] = None
 
-            continue_down_this_vertex = alternate_probability != max(self.alternative_probabilities)
+            print(f"alternative probs: {self.alternative_probabilities}")
+
+            continue_down_this_vertex = alternate_probability != max(self.alternative_probabilities, default=0)
             if continue_down_this_vertex:
                 # not the best alternative path return to best alternative
                 return False
