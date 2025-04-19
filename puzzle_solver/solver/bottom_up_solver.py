@@ -1,5 +1,5 @@
 from copy import deepcopy
-from typing import TypeAlias, Optional, Callable
+from typing import TypeAlias, Optional
 from puzzle_solver.model import Puzzle, PuzzlePiece, Edge
 from puzzle_solver.piece_matcher import PieceContext, PieceMatcher, PieceMatchResult
 
@@ -91,15 +91,15 @@ class BottomUpSolver:
                     if p > max_prob:
                         max_prob = p
                         next_pos = (x + 1, y)
+
         return next_pos if next_pos is not None else (0, 0)
 
     def get_best_probability_at(self, x: int, y: int) -> float:
         ctx = self.build_context(x, y)
         matches = self.match_piece(ctx)
-        if len(matches) == 0:
+        if not matches:
             return 0
-        probability_fn: Callable[[PieceMatchResult], float] = lambda it: it.probability
-        return max(list(map(probability_fn, matches)))
+        return max(m.probability for m in matches)
 
     def match_piece(self, ctx: PieceContext) -> list[PieceMatchResult]:
         # todo think about ignoring the picked pieces in the piece matcher
@@ -138,10 +138,10 @@ class BottomUpSolver:
             else None
         )
 
-        top_edge = top_piece.bottom_edge if top_piece is not None else None
-        right_edge = right_piece.left_edge if right_piece is not None else None
-        bottom_edge = bottom_piece.top_edge if bottom_piece is not None else None
-        left_edge = left_piece.right_edge if left_piece is not None else None
+        top_edge = top_piece.bottom_edge if top_piece else None
+        right_edge = right_piece.left_edge if right_piece else None
+        bottom_edge = bottom_piece.top_edge if bottom_piece else None
+        left_edge = left_piece.right_edge if left_piece else None
 
         if x == 0:
             bottom_edge = self.straight_edge

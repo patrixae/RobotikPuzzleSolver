@@ -1,13 +1,57 @@
-from dataclasses import dataclass
 from typing import Iterator
-
+import math
+from enum import Enum, auto
 from .point import Point
 
 
-@dataclass
+class EdgeType(Enum):
+    NON_DET = auto()  # Not yet determined
+    MALE = auto()
+    FEMALE = auto()
+    OUTER = auto()  # This is a straight edge on the puzzle border
+
+
 class Edge:
-    points: list[Point]
-    id: str
+    def __init__(self, points: list[Point], id_: str):
+        self.points: list[Point] = points
+        self._id: str = id_
+        self.type: EdgeType = self._edge_type()
+
+    def _edge_type(self) -> EdgeType:
+        """Determine type based on deviation from line"""
+        tolerance = 0.3  # TODO: Fine tune this so this works with real data
+
+        def distance_from_line(p: Point, start: Point, end: Point) -> float:
+            # Returns signed perpendicular distance from point p to line ab
+            numerator = (end.x - start.x) * (start.y - p.y) - (start.x - p.x) * (end.y - start.y)
+            denom = math.hypot(end.x - start.x, end.y - start.y)
+            return numerator / denom if denom else 0
+
+        # mock piece matcher has no points for straight edges
+        if not self.points:
+            return EdgeType.OUTER
+        start = self.points[0]
+        end = self.points[-1]
+
+        dists = [distance_from_line(p, start, end) for p in self.points[1:-1]]
+        max_deviation = max(abs(d) for d in dists)
+        avg_deviation = sum(dists) / len(dists)
+
+        if max_deviation < tolerance:  # within tolerance -> straight
+            return EdgeType.OUTER
+        if avg_deviation > 0:  # pos
+            return EdgeType.MALE
+        return EdgeType.FEMALE
+
+    @property
+    def id(self) -> str:
+        """The id of the edge. Is unique across the whole puzzle"""
+        return self._id
+
+    @id.setter
+    def id(self, value: str) -> None:
+        """Allow tests to re‑assign the edge’s id."""
+        self._id = value
 
     def normalize(self) -> None:
         angle = self.points[0].get_angle(self.points[-1])

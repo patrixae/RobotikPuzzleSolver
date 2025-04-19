@@ -5,15 +5,15 @@ import string
 import matplotlib.pyplot as plot
 import networkx as nx
 
-import puzzle_solver.solver.backtracking as backtracking
+from puzzle_solver.solver import backtracking
 from puzzle_solver.piece_matcher import PieceMatchResult
-from .test_eval_edge_matcher import save_plot
+from eval.test_eval_edge_matcher import save_plot
 
 
 def piece_matcher_get_next_piece(depth):
     def get_rand_result():
-        id = "".join(random.choices(string.ascii_uppercase + string.digits, k=5))
-        return PieceMatchResult(id, random.randint(0, 4), random.random())
+        id_ = "".join(random.choices(string.ascii_uppercase + string.digits, k=5))
+        return PieceMatchResult(id_, random.randint(0, 4), random.random())
 
     def get_node(res, depth):
         return backtracking.Node(res.id, res.probability, depth + 1)
@@ -53,7 +53,7 @@ def plot_tree(root):
     )
     nx.draw_networkx_edge_labels(graph, pos, edge_labels=edge_labels, ax=ax)
     plot.title("Backtracking tree")
-    save_plot(fig, f"backtracking-tree-graph", 300)
+    save_plot(fig, "backtracking-tree-graph", 300)
     plot.close(fig)
 
 
@@ -66,13 +66,13 @@ class TestBacktracking(unittest.TestCase):
         root.children = piece_matcher_get_next_piece(root.depth)
 
         # we wont need more than pieces**2 iterations
-        for i in range(iterations):
+        for _ in range(iterations):
             best_node = backtracking.find_best(root)
             if best_node.depth == (pieces - 1):  # reduce by one because we start at 0
                 break
             best_node.children = piece_matcher_get_next_piece(best_node.depth)
             backtracking.remove_bad_children(best_node, threshold)
-            
+
         else:
             # If we reach the else clause, the loop never broke
             self.fail(f"Failed to find a solution within {iterations} iterations")
