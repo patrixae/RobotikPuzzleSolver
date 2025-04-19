@@ -76,7 +76,10 @@ class BitmapEdgeMatcher(EdgeMatcher):
         edge_match_array: NDArray[np.float32] = np.array(edge_match_list)
         return EdgeMatchMatrix(self.sorted_edge_ids, edge_match_array)
 
-    def match(self, edge: Edge) -> Edge:
+    def match(self, edge1: Edge, edge2: Edge) -> float:
+        raise NotImplementedError
+
+    def straight_edge(self) -> Edge:
         raise NotImplementedError
 
     def straight_edge(self) -> Edge:

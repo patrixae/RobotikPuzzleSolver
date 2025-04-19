@@ -5,6 +5,21 @@
 [![Typing: mypy](https://img.shields.io/badge/typing-mypy-yellowgreen)](https://github.com/python/mypy)
 [![Linter: pylint](https://img.shields.io/badge/linting-pylint-yellowgreen)](https://github.com/pylint-dev/pylint)
 
+## Install dependencies
+
+With `make prepare`, the necessary pip dependencies are installed.
+
+## Install dev dependencies
+
+With `make prepare-dev`, the necessary pip dependencies for development are installed.
+
+Additionally following (non python) packages are needed for `pygraphviz (package name is for debian systems):
+
+- `gcc`
+- `libc-dev`
+- `graphviz`
+- `graphviz-dev`
+
 ## Formatter
 
 We use the [`black`](https://github.com/psf/black) formatter.

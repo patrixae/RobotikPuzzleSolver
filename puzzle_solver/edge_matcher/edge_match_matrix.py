@@ -1,93 +1,87 @@
-from typing import List, Dict, Optional, cast, Union
-from numpy.typing import NDArray
-import numpy as np
-import pandas as pd
-from model import Edge
+from dataclasses import dataclass
+from typing import Callable, cast
+import numpy as np  # type: ignore
+from numpy.typing import NDArray  # type: ignore
+from puzzle_solver.model import Edge, PuzzlePiece, Puzzle, EdgeType
+from puzzle_solver.model.edge_index import EdgeIndex, to_edge_index
+
+
+@dataclass
+class EdgeAttributes:
+    edge: Edge
+    piece_id: str
+    edge_index: EdgeIndex
+
+    @staticmethod
+    def from_piece(piece: PuzzlePiece) -> list["EdgeAttributes"]:
+        return [EdgeAttributes(edge, piece.id, to_edge_index(i)) for i, edge in enumerate(piece)]
+
+
+# Internal only
+@dataclass
+class _EdgeMetaData:
+    piece_id: str
+    edge_index: EdgeIndex
 
 
 class EdgeMatchMatrix:
+    def __init__(self, matcher: Callable[[Edge, Edge], float], edges: list[EdgeAttributes]):
+        self.index_by_id: dict[str, int] = {}
+        self.meta_data_by_index: list[_EdgeMetaData] = []
+        self.matrix: NDArray[np.float32] = cast(
+            NDArray[np.float32],
+            np.zeros((len(edges), len(edges)), dtype=np.float32),
+        )
+        self._compute_edge_matrix(matcher, edges)
 
-    def __init__(self, sorted_edge_ids: List[str], matrix: NDArray[np.float32]):
-        """
-        :param sorted_edge_ids:
-        :param matrix: 2D Matrix in the same order as sorted_edge_ids.
-        """
-        # Indicates whether the matrix has already been normalized.
-        self.is_normalized = False
-        self.sorted_edge_ids = sorted_edge_ids
-        self.edge_match_df: pd.DataFrame = self.init_edge_match_df(matrix)
-
-    def init_edge_match_df(self, matrix: NDArray[np.float32]) -> pd.DataFrame:
-        assert matrix.shape == (len(self.sorted_edge_ids), len(self.sorted_edge_ids))
-        return pd.DataFrame(matrix, index=self.sorted_edge_ids, columns=self.sorted_edge_ids)
-
-    def set_similarity_score_for_edge_match_pair(
-            self, row_edge: Edge, column_edge: Edge, similarity_score: Optional[float]
+    def _compute_edge_matrix(
+        self, matcher: Callable[[Edge, Edge], float], edges: list[EdgeAttributes]
     ) -> None:
-        """
-        Sets the intersection of the source_edge and target_edge to the supplied similarity score.
-        :param row_edge: source_edge describes a row
-        :param column_edge: target_edge describes a column
-        :param similarity_score: The similarity score of source_edge and target_edge.
-        :return:
-        """
-        self.edge_match_df.loc[row_edge.id, column_edge.id] = similarity_score
+        for i, edge1 in enumerate(edges):
+            self.index_by_id[edge1.edge.id] = i
+            self.meta_data_by_index.append(_EdgeMetaData(edge1.piece_id, edge1.edge_index))
+            for j, edge2 in enumerate(edges):
+                prob: float = matcher(edge1.edge, edge2.edge)
+                self.matrix[i][j] = prob
 
-    def get_all_edge_similarity_scores_for_one_edge(self, edge: Edge) -> pd.DataFrame:
-        """
-        Returns all similarity_scores that the supplied edge matches another edge.
-        :param edge: The Edge to be matched.
-        :return:
-        """
-        return self.edge_match_df.loc[[edge.id]]
 
-    def get_highest_edge_similarity_score_for_one_edge(
-            self, edge: Edge, low_value_indicates_match: bool = True
-    ) -> Dict[str, Union[str, int, float]]:
-        """
-        Returns the edge id and similarity_score of the highest matched edge to the supplied edge.
-        :param edge: The Edge to be matched.
-        :param low_value_indicates_match: The smallest value indicates the best match, not the greatest one.
-        :return:
-        """
-        best_match: pd.Series[float] = cast(pd.Series[float], self.edge_match_df.loc[edge.id])
-        if low_value_indicates_match:
-            return {"edge_id": best_match.idxmin(), "similarity_score": best_match.min()}
-        return {"edge_id": best_match.idxmax(), "similarity_score": best_match.max()}
+def create_edge_match_matrix(
+    edge_matcher: Callable[[Edge, Edge], float], puzzle: Puzzle
+) -> EdgeMatchMatrix:
+    return EdgeMatchMatrix(
+        edge_matcher,
+        [ea for piece in puzzle for ea in EdgeAttributes.from_piece(piece)],
+    )
 
-    def get_specific_edge_pair_similarity_score(self, row_edge: Edge, column_edge: Edge) -> float:
-        """
-        Returns the similarity_score value of an edge pair.
-        :param row_edge: The row edge to be matched.
-        :param column_edge: The column edge we want the
-        :return:
-        """
-        return cast(float, self.edge_match_df.loc[row_edge.id, column_edge.id])
 
-    def normalize_rows(self) -> None:
-        """
-        Normalizes the similarity_score of each row/edge so that the sum of all columns is equal to one.
-        Not really a softmax but the columns in a row divided by the sum of each row.
-        Short Example:
-        0 | 10  40  70
-        Summed row:
-        10+40+70 = 120
-        Divided column values by summed row:
-        1/12 + 4/12 + 7/12 = 1
-        :return:
-        """
-        if self.is_normalized:
-            return
-        self.is_normalized = True
+def create_edge_match_matrices(
+    edge_matcher: Callable[[Edge, Edge], float], puzzle: Puzzle
+) -> tuple[EdgeMatchMatrix, EdgeMatchMatrix]:
+    """Returns two EdgeMatchMatrices one for Frame Edges and one for inner ones"""
+    inner: list[EdgeAttributes] = []
+    frame: list[EdgeAttributes] = []
 
-        row_sums: pd.Series[float] = self.edge_match_df.sum(axis=1)
-        self.edge_match_df = self.edge_match_df.div(row_sums, axis=0)
+    frame_pieces: int = 0
+    for piece in puzzle:
+        borders = 0
+        piece_attributes = EdgeAttributes.from_piece(piece)
+        for i, edge in enumerate(piece_attributes):
+            if edge.edge.type == EdgeType.OUTER:
+                borders |= 1 << i  # set bit at pos
 
-    def remove_edges(self, edge_ids: List[str]) -> None:
-        """
-        Removes all flat edges from the matrix rows and columns.
-        :param edge_ids: A list of all flat edge ids to be removed.
-        :return:
-        """
-        self.edge_match_df.drop(columns=edge_ids, inplace=True)
-        self.edge_match_df.drop(index=edge_ids, inplace=True)
+        if borders:
+            frame_pieces += 1
+            bit_count = bin(borders).count("1")  # count marked frame edges
+
+            if bit_count == 1:  # single frame edge
+                idx = next(k for k in range(4) if (borders & (1 << k)) != 0)
+                opposite = (piece_attributes * 2)[idx + 2]
+                inner.append(opposite)
+                frame += piece_attributes[:idx] + piece_attributes[idx + 1 :]
+            elif bit_count == 2:  # two frame edges
+                frame += piece_attributes
+            else:  # 3+ frame
+                raise TypeError("Piece with more than two frame borders")
+        else:  # No frame edges -> all inner
+            inner += piece_attributes
+    return (EdgeMatchMatrix(edge_matcher, inner), EdgeMatchMatrix(edge_matcher, frame))
