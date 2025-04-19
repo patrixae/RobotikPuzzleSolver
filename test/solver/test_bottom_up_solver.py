@@ -1,15 +1,16 @@
 from copy import deepcopy
 import unittest
 
-from puzzle_solver.edge_matcher.composite_edge_matcher import CompositeEdgeMatcher, EdgeMatchingAlgorithm
+from test.solver.assert_puzzle_solved import assert_puzzle_solved
+from puzzle_solver.edge_matcher.composite_edge_matcher import CompositeEdgeMatcher
+from puzzle_solver.edge_matcher.composite_edge_matcher import EdgeMatchingAlgorithm
 from puzzle_solver.model.puzzle import Puzzle
 from puzzle_solver.piece_matcher.piece_matcher import PieceMatcher
 from puzzle_solver.test_data import get_puzzle
 from puzzle_solver.piece_matcher.mock_piece_matcher import MockPieceMatcher
 from puzzle_solver.solver import BottomUpSolver
 from puzzle_solver.edge_matcher.edge_match_matrix import create_edge_match_matrix
-from test.solver.assert_puzzle_solved import assert_puzzle_solved
-    
+
 
 def get_piece_matcher(puzzle: Puzzle) -> PieceMatcher:
     edge_matcher = CompositeEdgeMatcher([EdgeMatchingAlgorithm.MOCK])

@@ -63,7 +63,9 @@ class BottomUpSolver:
             self.alternative_probabilities.pop()
             self.solved[x][y] = None
 
-            continue_down_this_vertex = alternate_probability != max(self.alternative_probabilities, default=0)
+            continue_down_this_vertex = alternate_probability != max(
+                self.alternative_probabilities, default=0
+            )
             if continue_down_this_vertex:
                 # not the best alternative path return to best alternative
                 return False

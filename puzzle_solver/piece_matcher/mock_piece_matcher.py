@@ -1,4 +1,3 @@
-import math
 from puzzle_solver.edge_matcher.edge_match_matrix import EdgeMatchMatrix
 from puzzle_solver.model.edge import EdgeType
 from puzzle_solver.model.edge_index import to_edge_index
@@ -16,9 +15,7 @@ class MockPieceMatcher(PieceMatcher):
     def __init__(self, edge_match_matrix: EdgeMatchMatrix):
         self.edge_match_matrix = edge_match_matrix
         edges: list[Edge] = [edge_attr.edge for edge_attr in edge_match_matrix.meta_data_by_index]
-        self.straight_edge_probabilities = compute_straight_edge_probabilities(
-            edges
-        )
+        self.straight_edge_probabilities = compute_straight_edge_probabilities(edges)
 
     def get_straight_edge(self) -> Edge:
         e = StraightEdge([], "straight")
@@ -82,6 +79,7 @@ class MockPieceMatcher(PieceMatcher):
                 best_probability = orientation_probability
                 best_orientation = orientation
         return PieceMatchResult(piece_id, to_edge_index(best_orientation), best_probability)
+
 
 def compute_straight_edge_probabilities(edges: list[Edge]) -> dict[int, float]:
     probs: dict[int, float] = {}
