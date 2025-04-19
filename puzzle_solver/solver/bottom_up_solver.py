@@ -63,8 +63,6 @@ class BottomUpSolver:
             self.alternative_probabilities.pop()
             self.solved[x][y] = None
 
-            print(f"alternative probs: {self.alternative_probabilities}")
-
             continue_down_this_vertex = alternate_probability != max(self.alternative_probabilities, default=0)
             if continue_down_this_vertex:
                 # not the best alternative path return to best alternative
@@ -103,7 +101,7 @@ class BottomUpSolver:
         if y > 0 and ctx.left_edge and ctx.left_edge.type == EdgeType.OUTER:
             # trying to add a piece to a piece on the right border
             return 0
-        if x > 0 and ctx.bottom_edge and ctx.bottom_edge == EdgeType.OUTER:
+        if x > 0 and ctx.bottom_edge and ctx.bottom_edge.type == EdgeType.OUTER:
             # trying to add an piece to a piece on the top border
             return 0
         if not matches:
