@@ -31,7 +31,6 @@ class MockPieceMatcher(PieceMatcher):
                 continue
             if edge.type == EdgeType.OUTER:
                 top_probabilities = self.straight_edge_probabilities
-                print(f"top_props outer: {top_probabilities}")
             else:
                 index = self.edge_match_matrix.index_by_id[edge.id]
                 top_probabilities = self.__get_top_probabilities(index)
