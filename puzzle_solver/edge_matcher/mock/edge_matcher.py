@@ -8,7 +8,7 @@ class MockEdgeMatcher(EdgeMatcher):
         pass
 
     def match(self, edge1: Edge, edge2: Edge) -> float:
-        """Mock piece matching. Will only work for generated data"""
+        """Mock edge matching. Will only work for generated data"""
         return math.exp(-sum(p.length() for p in (edge1 - edge2).points))
 
     def straight_edge(self) -> Edge:

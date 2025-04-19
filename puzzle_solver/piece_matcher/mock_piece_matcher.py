@@ -27,8 +27,7 @@ class MockPieceMatcher(PieceMatcher):
 
         edges: list[Edge] = []
         for piece in self.puzzle:
-            for edge in piece.edges:
-                edges.append(edge)
+            edges.extend(piece.edges)
 
         self.edge_match_matrix = create_edge_match_matrix(self.edge_matcher.match, self.puzzle)
         self.straight_edge_probabilities = compute_straight_edge_probabilities(edges)
