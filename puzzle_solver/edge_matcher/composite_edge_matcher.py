@@ -1,7 +1,7 @@
 import logging
 from enum import Enum
 
-from puzzle_solver.model import Puzzle, Edge
+from model import Puzzle, Edge
 from .bitmap.edge_matcher import BitmapEdgeMatcher
 from .nearest_neighbor.edge_matcher import NearestEdgeMatcher
 from .mock.edge_matcher import MockEdgeMatcher

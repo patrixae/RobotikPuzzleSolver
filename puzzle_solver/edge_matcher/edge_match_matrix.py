@@ -2,8 +2,8 @@ from dataclasses import dataclass
 from typing import Callable, cast
 import numpy as np  # type: ignore
 from numpy.typing import NDArray  # type: ignore
-from puzzle_solver.model import Edge, PuzzlePiece, Puzzle, EdgeType
-from puzzle_solver.model.edge_index import EdgeIndex, to_edge_index
+from model import Edge, PuzzlePiece, Puzzle, EdgeType
+from model.edge_index import EdgeIndex, to_edge_index
 
 
 @dataclass

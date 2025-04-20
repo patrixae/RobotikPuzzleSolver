@@ -17,13 +17,13 @@ class BruteForcePieceMatcher(PieceMatcher):
         for piece in self.puzzle.pieces:
             best_rotation = 0
             best_probability = 0
-            for rotation in range (4):
-                probability = 1    
+            for rotation in range(4):
+                probability = 1
                 probability = self.get_match(probability, context.top_edge, piece.edges[0])
                 probability = self.get_match(probability, context.right_edge, piece.edges[1])
                 probability = self.get_match(probability, context.bottom_edge, piece.edges[2])
                 probability = self.get_match(probability, context.left_edge, piece.edges[3])
-                if probability > best_probability :
+                if probability > best_probability:
                     best_probability = probability
                     best_rotation = rotation
                 piece.rotate_edges()
@@ -35,5 +35,7 @@ class BruteForcePieceMatcher(PieceMatcher):
         if context_edge is None:
             return probability
         else:
-            return probability * self.edge_match_matrix.get_specific_edge_pair_similarity_score(context_edge, piece_edge)
-
+            return (
+                probability
+                * self.edge_match_matrix.matrix[int(context_edge.id)][int(piece_edge.id)]
+            )

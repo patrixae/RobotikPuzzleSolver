@@ -1,5 +1,5 @@
-from puzzle_solver.model import Edge, Puzzle
-from ..edge_matcher import EdgeMatcher
+from model import Edge, Puzzle
+from edge_matcher import EdgeMatcher
 
 
 class NearestEdgeMatcher(EdgeMatcher):

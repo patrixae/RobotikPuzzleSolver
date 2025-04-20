@@ -4,9 +4,9 @@ import numpy as np
 from numpy._typing import NDArray
 import matplotlib.pyplot as plt
 
-from puzzle_solver.edge_matcher import EdgeMatcher
-from puzzle_solver.model import Edge, Puzzle
-from puzzle_solver.edge_matcher.edge_match_matrix import EdgeMatchMatrix
+from edge_matcher import EdgeMatcher
+from model import Edge, Puzzle
+from edge_matcher.edge_match_matrix import EdgeMatchMatrix
 
 
 class BitmapEdgeMatcher(EdgeMatcher):
