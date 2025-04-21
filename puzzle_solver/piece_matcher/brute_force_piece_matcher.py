@@ -11,7 +11,7 @@ class BruteForcePieceMatcher(PieceMatcher):
         self.edge_match_matrix = edge_match_matrix
         self.puzzle = puzzle
 
-    def match_piece(self, context: PieceContext) -> list[PieceMatchResult]:
+    def match_piece(self, context: PieceContext, limit: int | None) -> list[PieceMatchResult]:
         list = []
         self.edge_match_matrix
         for piece in self.puzzle.pieces:
@@ -28,7 +28,8 @@ class BruteForcePieceMatcher(PieceMatcher):
                     best_rotation = rotation
                 piece.rotate_edges()
             list.append(PieceMatchResult(piece.id, best_rotation, best_probability))
-
+        if limit not None:
+            list = list[:limit]
         return list
 
     def get_match(self, probability: int, context_edge: Edge, piece_edge: Edge):

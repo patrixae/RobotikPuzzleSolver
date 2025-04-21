@@ -35,7 +35,7 @@ class MockPieceMatcher(PieceMatcher):
     def get_straight_edge(self) -> Edge:
         return StraightEdge([], "straight")
 
-    def match_piece(self, context: PieceContext) -> list[PieceMatchResult]:
+    def match_piece(self, context: PieceContext, limit: int | None) -> list[PieceMatchResult]:
         combined_probabilities: dict[
             str, list[list[float]]
         ] = {}  # stores probability for each by piece id

@@ -5,5 +5,5 @@ from piece_matcher.piece_match_result import PieceMatchResult
 
 class PieceMatcher(ABC):
     @abstractmethod
-    def match_piece(self, context: PieceContext) -> list[PieceMatchResult]:
+    def match_piece(self, context: PieceContext, limit: int | None) -> list[PieceMatchResult]:
         """Match a piece to all other matching pieces"""
