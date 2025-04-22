@@ -12,7 +12,7 @@ from puzzle_solver.test_data.generator.generator import Generator
 class TestSolver(unittest.TestCase):
     def test_frame_solver(self):
         random.seed(1337)
-        dim_x, dim_y = 3, 3
+        dim_x, dim_y = 50, 50
         puzzle = Generator(dim_x, dim_y).generate()
         normalized_puzzle = puzzle.normalize()
         edge_matcher = CompositeEdgeMatcher([EdgeMatchingAlgorithm.MOCK])

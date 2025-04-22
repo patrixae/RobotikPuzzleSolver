@@ -1,4 +1,5 @@
 from copy import deepcopy
+import logging
 from puzzle_solver.model import Puzzle, PuzzlePiece, Edge
 from puzzle_solver.model.edge import EdgeType
 from puzzle_solver.piece_matcher import PieceContext, PieceMatcher, PieceMatchResult
@@ -21,42 +22,74 @@ class Solver:
         self.inner_piece_matcher = inner_piece_matcher
         self.puzzle = puzzle
         self.ctx = PuzzleContext(len(puzzle))
+        self.x, self.y = 0, 0
 
     def solve(self) -> list[list[PuzzlePiece]]:
         FrameSolver(self.frame_piece_matcher, self.puzzle, self.ctx).solve()
         InnerSolver(self.inner_piece_matcher, self.puzzle, self.ctx).solve()
         return self.ctx.to_list()
 
-    # TODO: add this to the mock piece matcher, let it have the context and clean this stuff up
     def clean_matches(
         self, matches: list[PieceMatchResult]
     ) -> list[PieceMatchResult | None]:
+        # OPTIMIZATION: add this to the mock piece matcher
+        # currently the piece matcher does not know which pieces are already placed
+        # provide it with puzzle_context (move it into model/?)
         placed = self.ctx.contained_pieces()
         return [
             m if m.probability > 0.1 and m.id not in placed else None for m in matches
         ]
-    # TODO: only build complete context once done
-    #   -> Solve issue with memory of placed corners
-    #       - I could backtrack once, and get direction -> infer from here
+
     def update_ctx(self, node: backtracking.Node, complete: bool = False) -> None:
+        # OPTIMIZATION: only build complete context once done
+        #   -> Solve issue with memory of placed corners
+        #       - I could backtrack once, and get direction -> infer from here
         piece = deepcopy(self.puzzle.get_piece(node.piece_id))
         piece.rotate_n_times(node.orientation)
         self.ctx.remove_piece_at(node.x, node.y)
         self.ctx.add_piece_at(piece, node.x, node.y)
         if node.parent:
-            self.update_corners_placed(node) 
+            self.update_corners_placed(node)
             self.update_ctx(node.parent)
-    
+
     def update_corners_placed(self, node: backtracking.Node):
         pass
+
+    def add_nodes(
+        self, node: backtracking.Node, possible_matches: list[PieceMatchResult | None]
+    ) -> None:
+        # OPTIMIZATION: we could remove the need to store x,y by retracing our movement
+        # not sure though if this would be an improvement...
+        node.children = [
+            (
+                backtracking.Node(
+                    node,
+                    node.depth + 1,
+                    m.id,
+                    m.probability,
+                    m.piece_orientation,
+                    self.x,
+                    self.y,
+                )
+                if m
+                else None
+            )
+            for m in possible_matches
+        ]
+
 
 class InnerSolver(Solver):
     def __init__(self, piece_matcher: PieceMatcher, puzzle: Puzzle, ctx: PuzzleContext):
         self.piece_matcher = piece_matcher
         self.puzzle = puzzle
         self.ctx = ctx
-        self.x, self.y = 1, 1
+        self.x, self.y = 0, 1
         self.straight_edge: Edge = piece_matcher.get_straight_edge()
+        self.depth_till_done = self.calculate_solving_depth()
+
+    def calculate_solving_depth(self) -> int:
+        g = self.ctx.to_list()
+        return max(0, len(g[0]) - 2) * max(0, len(g) - 2)
 
     def get_context(self) -> PieceContext:
         # We go left to right, when border reached we go up an back left
@@ -66,9 +99,29 @@ class InnerSolver(Solver):
             self.x = 1
         return self.ctx.get_context(self.x, self.y)
 
+    def solve_recursive(self, node: backtracking.Node, depth: int):
+        piece_context = self.get_context()
+        possible_matches = self.piece_matcher.match_piece(piece_context)
+        pruned_matches = self.clean_matches(possible_matches)
+        self.add_nodes(node, pruned_matches)
+
+        node = backtracking.find_best(self.root)
+        if not node:
+            raise NoSolutionError
+        depth = node.depth
+
+        self.update_ctx(node)
+
+        if depth < self.depth_till_done:
+            self.solve_recursive(node, depth + 1)
+        # last position to match reached
+
     def solve(self) -> list[list[PuzzlePiece]]:
-        # TODO: Implement this
-        self.ctx.add_piece_at(self.puzzle.get_piece("4"), self.x, self.y)
+        depth = 0
+        first_piece = self.ctx.context[1][0]
+        assert first_piece  # useless, mypy
+        self.root = backtracking.Node(None, depth, first_piece.id, 0, 0, self.x, self.y)
+        self.solve_recursive(self.root, depth + 1)
         return self.ctx.to_list()
 
 
@@ -99,43 +152,9 @@ class FrameSolver(Solver):
     def piece_is_corner(self, piece: PuzzlePiece) -> bool:
         return sum(edge.type == EdgeType.OUTER for edge in piece) == 2
 
-    # TODO: only build complete context once done
-    #   -> Solve issue with memory of placed corners
-    #       - I could backtrack once, and get direction -> infer from here
-    def update_ctx(self, node: backtracking.Node, complete: bool = False) -> None:
-        piece = deepcopy(self.puzzle.get_piece(node.piece_id))
-        piece.rotate_n_times(node.orientation)
-        self.ctx.remove_piece_at(node.x, node.y)
-        self.ctx.add_piece_at(piece, node.x, node.y)
-        if node.parent:
-            self.update_corners_placed(node) 
-            self.update_ctx(node.parent)
-
     def update_corners_placed(self, node: backtracking.Node):
         if self.piece_is_corner(self.puzzle.get_piece(node.piece_id)):
             self.__edge_counter += 1
-
-    def add_nodes(
-        self, node: backtracking.Node, possible_matches: list[PieceMatchResult | None]
-    ) -> None:
-        # TODO: we could remove the need to store x,y by retracing our movement
-        # not sure though if this would be an improvement...
-        node.children = [
-            (
-                backtracking.Node(
-                    node,
-                    node.depth + 1,
-                    m.id,
-                    m.probability,
-                    m.piece_orientation,
-                    self.x,
-                    self.y,
-                )
-                if m
-                else None
-            )
-            for m in possible_matches
-        ]
 
     def in_bounds(self) -> bool:
         return (self.x < self.ctx.max_side_length) and (
@@ -160,10 +179,7 @@ class FrameSolver(Solver):
             piece.rotate_edges()
 
     def solve_recursive(self, node: backtracking.Node, depth: int):
-        depth += 1
-        assert node
-
-        piece_context: PieceContext = self.get_context()
+        piece_context = self.get_context()
         possible_matches = self.piece_matcher.match_piece(piece_context)
         pruned_matches = self.clean_matches(possible_matches)
         self.add_nodes(node, pruned_matches)
@@ -180,7 +196,7 @@ class FrameSolver(Solver):
         self.update_ctx(node)
 
         if self.x != 0 or self.y != 1:
-            self.solve_recursive(node, depth)
+            self.solve_recursive(node, depth + 1)
         # last position to match reached
 
     def solve(self) -> list[list[PuzzlePiece]]:
@@ -192,7 +208,7 @@ class FrameSolver(Solver):
         self.ctx.add_piece_at(first_piece, self.x, self.y)
 
         node = self.root
-        self.solve_recursive(node, depth)
+        self.solve_recursive(node, depth + 1)
         return self.ctx.to_list()
 
         # plot_tree(root, f"backtracking_solver")
