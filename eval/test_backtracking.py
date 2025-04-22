@@ -1,3 +1,4 @@
+from typing import Any
 import unittest
 import random
 import string
@@ -10,19 +11,24 @@ from puzzle_solver.piece_matcher import PieceMatchResult
 from eval.test_eval_edge_matcher import save_plot
 
 
-def piece_matcher_get_next_piece(node: backtracking.Node):
-    def get_rand_result():
+def piece_matcher_get_next_piece(node: backtracking.Node) -> list[backtracking.Node]:
+    def get_rand_result() -> PieceMatchResult:
         id_ = "".join(random.choices(string.ascii_uppercase + string.digits, k=5))
         return PieceMatchResult(id_, random.randint(0, 4), random.random())
 
-    def get_node(res, node):
-        return backtracking.Node(node, node.depth + 1, res.id, res.probability, 0, 0, 0)
+    def get_node(res: PieceMatchResult, node: backtracking.Node) -> backtracking.Node:
+        piece_attr = backtracking.PieceAttributes(res.id, res.probability, 0, 0, 0)
+        return backtracking.Node(node, node.depth + 1, piece_attr)
 
-    return [get_node(get_rand_result(), node) for i in range(3)]
+    return [get_node(get_rand_result(), node) for _ in range(3)]
 
 
-def plot_tree(root, filename="backtracking-tree-graph"):
-    def add_nodes_edges(graph, node, edge_labels):
+def plot_tree(root: backtracking.Node, filename: str = "backtracking-tree-graph"):
+    def add_nodes_edges(
+        graph: nx.DiGraph,
+        node: backtracking.Node | None,
+        edge_labels: dict[tuple[str, str], str],
+    ):
         if node is None:
             return
         node_label = f"{node.piece_id}-{node.depth}"
@@ -35,11 +41,11 @@ def plot_tree(root, filename="backtracking-tree-graph"):
                 edge_labels[(node_label, child_label)] = f"{child.probability:.2f}"
                 add_nodes_edges(graph, child, edge_labels)
 
-    edge_labels = {}
+    edge_labels: dict[tuple[str, str], str] = {}
     graph = nx.DiGraph()
     add_nodes_edges(graph, root, edge_labels)
     fig, ax = plot.subplots(figsize=(40, 32))
-    pos = nx.nx_agraph.graphviz_layout(
+    pos: Any = nx.nx_agraph.graphviz_layout(
         graph, prog="dot", args="-Gnodesep=4 -Granksep=4"
     )
     nx.draw(
@@ -62,12 +68,14 @@ class TestBacktracking(unittest.TestCase):
         pieces = 50  # How many pieces must be matched
         threshold = 0.7  # Cut off probability
         iterations = pieces**2
-        root = backtracking.Node(None, "root", 0, 0, 0, 0, 0)
+        root_attr = backtracking.PieceAttributes("root", 0, 0, 0, 0)
+        root = backtracking.Node(None, 0, root_attr)
         root.children = piece_matcher_get_next_piece(root)
 
         # we wont need more than pieces**2 iterations
         for _ in range(iterations):
             best_node = backtracking.find_best(root)
+            assert best_node
             if best_node.depth == (pieces - 1):  # reduce by one because we start at 0
                 break
             best_node.children = piece_matcher_get_next_piece(best_node)

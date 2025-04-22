@@ -20,7 +20,7 @@ class Puzzle:
     def __iter__(self) -> Iterator[PuzzlePiece]:
         yield from self.pieces
 
-    def __len__(self):
+    def __len__(self) -> int:
         return len(self.pieces)
 
     def shuffle(self) -> None:

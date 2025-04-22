@@ -14,16 +14,11 @@ class EdgeAttributes:
 
     @staticmethod
     def from_piece(piece: PuzzlePiece) -> list["EdgeAttributes"]:
-        return [
-            EdgeAttributes(edge, piece.id, to_edge_index(i))
-            for i, edge in enumerate(piece)
-        ]
+        return [EdgeAttributes(edge, piece.id, to_edge_index(i)) for i, edge in enumerate(piece)]
 
 
 class EdgeMatchMatrix:
-    def __init__(
-        self, matcher: Callable[[Edge, Edge], float], edges: list[EdgeAttributes]
-    ):
+    def __init__(self, matcher: Callable[[Edge, Edge], float], edges: list[EdgeAttributes]):
         self.index_by_id: dict[str, int] = {}
         self.meta_data_by_index: list[EdgeAttributes] = []
         self.matrix: NDArray[np.float32] = cast(

@@ -1,25 +1,29 @@
+from dataclasses import dataclass, astuple
 import heapq
 from typing import Optional
 
 
+@dataclass
+class PieceAttributes:
+    id: str
+    probability: float
+    orientation: int
+    x: int
+    y: int
+
+
+@dataclass
+class Coordinate:
+    x: int
+    y: int
+
+
 class Node:
-    def __init__(
-        self,
-        parent: "Node | None",
-        depth: int,
-        piece_id: str,
-        probability: float,
-        orientation: int,
-        x: int,
-        y: int,
-    ) -> None:
+    def __init__(self, parent: "Node | None", depth: int, piece: PieceAttributes) -> None:
         self.parent = parent
         self.depth: int = depth
-        self.piece_id: str = piece_id
-        self.probability: float = probability
-        self.orientation = orientation
-        self.x = x
-        self.y = y
+        self.piece_id, self.probability, self.orientation, x, y = astuple(piece)
+        self.coord = Coordinate(x, y)
         self.children: list[Optional["Node"]] = []
 
     def __lt__(self, other: "Node") -> bool:

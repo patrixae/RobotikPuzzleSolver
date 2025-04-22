@@ -1,5 +1,5 @@
 import math
-from typing import Optional
+from typing import Optional, cast
 from tabulate import tabulate
 from puzzle_solver.model.puzzle_piece import PuzzlePiece
 from puzzle_solver.piece_matcher.piece_context import PieceContext
@@ -23,8 +23,7 @@ class PuzzleContext:
     def __init__(self, piece_count: int) -> None:
         self.max_side_length = math.ceil(math.sqrt(piece_count) * 2)
         self.context: list[list[Optional[PuzzlePiece]]] = [
-            [None for _ in range(self.max_side_length)]
-            for _ in range(self.max_side_length)
+            [None for _ in range(self.max_side_length)] for _ in range(self.max_side_length)
         ]
 
     def contained_pieces(self) -> set[str]:
@@ -64,13 +63,8 @@ class PuzzleContext:
     def to_list(self) -> list[list[PuzzlePiece]]:
         mx, my = map(
             max,
-            zip(
-                *[
-                    (x, y)
-                    for y, row in enumerate(self.context)
-                    for x, p in enumerate(row)
-                    if p
-                ]
-            ),
+            zip(*[(x, y) for y, row in enumerate(self.context) for x, p in enumerate(row) if p]),
         )
-        return [[self.context[y][x] for x in range(mx + 1)] for y in range(my + 1)]
+        return [
+            [cast(PuzzlePiece, self.context[y][x]) for x in range(mx + 1)] for y in range(my + 1)
+        ]

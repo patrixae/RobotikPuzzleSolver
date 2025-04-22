@@ -23,9 +23,7 @@ class Edge:
 
         def distance_from_line(p: Point, start: Point, end: Point) -> float:
             # Returns signed perpendicular distance from point p to line ab
-            numerator = (end.x - start.x) * (start.y - p.y) - (start.x - p.x) * (
-                end.y - start.y
-            )
+            numerator = (end.x - start.x) * (start.y - p.y) - (start.x - p.x) * (end.y - start.y)
             denom = math.hypot(end.x - start.x, end.y - start.y)
             return numerator / denom if denom else 0
 

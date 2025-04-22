@@ -14,9 +14,7 @@ class StraightEdge(Edge):
 class MockPieceMatcher(PieceMatcher):
     def __init__(self, edge_match_matrix: EdgeMatchMatrix):
         self.edge_match_matrix = edge_match_matrix
-        edges: list[Edge] = [
-            edge_attr.edge for edge_attr in edge_match_matrix.meta_data_by_index
-        ]
+        edges: list[Edge] = [edge_attr.edge for edge_attr in edge_match_matrix.meta_data_by_index]
         self.straight_edge_probabilities = compute_straight_edge_probabilities(edges)
 
     def get_straight_edge(self) -> Edge:
@@ -71,9 +69,7 @@ class MockPieceMatcher(PieceMatcher):
             ret[i] = float(row[i])
         return ret
 
-    def __get_result(
-        self, piece_id: str, probabilities: list[list[float]]
-    ) -> PieceMatchResult:
+    def __get_result(self, piece_id: str, probabilities: list[list[float]]) -> PieceMatchResult:
         best_orientation = 0
         best_probability: float = 0
         for orientation, orientation_probabilities in enumerate(probabilities):
@@ -81,9 +77,7 @@ class MockPieceMatcher(PieceMatcher):
             if orientation_probability > best_probability:
                 best_probability = orientation_probability
                 best_orientation = orientation
-        return PieceMatchResult(
-            piece_id, to_edge_index(best_orientation), best_probability
-        )
+        return PieceMatchResult(piece_id, to_edge_index(best_orientation), best_probability)
 
 
 def compute_straight_edge_probabilities(edges: list[Edge]) -> dict[int, float]:
