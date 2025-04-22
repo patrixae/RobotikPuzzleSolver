@@ -72,7 +72,7 @@ def main() -> None:
         test_data.get_puzzle() if args.mock else file_parser.get_puzzle(args.DATA)  # type: ignore
     )
 
-    edge_matcher = CompositeEdgeMatcher(args.edge_matcher, puzzle)  # type: ignore
+    edge_matcher = CompositeEdgeMatcher(args.edge_matcher)  # type: ignore
     piece_matcher = PieceMatcherImpl(edge_matcher)
     BottomUpSolver(piece_matcher, puzzle, Edge([], "straight"))  # todo give straight edge to solver
 

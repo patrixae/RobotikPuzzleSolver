@@ -17,17 +17,10 @@ class EdgeAttributes:
         return [EdgeAttributes(edge, piece.id, to_edge_index(i)) for i, edge in enumerate(piece)]
 
 
-# Internal only
-@dataclass
-class _EdgeMetaData:
-    piece_id: str
-    edge_index: EdgeIndex
-
-
 class EdgeMatchMatrix:
     def __init__(self, matcher: Callable[[Edge, Edge], float], edges: list[EdgeAttributes]):
         self.index_by_id: dict[str, int] = {}
-        self.meta_data_by_index: list[_EdgeMetaData] = []
+        self.meta_data_by_index: list[EdgeAttributes] = []
         self.matrix: NDArray[np.float32] = cast(
             NDArray[np.float32],
             np.zeros((len(edges), len(edges)), dtype=np.float32),
@@ -39,7 +32,7 @@ class EdgeMatchMatrix:
     ) -> None:
         for i, edge1 in enumerate(edges):
             self.index_by_id[edge1.edge.id] = i
-            self.meta_data_by_index.append(_EdgeMetaData(edge1.piece_id, edge1.edge_index))
+            self.meta_data_by_index.append(edge1)
             for j, edge2 in enumerate(edges):
                 prob: float = matcher(edge1.edge, edge2.edge)
                 self.matrix[i][j] = prob
