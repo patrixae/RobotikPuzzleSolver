@@ -32,3 +32,9 @@ test:
   stage: test
   script:
     - make test
+
+evil:
+  <<: *job_template
+  stage: evil
+  script:
+    - make eval
