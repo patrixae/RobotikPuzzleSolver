@@ -9,6 +9,6 @@ class TestMockPieceMatcher(unittest.TestCase):
         puzzle = get_puzzle(3, 3, 5)
         _ = puzzle.pieces[4]  # top
         _ = puzzle.pieces[1]  # bottom
-        puzzle.normalize()
+        puzzle.get_normalize()
         piece_matcher = get_piece_matcher(puzzle)
         piece_matcher.match_piece(PieceContext())

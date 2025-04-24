@@ -31,7 +31,7 @@ class TestSolver(unittest.TestCase):
 
     def test_solves_puzzle(self):
         puzzle = get_puzzle(3, 3, 123)
-        puzzle.normalize()
+        puzzle.get_normalize()
         piece_matcher = get_piece_matcher(puzzle)
         solver = BottomUpSolver(
             piece_matcher, puzzle, piece_matcher.get_straight_edge()

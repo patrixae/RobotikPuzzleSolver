@@ -38,6 +38,10 @@ class PuzzleContext:
     def remove_piece_at(self, x: int, y: int) -> None:
         self.context[y][x] = None
 
+    def set_piece_at(self, piece: PuzzlePiece, x: int, y: int) -> None:
+        self.remove_piece_at(x, y)
+        self.add_piece_at(piece, x, y)
+
     def piece_at(self, x: int, y: int) -> bool:
         return bool(self.context[y][x])
 
@@ -61,10 +65,16 @@ class PuzzleContext:
         return tabulate(self.context, tablefmt="grid")
 
     def to_list(self) -> list[list[PuzzlePiece]]:
-        mx, my = map(
-            max,
-            zip(*[(x, y) for y, row in enumerate(self.context) for x, p in enumerate(row) if p]),
+        xs, ys = zip(
+            *(
+                (x, y)
+                for y, row in enumerate(self.context)
+                for x, piece in enumerate(row)
+                if piece is not None
+            )
         )
+        max_x, max_y = max(xs), max(ys)
         return [
-            [cast(PuzzlePiece, self.context[y][x]) for x in range(mx + 1)] for y in range(my + 1)
+            [cast(PuzzlePiece, self.context[y][x]) for x in range(max_x + 1)]
+            for y in range(max_y + 1)
         ]

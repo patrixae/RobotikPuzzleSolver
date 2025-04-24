@@ -3,7 +3,10 @@ import unittest
 import matplotlib.pyplot as plot
 
 from puzzle_solver.test_data import get_puzzle
-from puzzle_solver.edge_matcher.edge_match_matrix import EdgeMatchMatrix, create_edge_match_matrix
+from puzzle_solver.edge_matcher.edge_match_matrix import (
+    EdgeMatchMatrix,
+    create_edge_match_matrix,
+)
 from puzzle_solver.piece_matcher.mock_piece_matcher import MockPieceMatcher
 from puzzle_solver.edge_matcher.composite_edge_matcher import CompositeEdgeMatcher
 from puzzle_solver.edge_matcher.composite_edge_matcher import EdgeMatchingAlgorithm
