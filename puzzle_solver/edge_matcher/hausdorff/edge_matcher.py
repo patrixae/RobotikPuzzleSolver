@@ -2,8 +2,7 @@ import cv2
 import numpy as np
 
 from puzzle_solver.edge_matcher import EdgeMatcher
-from puzzle_solver.model import Edge, Puzzle
-from puzzle_solver.test_data import get_puzzle
+from puzzle_solver.model import Edge
 
 
 class HausdorffEdgeMatcher(EdgeMatcher):
