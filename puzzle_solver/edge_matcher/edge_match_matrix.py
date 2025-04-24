@@ -1,3 +1,80 @@
-from typing import TypeAlias
+from dataclasses import dataclass
+from typing import Callable, cast
+import numpy as np  # type: ignore
+from numpy.typing import NDArray  # type: ignore
+from puzzle_solver.model import Edge, PuzzlePiece, Puzzle, EdgeType
+from puzzle_solver.model.edge_index import EdgeIndex, to_edge_index
 
-EdgeMatchMatrix: TypeAlias = list[list[float]]
+
+@dataclass
+class EdgeAttributes:
+    edge: Edge
+    piece_id: str
+    edge_index: EdgeIndex
+
+    @staticmethod
+    def from_piece(piece: PuzzlePiece) -> list["EdgeAttributes"]:
+        return [EdgeAttributes(edge, piece.id, to_edge_index(i)) for i, edge in enumerate(piece)]
+
+
+class EdgeMatchMatrix:
+    def __init__(self, matcher: Callable[[Edge, Edge], float], edges: list[EdgeAttributes]):
+        self.index_by_id: dict[str, int] = {}
+        self.meta_data_by_index: list[EdgeAttributes] = []
+        self.matrix: NDArray[np.float32] = cast(
+            NDArray[np.float32],
+            np.zeros((len(edges), len(edges)), dtype=np.float32),
+        )
+        self._compute_edge_matrix(matcher, edges)
+
+    def _compute_edge_matrix(
+        self, matcher: Callable[[Edge, Edge], float], edges: list[EdgeAttributes]
+    ) -> None:
+        for i, edge1 in enumerate(edges):
+            self.index_by_id[edge1.edge.id] = i
+            self.meta_data_by_index.append(edge1)
+            for j, edge2 in enumerate(edges):
+                prob: float = matcher(edge1.edge, edge2.edge)
+                self.matrix[i][j] = prob
+
+
+def create_edge_match_matrix(
+    edge_matcher: Callable[[Edge, Edge], float], puzzle: Puzzle
+) -> EdgeMatchMatrix:
+    return EdgeMatchMatrix(
+        edge_matcher,
+        [ea for piece in puzzle for ea in EdgeAttributes.from_piece(piece)],
+    )
+
+
+def create_edge_match_matrices(
+    edge_matcher: Callable[[Edge, Edge], float], puzzle: Puzzle
+) -> tuple[EdgeMatchMatrix, EdgeMatchMatrix]:
+    """Returns two EdgeMatchMatrices one for Frame Edges and one for inner ones"""
+    inner: list[EdgeAttributes] = []
+    frame: list[EdgeAttributes] = []
+
+    frame_pieces: int = 0
+    for piece in puzzle:
+        borders = 0
+        piece_attributes = EdgeAttributes.from_piece(piece)
+        for i, edge in enumerate(piece_attributes):
+            if edge.edge.type == EdgeType.OUTER:
+                borders |= 1 << i  # set bit at pos
+
+        if borders:
+            frame_pieces += 1
+            bit_count = bin(borders).count("1")  # count marked frame edges
+
+            if bit_count == 1:  # single frame edge
+                idx = next(k for k in range(4) if (borders & (1 << k)) != 0)
+                opposite = (piece_attributes * 2)[idx + 2]
+                inner.append(opposite)
+                frame += piece_attributes[:idx] + piece_attributes[idx + 1 :]
+            elif bit_count == 2:  # two frame edges
+                frame += piece_attributes
+            else:  # 3+ frame
+                raise TypeError("Piece with more than two frame borders")
+        else:  # No frame edges -> all inner
+            inner += piece_attributes
+    return (EdgeMatchMatrix(edge_matcher, inner), EdgeMatchMatrix(edge_matcher, frame))
