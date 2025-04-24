@@ -16,15 +16,6 @@ class EdgeMatcher(ABC):
         pass
 
     @staticmethod
-    def get_point_coordinates_for(edge: Edge) -> List[Tuple[float, float]]:
-        """
-        Extracts a list of (x, y) coordinate tuples from an edge.
-        :param edge: The edge from which to extract points.
-        :return:
-        """
-        return [(point.x, point.y) for point in edge.get_points()]
-
-    @staticmethod
     def visualise_edge_match(edge1: Edge, edge2: Edge) -> None:
         """
         Visualizes the comparison between two edges by plotting their point sets.
@@ -32,11 +23,8 @@ class EdgeMatcher(ABC):
         :param edge2: The second edge to visualize.
         :return:
         """
-        points1 = [(point.x, point.y) for point in edge1.get_points()]
-        points2 = [(point.x, point.y) for point in edge2.get_points()]
-
-        x1, y1 = zip(*points1)
-        x2, y2 = zip(*points2)
+        x1, y1 = zip(*edge1.get_edge_coordinates())
+        x2, y2 = zip(*edge2.get_edge_coordinates())
 
         plt.figure(figsize=(6, 6))
         plt.title(f"Comparison Edges {edge1.id} and {edge2.id}")

@@ -14,9 +14,7 @@ class FrechetEdgeMatcher(EdgeMatcher):
         :param edge2: Fixation edge to be matched too.
         :return: float value indicating the similarity between the two edges/their points.
         """
-        cnt1 = cls.get_point_coordinates_for(edge=edge1)
-        cnt2 = cls.get_point_coordinates_for(edge=edge2)
-        distance = frdist(cnt1, cnt2)
+        distance = frdist(edge2.get_edge_coordinates(), edge2.get_edge_coordinates())
         return distance
 
     def straight_edge(self) -> Edge:

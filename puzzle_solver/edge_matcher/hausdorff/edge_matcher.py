@@ -2,7 +2,8 @@ import cv2
 import numpy as np
 
 from puzzle_solver.edge_matcher import EdgeMatcher
-from puzzle_solver.model import Edge
+from puzzle_solver.model import Edge, Puzzle
+from puzzle_solver.test_data import get_puzzle
 
 
 class HausdorffEdgeMatcher(EdgeMatcher):
@@ -16,12 +17,8 @@ class HausdorffEdgeMatcher(EdgeMatcher):
         :param edge2: Fixation edge to be matched too.
         :return: float value indicating the similarity between the two edges/their points.
         """
-        anchor_points = np.array(cls.get_point_coordinates_for(edge=edge1), dtype=np.float32).reshape(
-            -1, 1, 2
-        )
-        fixture_points = np.array(cls.get_point_coordinates_for(edge=edge2), dtype=np.float32).reshape(
-            -1, 1, 2
-        )
+        anchor_points = np.array(edge1.get_edge_coordinates(), dtype=np.float32).reshape(-1, 1, 2)
+        fixture_points = np.array(edge2.get_edge_coordinates(), dtype=np.float32).reshape(-1, 1, 2)
         distance = cls.hausdorff_distance_extractor.computeDistance(anchor_points, fixture_points)
         return distance
 
