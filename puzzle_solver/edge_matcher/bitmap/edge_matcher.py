@@ -31,7 +31,6 @@ class BitmapEdgeMatcher(EdgeMatcher):
         Computes the similarity score between two edges by comparing their binary masks.
         Converts both edges to binary masks, performs a bitwise XOR to visualize differences,
         and calculates a similarity score based on the XOR result.
-        Optionally shows the XOR mask for debugging or visualization purposes.
         :param edge1: The first edge to compare.
         :param edge2: The second edge to compare.
         :return:
@@ -42,10 +41,8 @@ class BitmapEdgeMatcher(EdgeMatcher):
         plt.figure(figsize=(4, 4))
         plt.imshow(xor_mask, cmap='gray', interpolation='nearest')
         plt.axis('off')
-        # plt.savefig(f"XOR Mask Edges {edge1.id} and {edge2.id}.png", bbox_inches='tight')
         plt.close()
         similarity_score = cls.calculate_similarity_score(mask1, mask2, xor_mask)
-        print(similarity_score)
         return similarity_score
 
     @staticmethod
@@ -72,7 +69,6 @@ class BitmapEdgeMatcher(EdgeMatcher):
         canvas.draw()
         w, h = canvas.get_width_height()
         buf_argb = canvas.tostring_argb()
-        # fig.savefig(f"Edge_{edge.id}.png", bbox_inches='tight')
         plt.close(fig)
         arr = np.frombuffer(buf_argb, dtype=np.uint8).reshape(h, w, 4)
         # drop alpha and reorder from ARGB to RGB
