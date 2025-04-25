@@ -1,4 +1,4 @@
-.PHONY: check format typing linting check-format test prepare prepare-dev
+.PHONY: check format typing linting check-format test eval prepare prepare-dev
 
 check: format typing linting
 
@@ -16,6 +16,9 @@ check-format:
 
 test:
 	@python -m pytest test
+
+eval:
+	@python -m pytest eval
 
 prepare:
 	@pip install -e .

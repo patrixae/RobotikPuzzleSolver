@@ -67,14 +67,15 @@ def create_edge_match_matrices(
             bit_count = bin(borders).count("1")  # count marked frame edges
 
             if bit_count == 1:  # single frame edge
-                idx = next(k for k in range(4) if (borders & (1 << k)) != 0)
-                opposite = (piece_attributes * 2)[idx + 2]
+                idx = next(k for k in range(4) if borders & (1 << k))
+                opposite_index = (idx + 2) % 4
+                opposite = piece_attributes.pop(opposite_index)
                 inner.append(opposite)
-                frame += piece_attributes[:idx] + piece_attributes[idx + 1 :]
+                frame += piece_attributes
             elif bit_count == 2:  # two frame edges
                 frame += piece_attributes
             else:  # 3+ frame
                 raise TypeError("Piece with more than two frame borders")
         else:  # No frame edges -> all inner
             inner += piece_attributes
-    return (EdgeMatchMatrix(edge_matcher, inner), EdgeMatchMatrix(edge_matcher, frame))
+    return (EdgeMatchMatrix(edge_matcher, frame), EdgeMatchMatrix(edge_matcher, inner))
