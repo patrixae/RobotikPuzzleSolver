@@ -29,7 +29,7 @@ class Puzzle:
         for piece in self.pieces:
             piece.rotate_random_amount()
 
-    def normalize(self) -> "Puzzle":
+    def get_normalize(self) -> "Puzzle":
         """Normalize all Edges of all pieces, return a normalized instance of puzzle"""
         pieces = deepcopy(self.pieces)
         for piece in pieces:

@@ -8,7 +8,7 @@ import networkx as nx
 
 from puzzle_solver.solver.backtracking import backtracking
 from puzzle_solver.piece_matcher import PieceMatchResult
-from eval.test_eval_edge_matcher import save_plot
+from eval.eval_edge_matcher import save_plot
 
 
 def piece_matcher_get_next_piece(node: backtracking.Node) -> list[backtracking.Node]:

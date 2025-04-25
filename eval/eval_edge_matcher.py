@@ -1,6 +1,5 @@
 import os
 import unittest
-
 import matplotlib.pyplot as plot
 
 from puzzle_solver.edge_matcher.composite_edge_matcher import CompositeEdgeMatcher
