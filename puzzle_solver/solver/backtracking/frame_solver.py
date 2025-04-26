@@ -34,19 +34,26 @@ class FrameSolver(BaseSolver):
     def piece_is_corner(self, piece: PuzzlePiece) -> bool:
         return sum(edge.type == EdgeType.OUTER for edge in piece) == 2
 
-    def update_ctx_recursive(self, node: backtracking.Node) -> None:
-        piece = deepcopy(self.puzzle.get_piece(node.piece_id))
-        piece.rotate_n_times(node.orientation)
-        self.ctx.remove_piece_at(node.coord.x, node.coord.y)
-        self.ctx.add_piece_at(piece, node.coord.x, node.coord.y)
-        if node.parent:
-            if self.piece_is_corner(self.puzzle.get_piece(node.piece_id)):
-                self.__side += 1
-            self.update_ctx_recursive(node.parent)
+    def get_sides_from_parent(self, node: backtracking.Node) -> int:
+        # OPTIMIZATION: reuse _DIRECTIONS here, not sure if its better though
+        corner = 1 if self.piece_is_corner(self.puzzle.get_piece(node.piece_id)) else 0
+        if not node.parent:
+            return corner + 0
+        if node.parent.coord.y == node.coord.y:
+            if node.parent.coord.x < node.coord.x:
+                return corner + 0
+            return corner + 2
+        if node.parent.coord.x == node.coord.x:
+            if node.parent.coord.y < node.coord.y:
+                return corner + 1
+            return corner + 3      
+        assert False, "unreachable"
 
     def update_ctx(self, node: backtracking.Node) -> None:
-        self.__side = 0
-        self.update_ctx_recursive(node)
+        self.__side = self.get_sides_from_parent(node)
+        piece = deepcopy(self.puzzle.get_piece(node.piece_id))
+        piece.rotate_n_times(node.orientation)
+        self.ctx.set_piece_at(piece, node.coord.x, node.coord.y)
 
     def next_context(self) -> PieceContext:
         dx, dy, attr = self._DIRECTIONS[self.__side]
