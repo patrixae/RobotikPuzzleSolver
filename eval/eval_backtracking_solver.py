@@ -11,7 +11,7 @@ from puzzle_solver.test_data.generator.generator import Generator
 
 
 class TestSolver(unittest.TestCase):
-    def test_frame_solver(self):
+    def test_backtracking_solver(self):
         random.seed(1337)
         dim_x, dim_y = 5, 5
         puzzle = Generator(dim_x, dim_y).generate()
@@ -23,7 +23,7 @@ class TestSolver(unittest.TestCase):
         piece_matcher_frame = MockPieceMatcher(frame_matrix)
         piece_matcher_inner = MockPieceMatcher(inner_matrix)
 
-        ctx = PuzzleContext(5)
+        ctx = PuzzleContext(len(puzzle))
         straight_edge = piece_matcher_frame.get_straight_edge()
         frame_solver = FrameSolver(piece_matcher_frame, puzzle, ctx, straight_edge)
         frame_solver.solve()
