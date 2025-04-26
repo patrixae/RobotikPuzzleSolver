@@ -26,7 +26,7 @@ class BaseSolver:
             return [None]
         return [m if m.probability > 0.1 and m.id not in placed else None for m in matches]
 
-    def update_ctx(self, node: backtracking.Node) -> None:
+    def update_ctx_recursive(self, node: backtracking.Node) -> None:
         # OPTIMIZATION: only build complete context once done
         #   -> Solve issue with memory of placed corners
         #       - I could backtrack once, and get direction -> infer from here
@@ -34,7 +34,10 @@ class BaseSolver:
         piece.rotate_n_times(node.orientation)
         self.ctx.set_piece_at(piece, node.coord.x, node.coord.y)
         if node.parent:
-            self.update_ctx(node.parent)
+            self.update_ctx_recursive(node.parent)
+
+    def update_ctx(self, node: backtracking.Node) -> None:
+        self.update_ctx_recursive(node)
 
     def is_in_bounds(self) -> bool:
         return (self.x < self.ctx.max_side_length) and (self.y < self.ctx.max_side_length)
@@ -82,3 +85,4 @@ class BaseSolver:
 
         if not self.solved(depth):
             self.solve_recursive(best_node, depth + 1)
+        self.update_ctx_recursive(node)
