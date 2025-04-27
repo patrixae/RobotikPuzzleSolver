@@ -37,12 +37,16 @@ class BitmapEdgeMatcher(EdgeMatcher):
         """
         mask1 = cls.edge_to_mask(edge1)
         mask2 = cls.edge_to_mask(edge2)
-        xor_mask = cv2.bitwise_xor(mask1, mask2)
+        # Rotate Piece 2 for comparison
+        mask2_rotated = cv2.rotate(mask2, cv2.ROTATE_180)
+        xor_mask = cv2.bitwise_xor(mask1, mask2_rotated)
+        # xor_mask = cv2.bitwise_xor(mask1, mask2)
         plt.figure(figsize=(4, 4))
         plt.imshow(xor_mask, cmap='gray', interpolation='nearest')
         plt.axis('off')
         plt.close()
-        similarity_score = cls.calculate_similarity_score(mask1, mask2, xor_mask)
+        similarity_score = cls.calculate_similarity_score(mask1, mask2_rotated, xor_mask)
+        # similarity_score = cls.calculate_similarity_score(mask1, mask2, xor_mask)
         return similarity_score
 
     @staticmethod
