@@ -23,9 +23,9 @@ class MockPieceMatcher(PieceMatcher):
         return e
 
     def match_piece(self, context: PieceContext) -> list[PieceMatchResult]:
-        combined_probabilities: dict[str, list[list[float]]] = (
-            {}
-        )  # stores probability for each by piece id
+        combined_probabilities: dict[
+            str, list[list[float]]
+        ] = {}  # stores probability for each by piece id
         for ctx_i, edge in enumerate(context):
             if edge is None:
                 continue

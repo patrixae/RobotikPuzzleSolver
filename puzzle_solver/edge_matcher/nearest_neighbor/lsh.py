@@ -1,8 +1,11 @@
+# type: ignore
+from turtle import Shape
+from typing import Any
 import numpy as np
 
 
 # now define a function to read the fvecs file format of Sift1M dataset
-def read_fvecs(fp):
+def read_fvecs(fp: str) -> np.ndarray[Shape, np.dtype[Any]]:
     a = np.fromfile(fp, dtype="int32")
     d = a[0]
     return a.reshape(-1, d + 1)[:, 1:].copy().view("float32")
