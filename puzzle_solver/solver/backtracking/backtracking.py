@@ -1,12 +1,29 @@
+from dataclasses import dataclass, astuple
 import heapq
 from typing import Optional
 
 
+@dataclass
+class PieceAttributes:
+    id: str
+    probability: float
+    orientation: int
+    x: int
+    y: int
+
+
+@dataclass
+class Coordinate:
+    x: int
+    y: int
+
+
 class Node:
-    def __init__(self, piece_id: str, probability: float, depth: int) -> None:
-        self.piece_id: str = piece_id
-        self.probability: float = probability
+    def __init__(self, parent: "Node | None", depth: int, piece: PieceAttributes) -> None:
+        self.parent = parent
         self.depth: int = depth
+        self.piece_id, self.probability, self.orientation, x, y = astuple(piece)
+        self.coord = Coordinate(x, y)
         self.children: list[Optional["Node"]] = []
 
     def __lt__(self, other: "Node") -> bool:
@@ -32,7 +49,7 @@ def find_best(node: Optional[Node]) -> Optional[Node]:
 
 
 def remove_bad_children(node: Node, threshold: float) -> None:
-    """Removes children of a node if these have a probabilty lower than threshold"""
+    """Removes children of a node if these have a probability lower than threshold"""
     pruned_children: list[Optional[Node]] = []
     for child in node.children:
         if child is not None and child.probability >= threshold:
