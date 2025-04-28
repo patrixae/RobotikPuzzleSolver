@@ -5,6 +5,7 @@ from matplotlib.backends.backend_agg import FigureCanvasAgg as FigureCanvas
 
 from puzzle_solver.edge_matcher import EdgeMatcher
 from puzzle_solver.model import Edge
+from puzzle_solver.model import Point
 
 
 class BitmapEdgeMatcher(EdgeMatcher):
@@ -35,18 +36,16 @@ class BitmapEdgeMatcher(EdgeMatcher):
         :param edge2: The second edge to compare.
         :return:
         """
+        rotated_points = [Point(-p.x, -p.y) for p in edge2.get_points()]
+        rotated_edge2 = Edge(rotated_points, id_=f"{edge2.id}_rotated")
         mask1 = cls.edge_to_mask(edge1)
-        mask2 = cls.edge_to_mask(edge2)
-        # Rotate Piece 2 for comparison
-        mask2_rotated = cv2.rotate(mask2, cv2.ROTATE_180)
-        xor_mask = cv2.bitwise_xor(mask1, mask2_rotated)
-        # xor_mask = cv2.bitwise_xor(mask1, mask2)
+        mask2 = cls.edge_to_mask(rotated_edge2)
+        xor_mask = cv2.bitwise_xor(mask1, mask2)
         plt.figure(figsize=(4, 4))
         plt.imshow(xor_mask, cmap='gray', interpolation='nearest')
         plt.axis('off')
         plt.close()
-        similarity_score = cls.calculate_similarity_score(mask1, mask2_rotated, xor_mask)
-        # similarity_score = cls.calculate_similarity_score(mask1, mask2, xor_mask)
+        similarity_score = cls.calculate_similarity_score(mask1, mask2, xor_mask)
         return similarity_score
 
     @staticmethod
@@ -68,17 +67,24 @@ class BitmapEdgeMatcher(EdgeMatcher):
         fig, ax = plt.subplots()
         ax.fill(xs, ys, color='black')
         ax.axis('off')
+        ax.fill(xs, ys, color='black')
 
+        # Render canvas
         canvas = FigureCanvas(fig)
         canvas.draw()
         w, h = canvas.get_width_height()
         buf_argb = canvas.tostring_argb()
         plt.close(fig)
+
+        # Convert to numpy array
         arr = np.frombuffer(buf_argb, dtype=np.uint8).reshape(h, w, 4)
-        # drop alpha and reorder from ARGB to RGB
         rgb = arr[..., [1, 2, 3]]
+
+        # Convert to grayscale and binary mask
         gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
-        return gray
+        _, mask = cv2.threshold(gray, 20, 255, cv2.THRESH_BINARY_INV)
+
+        return mask
 
     def straight_edge(self) -> Edge:
         raise NotImplementedError
