@@ -7,11 +7,11 @@ from ..edge_matcher import EdgeMatcher
 
 class NearestEdgeMatcher(EdgeMatcher):
     # Decay factor controls how quickly similarity decreases with distance
-    decay_factor = 0.1  # can be changed as needed
+    decay_factor = 0.01  # can be changed as needed
 
     def calc_edge_distance(self, edge_from: Edge, edge_to: Edge) -> float:
         """Calculates the euclidean distance between all points of a edge"""
-        distance: float = 0
+        max_distance: float = 0
         points_from: list[Point] = edge_from.get_points()
         points_to: list[Point] = edge_to.get_points()
         point_count = min(len(points_from), len(points_to))
@@ -19,16 +19,17 @@ class NearestEdgeMatcher(EdgeMatcher):
             return float("inf")
 
         for k in range(point_count):
-            distance += points_from[k].get_length_to(points_to[k])
-
-        # Calculate average distance
-        avg_distance = distance / point_count
-        return avg_distance
+            new_distance += points_from[k].get_length_to(points_to[k])
+            if new_distance > max_distance:
+                max_distance = new_distance
+        
+        #max distance for normalization
+        return max_distance
 
     def calc_edge_similarity(self, edge_from: Edge, edge_to: Edge) -> float:
         """Calculates the similarity of two edges"""
-        distance = self.calc_edge_distance(edge_from, edge_to)
-        similarity: float = np.exp(-self.decay_factor * distance)
+        max_dist = self.calc_edge_distance(edge_from, edge_to)
+        similarity: float = np.exp(-self.decay_factor * max_dist)
         return similarity
 
     def match(self, edge1: Edge, edge2: Edge) -> float:
