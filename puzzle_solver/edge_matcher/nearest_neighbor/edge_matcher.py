@@ -18,11 +18,11 @@ class NearestEdgeMatcher(EdgeMatcher):
             return float("inf")
 
         for k in range(point_count):
+            new_distance: float = 0
             new_distance += points_from[k].get_length_to(points_to[k])
-            if new_distance > max_distance:
-                max_distance = new_distance
-        
-        #max distance for normalization
+            max_distance = max(max_distance, new_distance)
+
+        # max distance for normalization
         return max_distance
 
     def calc_edge_similarity(self, edge_from: Edge, edge_to: Edge) -> float:
