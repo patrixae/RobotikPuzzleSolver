@@ -1,6 +1,5 @@
-from typing import Callable
 import numpy as np
-from puzzle_solver.model import Edge, Puzzle, Point
+from puzzle_solver.model import Edge, Point
 from puzzle_solver.model.edge import EdgeType
 from ..edge_matcher import EdgeMatcher
 
