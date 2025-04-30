@@ -7,7 +7,7 @@ stages:
   needs: []
 before_script:
   - apt-get update
-  - apt-get install -y --no-install-recommends build-essential cmake ninja-build python3-dev libgraphviz-dev graphviz
+  - apt-get install -y --no-install-recommends build-essential cmake ninja-build python3-dev libgraphviz-dev graphviz libgl1
   - make prepare-dev
 
 check-format:
