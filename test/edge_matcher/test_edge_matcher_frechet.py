@@ -9,11 +9,6 @@ def create_edge(coordinates, id_="test_edge"):
     return Edge(points=points, id_=id_)
 
 
-def check_similarity(testcase: unittest.TestCase, edge1: Edge, edge2: Edge, expected_similarity: float):
-    similarity = FrechetEdgeMatcher.match(edge1, edge2)
-    testcase.assertAlmostEqual(similarity, expected_similarity, places=2)
-
-
 class TestFrechetEdgeMatcher(unittest.TestCase):
     def test_various_edges(self):
         test_edges = [
@@ -28,7 +23,7 @@ class TestFrechetEdgeMatcher(unittest.TestCase):
 
         for edge1, edge2, expected_similarity in test_edges:
             with self.subTest(edge1=edge1.id, edge2=edge2.id, expected_similarity=expected_similarity):
-                similarity = FrechetEdgeMatcher.match(edge1, edge2)
+                similarity = FrechetEdgeMatcher().match(edge1, edge2)
                 # Keine strenge Exaktheit bei Frechet-Distanz => leichte Toleranz erlauben
                 self.assertAlmostEqual(similarity, expected_similarity, delta=0.5)
 

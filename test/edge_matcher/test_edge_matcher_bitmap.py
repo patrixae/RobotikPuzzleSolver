@@ -10,7 +10,7 @@ def create_edge(coords, id_: str) -> Edge:
 
 
 def check_similarity(testcase: unittest.TestCase, edge1: Edge, edge2: Edge, expected_similarity: float):
-    similarity = BitmapEdgeMatcher.match_masks(edge1, edge2)
+    similarity = BitmapEdgeMatcher().match_masks(edge1, edge2)
     testcase.assertAlmostEqual(similarity, expected_similarity, delta=0.02)
 
 

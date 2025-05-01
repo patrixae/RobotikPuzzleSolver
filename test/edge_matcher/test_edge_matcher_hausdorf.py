@@ -23,7 +23,7 @@ class TestHausdorffEdgeMatcher(unittest.TestCase):
 
         for edge1, edge2, expected_distance in test_edges:
             with self.subTest(edge1=edge1.id, edge2=edge2.id, expected_distance=expected_distance):
-                distance = HausdorffEdgeMatcher.match(edge1, edge2)
+                distance = HausdorffEdgeMatcher().match(edge1, edge2)
                 self.assertAlmostEqual(distance, expected_distance, delta=0.5)
 
 

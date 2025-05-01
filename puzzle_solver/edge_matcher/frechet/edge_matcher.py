@@ -2,14 +2,14 @@ from typing import Tuple, List
 
 from frechetdist import frdist
 
+# pylint: disable=R0401
 from puzzle_solver.edge_matcher import EdgeMatcher
 from puzzle_solver.model import Edge
 
 
 class FrechetEdgeMatcher(EdgeMatcher):
 
-    @classmethod
-    def match(cls, edge1: Edge, edge2: Edge) -> float:
+    def match(self, edge1: Edge, edge2: Edge) -> float:
         """
         Calculates the discrete Frechet distance between two edges/their points.
         :param edge1: Anchor edge to be matched too.

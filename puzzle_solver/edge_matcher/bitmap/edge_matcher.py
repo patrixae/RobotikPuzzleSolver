@@ -5,15 +5,15 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.backends.backend_agg import FigureCanvasAgg as FigureCanvas
 
+# pylint: disable=R0401
 from puzzle_solver.edge_matcher import EdgeMatcher
 from puzzle_solver.model import Edge
 
 
 class BitmapEdgeMatcher(EdgeMatcher):
 
-    @classmethod
-    def match(cls, edge1: Edge, edge2: Edge) -> float:
-        return cls.match_masks(edge1=edge1, edge2=edge2)
+    def match(self, edge1: Edge, edge2: Edge) -> float:
+        return self.match_masks(edge1=edge1, edge2=edge2)
 
     @staticmethod
     def calculate_similarity_score(
@@ -30,8 +30,7 @@ class BitmapEdgeMatcher(EdgeMatcher):
         union = area1 + area2 - intersection
         return intersection / union
 
-    @classmethod
-    def match_masks(cls, edge1: Edge, edge2: Edge) -> float:
+    def match_masks(self, edge1: Edge, edge2: Edge) -> float:
         """
         Computes the similarity score between two edges by comparing their binary masks.
         Converts both edges to binary masks, performs a bitwise XOR to visualize differences,
@@ -42,22 +41,25 @@ class BitmapEdgeMatcher(EdgeMatcher):
         """
         edge1.normalize()
         edge2.normalize()
-        mask1: NDArray[np.uint8] = cls.edge_to_mask(edge1)
-        mask2: NDArray[np.uint8] = cls.edge_to_mask(edge2)
-        xor_mask: NDArray[np.uint8] = cv2.bitwise_xor(mask1, mask2).astype(np.uint8, copy=False)
+        mask1: NDArray[np.uint8] = self.edge_to_mask(edge1)
+        mask2: NDArray[np.uint8] = self.edge_to_mask(edge2)
+        xor_mask: NDArray[np.uint8] = cv2.bitwise_xor(  # pylint: disable=no-member
+            mask1, mask2
+        ).astype(np.uint8)
         plt.figure(figsize=(4, 4))
         plt.imshow(xor_mask, cmap="gray", interpolation="nearest")
         plt.axis("off")
         plt.close()
-        similarity_score = cls.calculate_similarity_score(mask1, mask2, xor_mask)
+        similarity_score = self.calculate_similarity_score(mask1, mask2, xor_mask)
         return similarity_score
 
     @staticmethod
     def edge_to_mask(edge: Edge) -> NDArray[np.uint8]:
         """
         Converts an edge's coordinates into a black and white binary mask image.
-        Draws the edge of the puzzle piece as a filled polygon on a matplotlib canvas, renders it to a pixel buffer
-        and converts the result into a black and white image suitable for mask comparison.
+        Draws the edge of the puzzle piece as a filled polygon on a matplotlib canvas,
+        renders it to a pixel buffer and converts the result into a black and
+        white image suitable for mask comparison.
         :param edge: The edge to be converted into a black and white binary mask image.
         :return:
         """
@@ -84,8 +86,8 @@ class BitmapEdgeMatcher(EdgeMatcher):
         arr = np.frombuffer(buf_argb, dtype=np.uint8).reshape(h, w, 4)
         rgb = arr[..., [1, 2, 3]]
         # Convert to grayscale and binary mask
-        gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
-        _, mask = cv2.threshold(gray, 20, 255, cv2.THRESH_BINARY_INV)
+        gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)  # pylint: disable=no-member
+        _, mask = cv2.threshold(gray, 20, 255, cv2.THRESH_BINARY_INV)  # pylint: disable=no-member
         return mask.astype(np.uint8, copy=False)
 
     def straight_edge(self) -> Edge:

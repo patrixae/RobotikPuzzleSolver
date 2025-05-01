@@ -1,28 +1,33 @@
 import cv2
 import numpy as np
 
+# pylint: disable=R0401
 from puzzle_solver.edge_matcher import EdgeMatcher
 from puzzle_solver.model import Edge
 
 
 class HausdorffEdgeMatcher(EdgeMatcher):
-    hausdorff_distance_extractor: cv2.HausdorffDistanceExtractor = (
-        cv2.createHausdorffDistanceExtractor()
+    hausdorff_distance_extractor: cv2.HausdorffDistanceExtractor = (  # pylint: disable=no-member
+        cv2.createHausdorffDistanceExtractor()  # pylint: disable=no-member
     )
 
-    @classmethod
-    def match(cls, edge1: Edge, edge2: Edge) -> float:
+    def match(self, edge1: Edge, edge2: Edge) -> float:
         """
-        Uses the Hausdorff distance extractor to find the hausdorff distance between two edges/their points.
+        Uses the Hausdorff distance extractor to find the hausdorff distance
+        between two edges/their points.
         :param edge1: Anchor edge to be matched too.
         :param edge2: Fixation edge to be matched too.
         :return: float value indicating the similarity between the two edges/their points.
         """
         edge1.normalize()
         edge2.normalize()
-        anchor_points = np.array(edge1.get_edge_coordinates(), dtype=np.float32).reshape(-1, 1, 2)
-        fixture_points = np.array(edge2.get_edge_coordinates(), dtype=np.float32).reshape(-1, 1, 2)
-        distance: float = cls.hausdorff_distance_extractor.computeDistance(
+        anchor_points = np.array(  # pylint: disable=E1121
+            edge1.get_edge_coordinates(), dtype=np.float32
+        ).reshape(-1, 1, 2)
+        fixture_points = np.array(  # pylint: disable=E1121
+            edge2.get_edge_coordinates(), dtype=np.float32
+        ).reshape(-1, 1, 2)
+        distance: float = self.hausdorff_distance_extractor.computeDistance(
             anchor_points, fixture_points
         )
         return distance
