@@ -41,6 +41,7 @@ disallow_subclassing_any = true
 disallow_untyped_defs = true
 local_partial_types = true
 strict_equality = true
+ignore_missing_imports = true
 
 [tool.pylint.main]
 source-roots = ["."]
