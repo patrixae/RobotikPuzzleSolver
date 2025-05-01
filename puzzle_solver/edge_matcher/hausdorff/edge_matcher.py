@@ -17,12 +17,10 @@ class HausdorffEdgeMatcher(EdgeMatcher):
         :param edge2: Fixation edge to be matched too.
         :return: float value indicating the similarity between the two edges/their points.
         """
+        edge1.normalize()
+        edge2.normalize()
         anchor_points = np.array(edge1.get_edge_coordinates(), dtype=np.float32).reshape(-1, 1, 2)
-        rotated_points = [Point(-p.x, -p.y) for p in edge2.get_points()]
-        rotated_edge2 = Edge(rotated_points, id_=f"{edge2.id}_rotated")
-        rotated_edge2.normalize()
-        edge2_coords = rotated_edge2.get_edge_coordinates()
-        fixture_points = np.array(edge2_coords, dtype=np.float32).reshape(-1, 1, 2)
+        fixture_points = np.array(edge2.get_edge_coordinates(), dtype=np.float32).reshape(-1, 1, 2)
         distance = cls.hausdorff_distance_extractor.computeDistance(anchor_points, fixture_points)
         return distance
 
