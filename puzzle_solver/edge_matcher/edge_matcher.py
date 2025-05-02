@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+
 from puzzle_solver.model.edge import Edge
 
 

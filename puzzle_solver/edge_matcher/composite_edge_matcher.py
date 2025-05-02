@@ -3,6 +3,8 @@ from enum import Enum
 
 from puzzle_solver.model import Edge
 from .bitmap.edge_matcher import BitmapEdgeMatcher
+from .frechet.edge_matcher import FrechetEdgeMatcher
+from .hausdorff.edge_matcher import HausdorffEdgeMatcher
 from .nearest_neighbor.edge_matcher import NearestEdgeMatcher
 from .mock.edge_matcher import MockEdgeMatcher
 from .edge_matcher import EdgeMatcher
@@ -12,8 +14,10 @@ class EdgeMatchingAlgorithm(Enum):
     """Enum containing the available Algorithms"""
 
     MOCK = "MOCK"
-    BITMAP = "BITMAP"
     NEAREST_NEIGHBOR = "NEAREST_NEIGHBOR"
+    BITMAP = "BITMAP"
+    HAUSDORFF = "HAUSDORFF"
+    FRECHET = "FRECHET"
 
 
 def instantiate(alg: EdgeMatchingAlgorithm) -> EdgeMatcher:
@@ -24,6 +28,10 @@ def instantiate(alg: EdgeMatchingAlgorithm) -> EdgeMatcher:
             return MockEdgeMatcher()
         case EdgeMatchingAlgorithm.BITMAP:
             return BitmapEdgeMatcher()
+        case EdgeMatchingAlgorithm.FRECHET:
+            return FrechetEdgeMatcher()
+        case EdgeMatchingAlgorithm.HAUSDORFF:
+            return HausdorffEdgeMatcher()
         case EdgeMatchingAlgorithm.NEAREST_NEIGHBOR:
             return NearestEdgeMatcher()
         case _:

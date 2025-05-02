@@ -3,11 +3,12 @@ stages:
   - test
 
 .job_template: &job_template
-  image: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/python:3.12-alpine
+  image: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/python:3.12-slim
   needs: []
-  before_script:
-    - apk add make gcc libc-dev graphviz graphviz-dev
-    - make prepare-dev
+before_script:
+  - apt-get update
+  - apt-get install -y --no-install-recommends build-essential cmake ninja-build python3-dev libgraphviz-dev graphviz libgl1
+  - make prepare-dev
 
 check-format:
   <<: *job_template
