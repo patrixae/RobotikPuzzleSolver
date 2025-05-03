@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
-from piece_matcher.piece_context import PieceContext
-from piece_matcher.piece_match_result import PieceMatchResult
+from .piece_context import PieceContext
+from .piece_match_result import PieceMatchResult
 
 
 class PieceMatcher(ABC):

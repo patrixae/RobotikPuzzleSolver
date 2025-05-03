@@ -1,10 +1,5 @@
 from abc import ABC, abstractmethod
-<<<<<<< HEAD
-from model.edge import Edge
-=======
-
 from puzzle_solver.model.edge import Edge
->>>>>>> origin/main
 
 
 class EdgeMatcher(ABC):

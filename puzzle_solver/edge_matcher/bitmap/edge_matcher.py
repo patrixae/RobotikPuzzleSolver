@@ -11,7 +11,6 @@ from puzzle_solver.model import Edge
 
 
 class BitmapEdgeMatcher(EdgeMatcher):
-
     def match(self, edge1: Edge, edge2: Edge) -> float:
         return self.match_masks(edge1=edge1, edge2=edge2)
 

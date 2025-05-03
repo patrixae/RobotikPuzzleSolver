@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from typing import Iterator, Literal
 import random
 
-from model.edge_index import EdgeIndex, to_edge_index
+from .edge_index import EdgeIndex, to_edge_index
 from .edge import Edge
 from .point import Point
 

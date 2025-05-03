@@ -1,11 +1,7 @@
 import logging
 from enum import Enum
 
-<<<<<<< HEAD
-from model import Puzzle, Edge
-=======
 from puzzle_solver.model import Edge
->>>>>>> origin/main
 from .bitmap.edge_matcher import BitmapEdgeMatcher
 from .frechet.edge_matcher import FrechetEdgeMatcher
 from .hausdorff.edge_matcher import HausdorffEdgeMatcher
