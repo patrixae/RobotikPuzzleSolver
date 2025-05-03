@@ -1,4 +1,4 @@
-from typing import Iterator
+from typing import Iterator, List, Tuple
 import math
 from enum import Enum, auto
 from .point import Point
@@ -78,6 +78,12 @@ class Edge:
 
     def get_points(self) -> list[Point]:
         return self.points
+
+    def get_edge_coordinates(self) -> List[Tuple[float, float]]:
+        """
+        Returns a list of (x, y) coordinate tuples from the edge's points.
+        """
+        return [(point.x, point.y) for point in self.get_points()]
 
     def abs(self) -> None:
         """Moves every point above the x axis"""

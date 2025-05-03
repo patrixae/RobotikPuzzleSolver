@@ -1,14 +1,11 @@
 from copy import deepcopy
 from typing import TypeAlias, Optional
 from puzzle_solver.model import Puzzle, PuzzlePiece, Edge
+from puzzle_solver.model.edge import EdgeType
 from puzzle_solver.piece_matcher import PieceContext, PieceMatcher, PieceMatchResult
+from puzzle_solver.solver.exceptions import NoSolutionError
 
 SolvedPuzzle: TypeAlias = list[list[PuzzlePiece]]
-
-
-class NoSolutionError(Exception):
-    def __init__(self) -> None:
-        super().__init__("No solution found")
 
 
 class BottomUpSolver:
@@ -16,7 +13,7 @@ class BottomUpSolver:
     BottomUpSolver
 
     This class will solve the puzzle starting with the first row and then iteratively
-    builing rows on top
+    building rows on top
     """
 
     def __init__(self, piece_matcher: PieceMatcher, puzzle: Puzzle, straight_edge: Edge):
@@ -62,7 +59,9 @@ class BottomUpSolver:
             self.alternative_probabilities.pop()
             self.solved[x][y] = None
 
-            continue_down_this_vertex = alternate_probability != max(self.alternative_probabilities)
+            continue_down_this_vertex = alternate_probability != max(
+                self.alternative_probabilities, default=0
+            )
             if continue_down_this_vertex:
                 # not the best alternative path return to best alternative
                 return False
@@ -97,6 +96,12 @@ class BottomUpSolver:
     def get_best_probability_at(self, x: int, y: int) -> float:
         ctx = self.build_context(x, y)
         matches = self.match_piece(ctx)
+        if y > 0 and ctx.left_edge and ctx.left_edge.type == EdgeType.OUTER:
+            # trying to add a piece to a piece on the right border
+            return 0
+        if x > 0 and ctx.bottom_edge and ctx.bottom_edge.type == EdgeType.OUTER:
+            # trying to add an piece to a piece on the top border
+            return 0
         if not matches:
             return 0
         return max(m.probability for m in matches)

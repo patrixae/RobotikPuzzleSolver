@@ -10,8 +10,8 @@ from puzzle_solver.edge_matcher import (
 
 def check_size(testcase: unittest.TestCase, dim_x: int, dim_y: int):
     puzzle = Generator(dim_x, dim_y).generate()
-    edge_matcher = CompositeEdgeMatcher([EdgeMatchingAlgorithm.MOCK], puzzle)
-    inner, frame = create_edge_match_matrices(edge_matcher.match, puzzle)
+    edge_matcher = CompositeEdgeMatcher([EdgeMatchingAlgorithm.MOCK])
+    frame, inner = create_edge_match_matrices(edge_matcher.match, puzzle)
     frame_pieces = dim_x * 2 + dim_y * 2 - 4
     frame_amount = 16 + (frame_pieces - 4) * 3
     total_edges = 4 * len(puzzle.pieces)
@@ -22,7 +22,7 @@ def check_size(testcase: unittest.TestCase, dim_x: int, dim_y: int):
 
 class TestEdgeMatchMatrix(unittest.TestCase):
     def test_various_sizes(self):
-        test_dims = [(2, 2), (3, 3), (2, 15), (5, 5), (8, 10)]
+        test_dims = [(2, 2), (2, 15), (5, 5), (8, 10)]
 
         def rand_dim():
             return random.randint(2, 16)

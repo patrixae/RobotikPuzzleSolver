@@ -1,83 +1,94 @@
+from typing import Tuple, List
+from numpy.typing import NDArray  # type: ignore
 import cv2
-from typing import List, Tuple, Callable
-import numpy as np
-from numpy._typing import NDArray
 import matplotlib.pyplot as plt
+import numpy as np
+from matplotlib.backends.backend_agg import FigureCanvasAgg as FigureCanvas
 
-from edge_matcher import EdgeMatcher
-from model import Edge, Puzzle
-from edge_matcher.edge_match_matrix import EdgeMatchMatrix
+# pylint: disable=R0401
+from puzzle_solver.edge_matcher import EdgeMatcher
+from puzzle_solver.model import Edge
 
 
 class BitmapEdgeMatcher(EdgeMatcher):
-    def __init__(self, puzzle: Puzzle):
-        self.puzzle: Puzzle = puzzle
-        self.sorted_edges = self._sort_edges(edges=self.puzzle.get_edges())
-        self.sorted_edge_ids: List[str] = [edge.id for edge in self.sorted_edges]
-        self.hd: cv2.HausdorffDistanceExtractor = cv2.createHausdorffDistanceExtractor()
-        self.edgeMatchMatrix: EdgeMatchMatrix = self.match_all_edges()
-
-    @staticmethod
-    def _sort_edges(edges: List[Edge]) -> List[Edge]:
-        key_fn: Callable[[Edge], str] = lambda edge: edge.id
-        return sorted(edges, key=key_fn)
-
-    @staticmethod
-    def _get_points_as_tuple_list(edge: Edge) -> List[Tuple[float, float]]:
-        edge_points = edge.get_points()
-        return [(point.x, point.y) for point in edge_points]
-
-    def visualise_edge_match(self, edge1: Edge, edge2: Edge) -> None:
-        # Assuming _get_points_as_tuple_list returns a list of tuples like [(float, float), ...]
-        points1_np: NDArray[np.float32] = np.array(
-            self._get_points_as_tuple_list(edge=edge1), dtype=np.float32
-        )
-        points2_np: NDArray[np.float32] = np.array(
-            self._get_points_as_tuple_list(edge=edge2), dtype=np.float32
-        )
-
-        plt.figure(figsize=(6, 6))
-        plt.title(f"Comparison Edges {edge1.id} and {edge2.id}")
-        plt.scatter(points1_np[:, 0], points1_np[:, 1], c="blue", label="Set 1")
-        plt.scatter(points2_np[:, 0], points2_np[:, 1], c="red", label="Set 2")
-        plt.legend()
-        plt.gca().invert_yaxis()
-        plt.grid(True)
-        plt.savefig(f"ComparisonEdges{edge1.id}and{edge2.id}.png")
-
-    def calculate_hausdorf_distance(self, edge1: Edge, edge2: Edge) -> float:
-        cnt1 = np.array(self._get_points_as_tuple_list(edge=edge1), dtype=np.float32).reshape(
-            -1, 1, 2
-        )
-        cnt2 = np.array(self._get_points_as_tuple_list(edge=edge2), dtype=np.float32).reshape(
-            -1, 1, 2
-        )
-        distance = self.hd.computeDistance(cnt1, cnt2)
-        return distance
-
-    def match_all_edges(self) -> EdgeMatchMatrix:
-        """
-        Computes a matrix of Hausdorff distances between each pair of edges,
-        assigning a large constant value for self-comparisons.
-        """
-        edge_match_list: List[List[float]] = []
-
-        for source_edge in self.sorted_edges:
-            similarity_row = [
-                (
-                    10000
-                    if source_edge.id == target_edge.id
-                    else self.calculate_hausdorf_distance(edge1=source_edge, edge2=target_edge)
-                )
-                for target_edge in self.sorted_edges
-            ]
-            edge_match_list.append(similarity_row)
-
-        edge_match_array: NDArray[np.float32] = np.array(edge_match_list)
-        return EdgeMatchMatrix(self.sorted_edge_ids, edge_match_array)
 
     def match(self, edge1: Edge, edge2: Edge) -> float:
-        raise NotImplementedError
+        return self.match_masks(edge1=edge1, edge2=edge2)
+
+    @staticmethod
+    def calculate_similarity_score(
+        mask1: NDArray[np.uint8], mask2: NDArray[np.uint8], xor_mask: NDArray[np.uint8]
+    ) -> float:
+        """
+        Compute the Intersection-over-Union (IoU) between two binary masks.
+        Returns the Intersection over Union as in a range from 0 to 1.
+        """
+        diff_pixels = np.count_nonzero(xor_mask)
+        area1 = np.count_nonzero(mask1)
+        area2 = np.count_nonzero(mask2)
+        intersection = (area1 + area2 - diff_pixels) / 2
+        union = area1 + area2 - intersection
+        return intersection / union
+
+    def match_masks(self, edge1: Edge, edge2: Edge) -> float:
+        """
+        Computes the similarity score between two edges by comparing their binary masks.
+        Converts both edges to binary masks, performs a bitwise XOR to visualize differences,
+        and calculates a similarity score based on the XOR result.
+        :param edge1: The first edge to compare.
+        :param edge2: The second edge to compare.
+        :return:
+        """
+        edge1.normalize()
+        edge2.normalize()
+        mask1: NDArray[np.uint8] = self.edge_to_mask(edge1)
+        mask2: NDArray[np.uint8] = self.edge_to_mask(edge2)
+        xor_mask: NDArray[np.uint8] = cv2.bitwise_xor(  # pylint: disable=no-member
+            mask1, mask2
+        ).astype(np.uint8)
+        plt.figure(figsize=(4, 4))
+        plt.imshow(xor_mask, cmap="gray", interpolation="nearest")
+        plt.axis("off")
+        plt.close()
+        similarity_score = self.calculate_similarity_score(mask1, mask2, xor_mask)
+        return similarity_score
+
+    @staticmethod
+    def edge_to_mask(edge: Edge) -> NDArray[np.uint8]:
+        """
+        Converts an edge's coordinates into a black and white binary mask image.
+        Draws the edge of the puzzle piece as a filled polygon on a matplotlib canvas,
+        renders it to a pixel buffer and converts the result into a black and
+        white image suitable for mask comparison.
+        :param edge: The edge to be converted into a black and white binary mask image.
+        :return:
+        """
+        points: List[Tuple[float, float]] = edge.get_edge_coordinates()
+        xs, ys = zip(*points)
+        # Closes the Polygon
+        if (xs[0], ys[0]) != (xs[-1], ys[-1]):
+            xs = tuple(xs) + (xs[0],)
+            ys = tuple(ys) + (ys[0],)
+
+        fig, ax = plt.subplots()
+        ax.fill(xs, ys, color="black")
+        ax.axis("off")
+        ax.fill(xs, ys, color="black")
+
+        # Render canvas
+        canvas = FigureCanvas(fig)
+        canvas.draw()
+        w, h = canvas.get_width_height()
+        buf_argb = canvas.tostring_argb()
+        plt.close(fig)
+
+        # Convert to numpy array
+        arr = np.frombuffer(buf_argb, dtype=np.uint8).reshape(h, w, 4)
+        rgb = arr[..., [1, 2, 3]]
+        # Convert to grayscale and binary mask
+        gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)  # pylint: disable=no-member
+        _, mask = cv2.threshold(gray, 20, 255, cv2.THRESH_BINARY_INV)  # pylint: disable=no-member
+        return mask.astype(np.uint8, copy=False)
 
     def straight_edge(self) -> Edge:
         raise NotImplementedError

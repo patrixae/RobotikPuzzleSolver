@@ -17,17 +17,10 @@ class EdgeAttributes:
         return [EdgeAttributes(edge, piece.id, to_edge_index(i)) for i, edge in enumerate(piece)]
 
 
-# Internal only
-@dataclass
-class _EdgeMetaData:
-    piece_id: str
-    edge_index: EdgeIndex
-
-
 class EdgeMatchMatrix:
     def __init__(self, matcher: Callable[[Edge, Edge], float], edges: list[EdgeAttributes]):
         self.index_by_id: dict[str, int] = {}
-        self.meta_data_by_index: list[_EdgeMetaData] = []
+        self.meta_data_by_index: list[EdgeAttributes] = []
         self.matrix: NDArray[np.float32] = cast(
             NDArray[np.float32],
             np.zeros((len(edges), len(edges)), dtype=np.float32),
@@ -39,7 +32,7 @@ class EdgeMatchMatrix:
     ) -> None:
         for i, edge1 in enumerate(edges):
             self.index_by_id[edge1.edge.id] = i
-            self.meta_data_by_index.append(_EdgeMetaData(edge1.piece_id, edge1.edge_index))
+            self.meta_data_by_index.append(edge1)
             for j, edge2 in enumerate(edges):
                 prob: float = matcher(edge1.edge, edge2.edge)
                 self.matrix[i][j] = prob
@@ -74,14 +67,15 @@ def create_edge_match_matrices(
             bit_count = bin(borders).count("1")  # count marked frame edges
 
             if bit_count == 1:  # single frame edge
-                idx = next(k for k in range(4) if (borders & (1 << k)) != 0)
-                opposite = (piece_attributes * 2)[idx + 2]
+                idx = next(k for k in range(4) if borders & (1 << k))
+                opposite_index = (idx + 2) % 4
+                opposite = piece_attributes.pop(opposite_index)
                 inner.append(opposite)
-                frame += piece_attributes[:idx] + piece_attributes[idx + 1 :]
+                frame += piece_attributes
             elif bit_count == 2:  # two frame edges
                 frame += piece_attributes
             else:  # 3+ frame
                 raise TypeError("Piece with more than two frame borders")
         else:  # No frame edges -> all inner
             inner += piece_attributes
-    return (EdgeMatchMatrix(edge_matcher, inner), EdgeMatchMatrix(edge_matcher, frame))
+    return (EdgeMatchMatrix(edge_matcher, frame), EdgeMatchMatrix(edge_matcher, inner))

@@ -11,6 +11,7 @@ from .point import Point
 class PuzzlePiece:
     edges: list[Edge]
     id: str
+    image_path: str = ""
     _rotation: Literal[0, 1, 2, 3] = 0
 
     @property
