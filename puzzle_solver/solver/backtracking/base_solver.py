@@ -69,7 +69,7 @@ class BaseSolver:
 
     def solve_recursive(self, node: backtracking.Node, depth: int) -> None:
         piece_context = self.next_context()
-        possible_matches = self.piece_matcher.match_piece(piece_context)
+        possible_matches = self.piece_matcher.match_piece(piece_context, None)
         pruned_matches = self.clean_matches(possible_matches)
         self.add_nodes(node, pruned_matches)
 

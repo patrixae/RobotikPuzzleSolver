@@ -110,7 +110,7 @@ class BottomUpSolver:
         # todo think about ignoring the picked pieces in the piece matcher
         picked_ids = {piece.id for row in self.solved for piece in row if piece is not None}
 
-        matches: list[PieceMatchResult] = self.piece_matcher.match_piece(ctx)
+        matches: list[PieceMatchResult] = self.piece_matcher.match_piece(ctx, None)
         matches = [match for match in matches if match.id not in picked_ids]
         return matches
 
