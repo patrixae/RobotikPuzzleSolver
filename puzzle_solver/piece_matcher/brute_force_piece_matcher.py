@@ -17,7 +17,7 @@ class BruteForcePieceMatcher(PieceMatcher):  # type: ignore
     ) -> list[PieceMatchResult]:  # type: ignore
         piece_list = []  # pylint: disable=no-member
         for piece in self.puzzle.pieces:
-            best_rotation = iteral[0, 1, 2, 3](0)
+            best_rotation = 0
             best_probability = 0.0
             for rotation in range(4):
                 probability = 1.0
@@ -27,9 +27,11 @@ class BruteForcePieceMatcher(PieceMatcher):  # type: ignore
                 probability = self.get_match(probability, context.left_edge, piece.edges[3])
                 if probability > best_probability:
                     best_probability = probability
-                    best_rotation = Literal[0, 1, 2, 3](rotation)
+                    best_rotation = rotation
                 piece.rotate_edges()
-            piece_list.append(PieceMatchResult(piece.id, best_rotation, best_probability))
+            piece_list.append(
+                PieceMatchResult(piece.id, best_rotation, best_probability)  # type: ignore
+            )  # type: ignore
         piece_list.sort(key=self.sort_function)  # type: ignore
         if limit is not None:
             piece_list = piece_list[:limit]
