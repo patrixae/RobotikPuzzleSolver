@@ -17,6 +17,9 @@ check-format:
 test:
 	@python -m pytest test
 
+eval:
+	@python -m pytest eval
+
 prepare:
 	@pip install -e .
 
