@@ -3,8 +3,9 @@ from puzzle_solver.piece_placer.placed_piece import PlacedPiece
 
 
 def generate_piece_positions(
-    original_puzzle: list[PuzzlePiece], solved_puzzle: list[list[tuple[PuzzlePiece, float]]],
-    shift_between_pieces: float = 10
+    original_puzzle: list[PuzzlePiece],
+    solved_puzzle: list[list[tuple[PuzzlePiece, float]]],
+    shift_between_pieces: float = 10,
 ) -> dict[str, PlacedPiece]:
     """
     param:
@@ -33,7 +34,7 @@ def generate_piece_positions(
                     rotation,
                 )
             else:
-                x_shift, y_shift = (0, 0)
+                x_shift, y_shift = (0.0, 0.0)
                 if i == 0:  # there is only a reference piece on the left
                     # implicated: j != 0
                     own_corner = puzzle_piece.edges[-1].points[0]
