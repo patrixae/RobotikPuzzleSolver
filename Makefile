@@ -1,4 +1,4 @@
-.PHONY: check format typing linting check-format test prepare prepare-dev
+.PHONY: check format typing linting check-format test eval prepare prepare-dev
 
 check: format typing linting
 
