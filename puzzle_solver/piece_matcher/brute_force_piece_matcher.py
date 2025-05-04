@@ -1,10 +1,10 @@
 # pylint: disable=R0401
-from .edge_matcher.edge_match_matrix import EdgeMatchMatrix
-from .model.puzzle import Puzzle
-from .model.edge import Edge
-from .piece_matcher.piece_matcher import PieceMatcher
-from .piece_matcher.piece_context import PieceContext
-from .piece_matcher.piece_match_result import PieceMatchResult
+from ..edge_matcher.edge_match_matrix import EdgeMatchMatrix
+from ..model.puzzle import Puzzle
+from ..model.edge import Edge
+from .piece_matcher import PieceMatcher
+from .piece_context import PieceContext
+from .piece_match_result import PieceMatchResult
 
 
 class BruteForcePieceMatcher(PieceMatcher):  # type: ignore
@@ -12,7 +12,7 @@ class BruteForcePieceMatcher(PieceMatcher):  # type: ignore
         self.edge_match_matrix: EdgeMatchMatrix = edge_match_matrix  # type: ignore
         self.puzzle: Puzzle = puzzle  # type: ignore
 
-    def match_piece(self, context: PieceContext, limit: int | None
+    def match_piece(self, context: PieceContext, limit: int | None # type: ignore
     ) -> list[PieceMatchResult]:  # type: ignore
         list = []  # pylint: disable=no-member
         for piece in self.puzzle.pieces:
@@ -37,7 +37,7 @@ class BruteForcePieceMatcher(PieceMatcher):  # type: ignore
     def sort_function(e):  # type: ignore
         return e.probability
 
-    def get_match(self, probability: float, context_edge: Edge, piece_edge: Edge
+    def get_match(self, probability: float, context_edge: Edge, piece_edge: Edge # type: ignore
     ) -> float:  # type: ignore
         if context_edge is not None:
             probability = (
