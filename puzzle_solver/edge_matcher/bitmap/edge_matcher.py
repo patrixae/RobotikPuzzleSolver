@@ -92,15 +92,12 @@ class BitmapEdgeMatcher(EdgeMatcher):
     def straight_edge(self) -> Edge:
         raise NotImplementedError
 
-    def straight_edge(self) -> Edge:
-        raise NotImplementedError
-
 
 if __name__ == "__main__":
     from puzzle_solver.test_data import get_puzzle
 
     puzzle = get_puzzle(rows=5, cols=5)
-    puzzle.normalize()
+    puzzle.get_normalize()
     """
     #Todo: Is there a problem regarding duplicated edge ids?
     from collections import Counter
@@ -108,4 +105,4 @@ if __name__ == "__main__":
     counter = Counter(edge_ids)
     duplicates = [point for point, count in counter.items() if count > 1]
     """
-    edge_matcher = BitmapEdgeMatcher(puzzle=puzzle)
+    # edge_matcher = BitmapEdgeMatcher(puzzle=puzzle)

@@ -7,7 +7,7 @@ from puzzle_solver import file_parser
 from puzzle_solver.model import Edge
 from puzzle_solver.test_data import test_data
 from puzzle_solver.edge_matcher import CompositeEdgeMatcher, EdgeMatchingAlgorithm
-from puzzle_solver.piece_matcher import PieceMatcherImpl
+from puzzle_solver.piece_matcher import BruteForcePieceMatcher
 from puzzle_solver.solver.bottom_up_solver import BottomUpSolver
 
 
@@ -73,7 +73,7 @@ def main() -> None:
     )
 
     edge_matcher = CompositeEdgeMatcher(args.edge_matcher)  # type: ignore
-    piece_matcher = PieceMatcherImpl(edge_matcher)
+    piece_matcher = BruteForcePieceMatcher(edge_matcher, puzzle)  # type: ignore
     BottomUpSolver(piece_matcher, puzzle, Edge([], "straight"))  # todo give straight edge to solver
 
 
