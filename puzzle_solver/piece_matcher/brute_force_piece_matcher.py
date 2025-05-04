@@ -12,11 +12,12 @@ class BruteForcePieceMatcher(PieceMatcher):  # type: ignore
         self.edge_match_matrix: EdgeMatchMatrix = edge_match_matrix  # type: ignore
         self.puzzle: Puzzle = puzzle  # type: ignore
 
-    def match_piece(self, context: PieceContext, limit: int | None # type: ignore
+    def match_piece(
+        self, context: PieceContext, limit: int | None  # type: ignore
     ) -> list[PieceMatchResult]:  # type: ignore
         piece_list = []  # pylint: disable=no-member
         for piece in self.puzzle.pieces:
-            best_rotation = cast(Literal[0, 1, 2, 3], 0)
+            best_rotation = iteral[0, 1, 2, 3](0)
             best_probability = 0.0
             for rotation in range(4):
                 probability = 1.0
@@ -26,8 +27,8 @@ class BruteForcePieceMatcher(PieceMatcher):  # type: ignore
                 probability = self.get_match(probability, context.left_edge, piece.edges[3])
                 if probability > best_probability:
                     best_probability = probability
-                    best_rotation = cast(Literal[0, 1, 2, 3], rotation)
-                piece.rotate_edges()              
+                    best_rotation = Literal[0, 1, 2, 3](rotation)
+                piece.rotate_edges()
             piece_list.append(PieceMatchResult(piece.id, best_rotation, best_probability))
         piece_list.sort(key=self.sort_function)  # type: ignore
         if limit is not None:
@@ -37,7 +38,8 @@ class BruteForcePieceMatcher(PieceMatcher):  # type: ignore
     def sort_function(self, e: PieceMatchResult):  # type: ignore
         return e.probability
 
-    def get_match(self, probability: float, context_edge: Edge | None, piece_edge: Edge # type: ignore
+    def get_match(
+        self, probability: float, context_edge: Edge | None, piece_edge: Edge  # type: ignore
     ) -> float:  # type: ignore
         if context_edge is not None:
             probability = (
