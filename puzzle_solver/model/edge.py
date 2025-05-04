@@ -28,7 +28,7 @@ class Edge:
             return numerator / denom if denom else 0
 
         # mock piece matcher has no points for straight edges
-        if not self.points:
+        if not self.points or len(self.points) == 2:
             return EdgeType.OUTER
         start = self.points[0]
         end = self.points[-1]

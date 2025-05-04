@@ -54,15 +54,6 @@ class PuzzlePiece:
     def get_edge_ids(self) -> list[str]:
         return [it.id for it in self.edges]
 
-    def __iter__(self) -> Iterator[Edge]:
-        yield from self.edges
-
-    def __str__(self) -> str:
-        return self.id
-
-    def __repr__(self) -> str:
-        return str(self)
-
     def get_middle_point(self) -> Point:
         # from https://en.wikipedia.org/wiki/Line-line_intersection
         corner_1 = self.edges[0].get_points()[0]
@@ -86,3 +77,15 @@ class PuzzlePiece:
             (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4)
         )
         return Point(xp, yp)
+
+    def __iter__(self) -> Iterator[Edge]:
+        yield from self.edges
+
+    def __str__(self) -> str:
+        return self.id
+
+    def __repr__(self) -> str:
+        return str(self)
+
+    def __hash__(self) -> int:
+        return hash(self.id)

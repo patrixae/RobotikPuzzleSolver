@@ -3,7 +3,8 @@ from puzzle_solver.piece_placer.placed_piece import PlacedPiece
 
 
 def generate_piece_positions(
-    original_puzzle: list[PuzzlePiece], solved_puzzle: list[list[tuple[PuzzlePiece, float]]]
+    original_puzzle: list[PuzzlePiece], solved_puzzle: list[list[tuple[PuzzlePiece, float]]],
+    shift_between_pieces: float = 10
 ) -> dict[str, PlacedPiece]:
     """
     param:
@@ -19,11 +20,11 @@ def generate_piece_positions(
     piece_to_middle: dict[PuzzlePiece, Point] = {i: i.get_middle_point() for i in original_puzzle}
     result: dict[str, tuple[Point, float]] = {}
 
-    height = len(solved_puzzle[0])
+    height = len(solved_puzzle)
     for i, line in enumerate(reversed(solved_puzzle)):
         for j, (puzzle_piece, rotation) in enumerate(line):
             middle_point = piece_to_middle[puzzle_piece]
-            if i == 0 and j == height - 1:  # first piece
+            if i == 0 and j == 0:  # first piece
                 left_lower_corner = puzzle_piece.edges[-1].points[0]
                 result[puzzle_piece.id] = (
                     Point(
@@ -32,27 +33,32 @@ def generate_piece_positions(
                     rotation,
                 )
             else:
-                if i == 0:  # there is only a reference piece on the bottom
-                    # implicated: j != height - 1
-                    own_corner = puzzle_piece.edges[2].points[0]
-                    reference_piece = solved_puzzle[i][j - 1][0]
-                    reference_corner = reference_piece.edges[0].points[-1]
-
-                else:  # the is at least the reference piece on the left
-                    # implicated: i != 0
+                x_shift, y_shift = (0, 0)
+                if i == 0:  # there is only a reference piece on the left
+                    # implicated: j != 0
                     own_corner = puzzle_piece.edges[-1].points[0]
-                    reference_piece = solved_puzzle[i - 1][j][0]
+                    reference_piece = solved_puzzle[height - i - 1][j - 1][0]
                     reference_corner = reference_piece.edges[1].points[-1]
+                    x_shift = shift_between_pieces
+
+                else:  # there is at least the reference piece on the bottom
+                    # implicated: i != 0
+                    own_corner = puzzle_piece.edges[2].points[0]
+                    reference_piece = solved_puzzle[height - i][j][0]
+                    reference_corner = reference_piece.edges[0].points[-1]
+                    y_shift = shift_between_pieces
 
                 reference_middle_point = reference_piece.get_middle_point()
                 result[puzzle_piece.id] = (
                     Point(
                         result[reference_piece.id][0].x
                         + (reference_corner.x - reference_middle_point.x)
-                        + (middle_point.x - own_corner.x),
+                        + (middle_point.x - own_corner.x)
+                        + x_shift,
                         result[reference_piece.id][0].y
                         + (reference_corner.y - reference_middle_point.y)
-                        + (middle_point.y - own_corner.y),
+                        + (middle_point.y - own_corner.y)
+                        + y_shift,
                     ),
                     rotation,
                 )
