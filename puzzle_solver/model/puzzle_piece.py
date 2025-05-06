@@ -78,6 +78,14 @@ class PuzzlePiece:
         )
         return Point(xp, yp)
 
+    def rotate_point_lists(self) -> None:
+        """
+        Used to change the points on the edges from clockwise to left to right or top to bottom.
+        This needs to be called right after creating the Object if needed.
+        """
+        self.edges[2].points = list(reversed(self.edges[2].points))
+        self.edges[3].points = list(reversed(self.edges[3].points))
+
     def __iter__(self) -> Iterator[Edge]:
         yield from self.edges
 

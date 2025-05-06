@@ -97,9 +97,7 @@ class Generator:
         result_edges: list[Edge] = []
         result_edges.append(deepcopy(edges_h[row + 1][col]))
         result_edges.append(deepcopy(edges_v[row][col + 1]))
-        result_edges[-1].points = list(reversed(result_edges[-1].points))
         result_edges.append(deepcopy(edges_h[row][col]))
-        result_edges[-1].points = list(reversed(result_edges[-1].points))
         result_edges.append(deepcopy(edges_v[row][col]))
         for edge in result_edges:
             edge.id = str(self.current_edge_id)

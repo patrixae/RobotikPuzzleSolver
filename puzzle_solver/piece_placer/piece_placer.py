@@ -26,7 +26,7 @@ def generate_piece_positions(
         for j, (puzzle_piece, rotation) in enumerate(line):
             middle_point = piece_to_middle[puzzle_piece]
             if i == 0 and j == 0:  # first piece
-                left_lower_corner = puzzle_piece.edges[-1].points[0]
+                left_lower_corner = puzzle_piece.edges[-1].points[-1]
                 result[puzzle_piece.id] = (
                     Point(
                         middle_point.x - left_lower_corner.x, middle_point.y - left_lower_corner.y
@@ -37,14 +37,14 @@ def generate_piece_positions(
                 x_shift, y_shift = (0.0, 0.0)
                 if i == 0:  # there is only a reference piece on the left
                     # implicated: j != 0
-                    own_corner = puzzle_piece.edges[-1].points[0]
+                    own_corner = puzzle_piece.edges[-1].points[-1]
                     reference_piece = solved_puzzle[height - i - 1][j - 1][0]
                     reference_corner = reference_piece.edges[1].points[-1]
                     x_shift = shift_between_pieces
 
                 else:  # there is at least the reference piece on the bottom
                     # implicated: i != 0
-                    own_corner = puzzle_piece.edges[2].points[0]
+                    own_corner = puzzle_piece.edges[2].points[-1]
                     reference_piece = solved_puzzle[height - i][j][0]
                     reference_corner = reference_piece.edges[0].points[-1]
                     y_shift = shift_between_pieces
