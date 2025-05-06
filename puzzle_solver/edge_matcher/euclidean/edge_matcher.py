@@ -4,7 +4,7 @@ from puzzle_solver.model.edge import EdgeType
 from ..edge_matcher import EdgeMatcher
 
 
-class NearestEdgeMatcher(EdgeMatcher):
+class MaxPointDistanceEdgeMatcher(EdgeMatcher):
     # Decay factor controls how quickly similarity decreases with distance
     decay_factor = 0.01  # can be changed as needed
 

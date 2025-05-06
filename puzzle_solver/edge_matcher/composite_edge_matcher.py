@@ -5,7 +5,7 @@ from puzzle_solver.model import Edge
 from .bitmap.edge_matcher import BitmapEdgeMatcher
 from .frechet.edge_matcher import FrechetEdgeMatcher
 from .hausdorff.edge_matcher import HausdorffEdgeMatcher
-from .nearest_neighbor.edge_matcher import NearestEdgeMatcher
+from .euclidean.edge_matcher import MaxPointDistanceEdgeMatcher
 from .mock.edge_matcher import MockEdgeMatcher
 from .edge_matcher import EdgeMatcher
 
@@ -33,7 +33,7 @@ def instantiate(alg: EdgeMatchingAlgorithm) -> EdgeMatcher:
         case EdgeMatchingAlgorithm.HAUSDORFF:
             return HausdorffEdgeMatcher()
         case EdgeMatchingAlgorithm.NEAREST_NEIGHBOR:
-            return NearestEdgeMatcher()
+            return MaxPointDistanceEdgeMatcher()
         case _:
             raise ValueError(f"Unknown instantiation type {alg}")
 
