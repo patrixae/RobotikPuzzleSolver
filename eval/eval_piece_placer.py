@@ -1,20 +1,12 @@
-import os
 import random
 import unittest
 import matplotlib.pyplot as plot
 
+from eval.util import save_plot
 from puzzle_solver.model import PuzzlePiece
 from puzzle_solver.piece_placer import PlacedPiece
 from puzzle_solver.piece_placer.piece_placer import generate_piece_positions
 from puzzle_solver.test_data.generator import Generator
-
-
-def save_plot(fig, filename: str, dpi: int = 100):
-    base_dir = os.path.dirname(os.path.abspath(__file__))
-    path = os.path.join(base_dir, f"../test_results/{filename}.png")
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    fig.savefig(path, bbox_inches="tight", dpi=dpi)
-    print(f"File written: {path}")
 
 
 def plot_placed_puzzle(placed_pieces: dict[str, PlacedPiece], pieces: list[PuzzlePiece]):
