@@ -7,6 +7,7 @@ from puzzle_solver.edge_matcher.composite_edge_matcher import EdgeMatchingAlgori
 from puzzle_solver.edge_matcher.edge_match_matrix import EdgeMatchMatrix, create_edge_match_matrix
 from puzzle_solver.model import Edge
 from puzzle_solver.test_data import get_puzzle
+from puzzle_solver.file_parser import get_puzzle
 
 
 def save_plot(fig, filename: str, dpi: int = 100):
@@ -68,4 +69,14 @@ class TestEvalEdgeMatcher(unittest.TestCase):
         plot_edge_match_matrix(
             edge_match_matrix,
             "Mock-Piece-Matcher",
+        )
+
+    def test_bitmap_edge_matcher(self):
+        puzzle = get_puzzle("../sample_data/sample_01/data.json")
+        edge_matcher = CompositeEdgeMatcher([EdgeMatchingAlgorithm.BITMAP])
+        edge_match_matrix = create_edge_match_matrix(edge_matcher.match, puzzle)
+
+        plot_edge_match_matrix(
+            edge_match_matrix,
+            "Bitmap-Edge-Matcher",
         )

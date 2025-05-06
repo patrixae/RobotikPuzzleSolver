@@ -1,4 +1,4 @@
-from typing import Iterator, List, Tuple
+from typing import Iterator, List, Tuple, Optional
 import math
 from enum import Enum, auto
 from .point import Point
@@ -16,6 +16,7 @@ class Edge:
         self.points: list[Point] = points
         self._id: str = id_
         self.type: EdgeType = self._edge_type()
+        self.mask: Optional[NDArray[np.uint8]] = None
 
     def _edge_type(self) -> EdgeType:
         """Determine type based on deviation from line"""
