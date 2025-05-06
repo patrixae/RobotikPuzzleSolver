@@ -24,7 +24,7 @@ def plot_placed_puzzle(placed_pieces: dict[str, PlacedPiece], pieces: list[Puzzl
             y = [i + y_shift for i in y]
             plot.scatter(x, y, s=5)
 
-    save_plot(fig, f"piece-placer-eval")
+    save_plot(fig, "piece-placer-eval")
     plot.close(fig)
 
 
