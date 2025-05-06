@@ -1,0 +1,97 @@
+import math
+import torch
+import numpy as np
+import matplotlib.pyplot as plt
+
+from puzzle_solver.edge_matcher.edge_match_matrix import EdgeMatchMatrix
+
+learning_rate = 0.1
+
+class Solution:
+    def __init__(self) -> None:
+        pass
+
+class GradientSolver:
+    def solve(self, emm: EdgeMatchMatrix):
+        piece_match, piece_by_index = self.to_piece_match(emm)
+
+        piece_count = len(piece_by_index)
+        influence = torch.pow(torch.from_numpy(piece_match), 10)
+        positions = self.get_initial_positions(piece_count, influence)
+        optimizer = torch.optim.Adam([positions], lr=1)
+    
+        for i in range(500):
+            optimizer.zero_grad()
+            diff = positions.unsqueeze(1) - positions.unsqueeze(0)
+            distances = torch.linalg.vector_norm(diff, dim=2)
+            error = torch.where(
+                torch.logical_and(
+                    torch.logical_not(torch.eye(piece_count, dtype=torch.bool)),
+                    distances < 1
+                ),
+                torch.pow(distances-1, 4)*10,
+                -(distances-1)*10
+            )
+
+            loss = torch.sum(torch.abs(error))
+
+            plt.clf()
+            self.plt_positions(positions, piece_by_index)
+            self.plt_attractions(positions, error, influence)
+            plt.savefig(f"tmp/solved{i}.png")
+
+            #print("min",error.min())
+            #print("max", error.max())
+
+            loss.backward()
+            optimizer.step()
+
+
+    #repulsion = torch.where(distances < 0.8, (0.8 - distances) ** 2, torch.zeros_like(distances))
+    #loss = torch.sum(torch.abs(1 - distances) * influence) + torch.sum(repulsion)
+
+    def plt_positions(self, positions: torch.Tensor, piece_by_index: list[str]):
+        solved_positions = positions.detach().numpy()
+        plt.scatter(solved_positions[:,0], solved_positions[:,1])
+        for i, [x,y] in enumerate(solved_positions):
+            plt.text(x, y, piece_by_index[i])
+    
+    def plt_attractions(self, poses: torch.Tensor, attraction: torch.Tensor, influence: torch.Tensor):
+        positions = poses.detach().numpy()
+        max_val = max(abs(attraction.min().item()), attraction.max().item())
+        for i, row in enumerate(attraction):
+            for j, v in enumerate(row):
+                color = f"#ff0000{int((v/-max_val) * 255):02x}" if v<0 else f"#0000ff{int((v/max_val) * 255):02x}"
+                plt.plot([positions[i][0], positions[j][0]],[positions[i][1], positions[j][1]], c=color)
+
+    def get_initial_positions(self, piece_count: int, influence: torch.Tensor)-> torch.Tensor:
+        '''
+        places the pieces in a 1x1 grid as an approximate square
+        '''
+        influence.sum(dim=1)
+        side_len = math.floor(math.sqrt(piece_count))
+        initial_positions = [[1 + (i % side_len), 1 + (i // side_len)] for i in range(piece_count)]
+        #initial_positions = [[0,0] for i in range(piece_count)]
+        return torch.tensor(initial_positions, requires_grad=True, dtype=torch.float32)
+
+
+    def to_piece_match(self, emm: EdgeMatchMatrix)->tuple[np.ndarray, list[str]]:
+        index_by_piece_id: dict[str, int] = {}
+        index = 0
+        piece_id_by_index: list[str] = []
+        for meta in emm.meta_data_by_index:
+            if meta.piece_id not in index_by_piece_id:
+                index_by_piece_id[meta.piece_id] = index
+                piece_id_by_index.append(meta.piece_id)
+                index+=1
+        
+        piece_count = len(piece_id_by_index)
+        distances = np.zeros((piece_count, piece_count))
+        for i, row in enumerate(emm.matrix):
+            for j, match in enumerate(row):
+                i_piece = emm.meta_data_by_index[i].piece_id
+                j_piece = emm.meta_data_by_index[j].piece_id
+                i_piece_idx = index_by_piece_id[i_piece]
+                j_piece_idx = index_by_piece_id[j_piece]
+                distances[i_piece_idx][j_piece_idx] = max(distances[i_piece_idx][j_piece_idx], match)
+        return distances, piece_id_by_index

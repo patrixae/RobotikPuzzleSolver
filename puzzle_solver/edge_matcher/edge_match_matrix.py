@@ -41,7 +41,10 @@ class EdgeMatchMatrix:
                 if i == j:
                     continue
                 prob: float = matcher(edge1.edge, edge2.edge)
-                self.matrix[i][j] = prob
+                if i==j:
+                    self.matrix[i][j] = 0
+                else:
+                    self.matrix[i][j] = prob
 
     @property
     def piece_count(self) -> int:
