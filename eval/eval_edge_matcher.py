@@ -70,15 +70,3 @@ class TestEvalEdgeMatcher(unittest.TestCase):
             edge_match_matrix,
             "Mock-Piece-Matcher",
         )
-
-    def test_bitmap_edge_matcher(self):
-        puzzle = get_parsed_puzzle("../sample_data/sample_01/data.json")
-        #puzzle = get_generated_puzzle(3, 3, 5)
-        edge_matcher = CompositeEdgeMatcher([EdgeMatchingAlgorithm.BITMAP])
-        edge_match_matrix = create_edge_match_matrix(edge_matcher.match, puzzle)
-
-        #Todo: Histogramm plotten.
-        plot_edge_match_matrix(
-            edge_match_matrix,
-            "Bitmap-Edge-Matcher",
-        )
