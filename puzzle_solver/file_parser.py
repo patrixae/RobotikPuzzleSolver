@@ -10,17 +10,17 @@ def get_point(raw_point: dict[str, Any]) -> Point:  # type: ignore
     )
 
 
-def get_edge(raw_edge: dict[str, Any]) -> Edge:  # type: ignore
+def get_edge(raw_edge: dict[str, Any], puzzle_id: str) -> Edge:  # type: ignore
     return Edge(
         points=[get_point(raw_point) for raw_point in raw_edge["control_points"]],
-        id_=raw_edge["edge_id"],
+        id_=raw_edge["edge_id"] + puzzle_id,
     )
 
 
 def get_piece(raw_piece: dict[str, Any]) -> PuzzlePiece:  # type: ignore
     return PuzzlePiece(
         id=raw_piece["id"],
-        edges=[get_edge(raw_edge) for raw_edge in raw_piece["geometry"]["contour"]],
+        edges=[get_edge(raw_edge=raw_edge, puzzle_id=raw_piece["id"]) for raw_edge in raw_piece["geometry"]["contour"]],
         image_path=raw_piece["texture_path"],
     )
 

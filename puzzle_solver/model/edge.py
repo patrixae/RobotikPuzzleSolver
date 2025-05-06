@@ -1,6 +1,9 @@
 from typing import Iterator, List, Tuple, Optional
 import math
 from enum import Enum, auto
+import numpy as np
+from numpy._typing import NDArray
+
 from .point import Point
 
 

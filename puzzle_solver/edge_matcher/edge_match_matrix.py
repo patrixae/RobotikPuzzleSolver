@@ -28,7 +28,7 @@ class EdgeMatchMatrix:
         self._compute_edge_matrix(matcher, edges)
 
     def _compute_edge_matrix(
-        self, matcher: Callable[[Edge, Edge], float], edges: list[EdgeAttributes]
+            self, matcher: Callable[[Edge, Edge], float], edges: list[EdgeAttributes]
     ) -> None:
         for i, edge1 in enumerate(edges):
             self.index_by_id[edge1.edge.id] = i
@@ -38,17 +38,25 @@ class EdgeMatchMatrix:
                 self.matrix[i][j] = prob
 
 
+def _just_debugging(puzzle):
+    result = []
+    for piece in puzzle:
+        for ea in EdgeAttributes.from_piece(piece):
+            result.append(ea)
+    return result
+
+
 def create_edge_match_matrix(
-    edge_matcher: Callable[[Edge, Edge], float], puzzle: Puzzle
+        edge_matcher: Callable[[Edge, Edge], float], puzzle: Puzzle
 ) -> EdgeMatchMatrix:
     return EdgeMatchMatrix(
         edge_matcher,
-        [ea for piece in puzzle for ea in EdgeAttributes.from_piece(piece)],
+        _just_debugging(puzzle),
     )
 
 
 def create_edge_match_matrices(
-    edge_matcher: Callable[[Edge, Edge], float], puzzle: Puzzle
+        edge_matcher: Callable[[Edge, Edge], float], puzzle: Puzzle
 ) -> tuple[EdgeMatchMatrix, EdgeMatchMatrix]:
     """Returns two EdgeMatchMatrices one for Frame Edges and one for inner ones"""
     inner: list[EdgeAttributes] = []
