@@ -39,6 +39,9 @@ class GradientSolver:
             #else:
             #    (-loss).backward() # move vertices with large gradient outwards so they can go around
             loss.backward()
+            
+            with torch.no_grad():
+                rotate_gradient(positions.grad, positions.mean(dim=0, keepdim=True)) #type: ignore
             optimizer.step()
 
             #with torch.no_grad():
@@ -95,3 +98,17 @@ class GradientSolver:
                 j_piece_idx = index_by_piece_id[j_piece]
                 distances[i_piece_idx][j_piece_idx] = max(distances[i_piece_idx][j_piece_idx], match)
         return distances, piece_id_by_index
+
+
+def rotation_matrix_z(theta: torch.Tensor):
+    c = torch.cos(theta)
+    s = torch.sin(theta)
+    R = torch.tensor([
+        [c, -s],
+        [s,  c],
+    ], dtype=torch.float32, device=theta.device)
+    return R
+
+def rotate_gradient(grad: torch.Tensor, center: torch.Tensor):
+    R = rotation_matrix_z(torch.tensor(math.pi/2))
+    return ((grad - center) @ R.T) + center
