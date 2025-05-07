@@ -4,12 +4,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 from puzzle_solver.edge_matcher.edge_match_matrix import EdgeMatchMatrix
-
-learning_rate = 0.1
-
-class Solution:
-    def __init__(self) -> None:
-        pass
+from puzzle_solver.model.edge import EdgeType
 
 class GradientSolver:
     def solve(self, emm: EdgeMatchMatrix):
@@ -18,9 +13,9 @@ class GradientSolver:
         piece_count = len(piece_by_index)
         influence = torch.pow(torch.from_numpy(piece_match), 10)
         positions = self.get_initial_positions(piece_count, influence)
-        optimizer = torch.optim.Adam([positions], lr=1)
+        optimizer = torch.optim.Adam([positions], lr=.2)
     
-        for i in range(500):
+        for i in range(1000):
             optimizer.zero_grad()
             diff = positions.unsqueeze(1) - positions.unsqueeze(0)
             distances = torch.linalg.vector_norm(diff, dim=2)
@@ -29,22 +24,25 @@ class GradientSolver:
                     torch.logical_not(torch.eye(piece_count, dtype=torch.bool)),
                     distances < 1
                 ),
-                torch.pow(distances-1, 4)*10,
-                -(distances-1)*10
+                1 / (distances + 0.0000000001),
+                -torch.pow(3*(distances-1), 2)*influence
             )
-
-            loss = torch.sum(torch.abs(error))
 
             plt.clf()
             self.plt_positions(positions, piece_by_index)
-            self.plt_attractions(positions, error, influence)
+            self.plt_attractions(positions, error)
             plt.savefig(f"tmp/solved{i}.png")
 
-            #print("min",error.min())
-            #print("max", error.max())
-
+            loss = torch.sum(torch.abs(error))
+            #if (i // 100) % 2:
+            #    loss.backward()
+            #else:
+            #    (-loss).backward() # move vertices with large gradient outwards so they can go around
             loss.backward()
             optimizer.step()
+
+            #with torch.no_grad():
+            #    positions.copy_(torch.round(positions * 4) / 4)
 
 
     #repulsion = torch.where(distances < 0.8, (0.8 - distances) ** 2, torch.zeros_like(distances))
@@ -56,7 +54,7 @@ class GradientSolver:
         for i, [x,y] in enumerate(solved_positions):
             plt.text(x, y, piece_by_index[i])
     
-    def plt_attractions(self, poses: torch.Tensor, attraction: torch.Tensor, influence: torch.Tensor):
+    def plt_attractions(self, poses: torch.Tensor, attraction: torch.Tensor):
         positions = poses.detach().numpy()
         max_val = max(abs(attraction.min().item()), attraction.max().item())
         for i, row in enumerate(attraction):
@@ -89,6 +87,8 @@ class GradientSolver:
         distances = np.zeros((piece_count, piece_count))
         for i, row in enumerate(emm.matrix):
             for j, match in enumerate(row):
+                if emm.meta_data_by_index[i].edge.type == EdgeType.OUTER or emm.meta_data_by_index[j].edge.type == EdgeType.OUTER:
+                    continue
                 i_piece = emm.meta_data_by_index[i].piece_id
                 j_piece = emm.meta_data_by_index[j].piece_id
                 i_piece_idx = index_by_piece_id[i_piece]
