@@ -15,7 +15,7 @@ class GradientSolver:
         positions = self.get_initial_positions(piece_count, influence)
         optimizer = torch.optim.Adam([positions], lr=.2)
     
-        for i in range(1000):
+        for i in range(500):
             optimizer.zero_grad()
             diff = positions.unsqueeze(1) - positions.unsqueeze(0)
             distances = torch.linalg.vector_norm(diff, dim=2)
@@ -28,12 +28,15 @@ class GradientSolver:
                 -torch.pow(3*(distances-1), 2)*influence
             )
 
-            plt.clf()
-            self.plt_positions(positions, piece_by_index)
-            self.plt_attractions(positions, error)
-            plt.savefig(f"tmp/solved{i}.png")
+            err_not_on_int = (positions - positions.round())*0.05
 
-            loss = torch.sum(torch.abs(error))
+            if i%10==0:
+                plt.clf()
+                self.plt_positions(positions, piece_by_index)
+                self.plt_attractions(positions, error)
+                plt.savefig(f"tmp/solved{i}.png")
+
+            loss = error.abs().sum() + err_not_on_int.abs().sum()
             #if (i // 100) % 2:
             #    loss.backward()
             #else:
@@ -110,5 +113,5 @@ def rotation_matrix_z(theta: torch.Tensor):
     return R
 
 def rotate_gradient(grad: torch.Tensor, center: torch.Tensor):
-    R = rotation_matrix_z(torch.tensor(math.pi/2))
+    R = rotation_matrix_z(torch.tensor(math.pi/3))
     return ((grad - center) @ R.T) + center
