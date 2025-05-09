@@ -2,6 +2,7 @@ import math
 import torch
 import numpy as np
 import matplotlib.pyplot as plt
+import torch.nn.functional as F
 
 from puzzle_solver.edge_matcher.edge_match_matrix import EdgeMatchMatrix
 from puzzle_solver.model.edge import EdgeType
@@ -15,7 +16,7 @@ class GradientSolver:
         positions = self.get_initial_positions(piece_count, influence)
         optimizer = torch.optim.Adam([positions], lr=.2)
     
-        for i in range(500):
+        for i in range(100):
             optimizer.zero_grad()
             diff = positions.unsqueeze(1) - positions.unsqueeze(0)
             distances = torch.linalg.vector_norm(diff, dim=2)
@@ -30,12 +31,6 @@ class GradientSolver:
 
             err_not_on_int = (positions - positions.round())*0.05
 
-            if i%10==0:
-                plt.clf()
-                self.plt_positions(positions, piece_by_index)
-                self.plt_attractions(positions, error)
-                plt.savefig(f"tmp/solved{i}.png")
-
             loss = error.abs().sum() + err_not_on_int.abs().sum()
             #if (i // 100) % 2:
             #    loss.backward()
@@ -43,9 +38,34 @@ class GradientSolver:
             #    (-loss).backward() # move vertices with large gradient outwards so they can go around
             loss.backward()
             
-            with torch.no_grad():
-                rotate_gradient(positions.grad, positions.mean(dim=0, keepdim=True)) #type: ignore
+            #with torch.no_grad():
+                # rotate gradient around point where error is the largest
+                #max_error_position = error.max(dim=1).values.type(dtype=torch.float32)
+                #rotate_gradient(positions.grad, (positions * max_error_position.abs().unsqueeze(1)).sum(dim=0) / max_error_position.abs().sum()) #type: ignore
+                # if two gradients point in the exact opposite directions of each other, double them
+
+                #grad: torch.Tensor = positions.grad #type: ignore
+                #cos_sim = F.cosine_similarity(grad.unsqueeze(1), grad.unsqueeze(0), dim=2)
+                #mean_cos_sim = cos_sim.min(dim=1).values
+                #opposition = (-mean_cos_sim).clamp(min=0.0)
+                #scale = 1.0 + torch.exp(20 * (opposition.unsqueeze(1)-1))  # shape [N, 1]
+                #positions.grad = grad * scale
+                #rotate_gradient(positions.grad, positions.mean(dim=0, keepdim=True))
+
+
+
+            if i%1==0:
+                plt.clf()
+                self.plt_positions(positions, piece_by_index)
+                self.plt_attractions(positions, error)
+                self.plt_gradients(positions)
+                plt.savefig(f"tmp/solved{i}.png")
+
             optimizer.step()
+
+            if i%25==0:
+                with torch.no_grad():
+                    positions.mul_(.2)
 
             #with torch.no_grad():
             #    positions.copy_(torch.round(positions * 4) / 4)
@@ -67,6 +87,12 @@ class GradientSolver:
             for j, v in enumerate(row):
                 color = f"#ff0000{int((v/-max_val) * 255):02x}" if v<0 else f"#0000ff{int((v/max_val) * 255):02x}"
                 plt.plot([positions[i][0], positions[j][0]],[positions[i][1], positions[j][1]], c=color)
+    
+    def plt_gradients(self, positions: torch.Tensor):
+            grads = positions.grad.detach().numpy()
+            poses = positions.detach().numpy()
+            for pos, grad in zip(poses, grads):
+                plt.arrow(pos[0], pos[1], grad[0]*0.05, grad[1]*0.05, head_width=0.05, color='green')
 
     def get_initial_positions(self, piece_count: int, influence: torch.Tensor)-> torch.Tensor:
         '''
