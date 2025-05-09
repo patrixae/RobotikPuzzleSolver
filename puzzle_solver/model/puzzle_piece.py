@@ -10,6 +10,7 @@ from .point import Point
 @dataclass
 class PuzzlePiece:
     edges: list[Edge]
+    vertices: list[Point]
     id: str
     image_path: str = ""
     _rotation: Literal[0, 1, 2, 3] = 0
@@ -53,6 +54,18 @@ class PuzzlePiece:
 
     def get_edge_ids(self) -> list[str]:
         return [it.id for it in self.edges]
+
+    def get_top_edge_vertices(self) -> list[Point]:
+        return [self.vertices[0], self.vertices[1]]
+
+    def get_right_edge_vertices(self) -> list[Point]:
+        return [self.vertices[1], self.vertices[2]]
+
+    def get_bottom_edge_vertices(self) -> list[Point]:
+        return [self.vertices[2], self.vertices[3]]
+
+    def get_left_edge_vertices(self) -> list[Point]:
+        return [self.vertices[3], self.vertices[0]]
 
     def __iter__(self) -> Iterator[Edge]:
         yield from self.edges

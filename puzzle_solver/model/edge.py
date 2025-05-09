@@ -1,6 +1,7 @@
-from typing import Iterator, List, Tuple
+from typing import Iterator, List, Tuple, Optional
 import math
 from enum import Enum, auto
+
 from .point import Point
 
 
@@ -12,10 +13,13 @@ class EdgeType(Enum):
 
 
 class Edge:
-    def __init__(self, points: list[Point], id_: str):
+    def __init__(self, points: list[Point], id_: str,
+                 puzzle_piece=None
+                 ):
         self.points: list[Point] = points
         self._id: str = id_
         self.type: EdgeType = self._edge_type()
+        self.puzzle_piece = puzzle_piece
 
     def _edge_type(self) -> EdgeType:
         """Determine type based on deviation from line"""
@@ -88,6 +92,29 @@ class Edge:
     def abs(self) -> None:
         """Moves every point above the x axis"""
         self.points = [Point(p.x, abs(p.y)) for p in self.points]
+
+    def get_edge_vertices(self) -> List[Point]:  # toDo: Error Warnung rausnehmen oder umformulieren
+        try:
+            direction = int(self.id.split('_')[-1])
+        except (IndexError, ValueError):
+            raise ValueError(f"Ungültige Edge-ID: {self.id}")
+
+        if direction == 0:
+            return self.puzzle_piece.get_top_edge_vertices()
+        elif direction == 1:
+            return self.puzzle_piece.get_right_edge_vertices()
+        elif direction == 2:
+            return self.puzzle_piece.get_bottom_edge_vertices()
+        elif direction == 3:
+            return self.puzzle_piece.get_left_edge_vertices()
+        else:
+            raise ValueError(f"Ungültiger Kantenindex: {direction}")
+
+    def get_edge_length(self) -> float:
+        p1, p2 = self.get_edge_vertices()
+        dx = p2.x - p1.x
+        dy = p2.y - p1.y
+        return (dx ** 2 + dy ** 2) ** 0.5
 
     def __iter__(self) -> Iterator[Point]:
         yield from self.points
