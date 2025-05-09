@@ -24,6 +24,8 @@ def get_edge(raw_edge: dict[str, Any], edge_num: int, puzzle_id: str,
 
 
 def get_piece(raw_piece: dict[str, Any]) -> PuzzlePiece:  # type: ignore
+    vertices = [Point(x=vertex["x"], y=vertex["y"]) for vertex in raw_piece["geometry"]["vertices"]]
+    vertices.reverse()
     contour = raw_piece["geometry"]["contour"]
     corners = raw_piece["geometry"]["vertices"]
 
@@ -32,6 +34,7 @@ def get_piece(raw_piece: dict[str, Any]) -> PuzzlePiece:  # type: ignore
     return PuzzlePiece(
         id=raw_piece["texture_path"][-7:-4],
         edges=[get_edge(raw_edge) for raw_edge in raw_piece["geometry"]["contour"]],
+        vertices=vertices,
         _middle_point=get_point(raw_piece["geometry"]["centroid"]),
         image_path=raw_piece["texture_path"],
     )
