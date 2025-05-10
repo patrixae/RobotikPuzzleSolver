@@ -56,7 +56,26 @@ class Edge:
         """Allow tests to re‑assign the edge’s id."""
         self._id = value
 
+    @staticmethod
+    def get_interpolating_point_count(edges: List["Edge"]) -> int:
+        """Estimates a suitable interpolating point count for a given list of edges"""
+        count: int = 2
+        for edge in edges:
+            if len(edge.get_points()) < 2:
+                continue
+            pts: NDArray[np.float32] = np.array(
+                [[p.x, p.y] for p in edge.get_points()], dtype=np.float32
+            )
+            segment_lengths = np.linalg.norm(np.diff(pts, axis=0), axis=1)
+            total_length = np.sum(segment_lengths)
+            min_segment_length = np.min(segment_lengths)
+            if total_length == 0 or min_segment_length == 0:
+                continue
+            count = max(count, math.ceil(total_length / min_segment_length) + 1)
+        return count
+
     def get_edge_with_point_count(self, count: int) -> "Edge":
+        """Interpolating the edge to have a given amount of equidistant points"""
         pts: NDArray[np.float32] = np.array([[p.x, p.y] for p in self.points], dtype=np.float32)
 
         segment_lengths = np.linalg.norm(np.diff(pts, axis=0), axis=1)
