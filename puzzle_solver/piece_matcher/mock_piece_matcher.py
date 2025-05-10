@@ -22,10 +22,12 @@ class MockPieceMatcher(PieceMatcher):
         e.type = EdgeType.OUTER
         return e
 
-    def match_piece(self, context: PieceContext, limit: int | None) -> list[PieceMatchResult]:
-        combined_probabilities: dict[str, list[list[float]]] = (
-            {}
-        )  # stores probability for each by piece id
+    def match_piece(self, context: PieceContext, limit: int | None = 10) -> list[PieceMatchResult]:
+        combined_probabilities: dict[
+            str, list[list[float]]
+        ] = {}  # stores probability for each by piece id
+        if limit == None:
+            limit = len(self.edge_match_matrix.matrix[0].tolist())
         for ctx_i, edge in enumerate(context):
             if edge is None:
                 continue
@@ -33,7 +35,7 @@ class MockPieceMatcher(PieceMatcher):
                 top_probabilities = self.straight_edge_probabilities
             else:
                 index = self.edge_match_matrix.index_by_id[edge.id]
-                top_probabilities = self.__get_top_probabilities(index)
+                top_probabilities = self.__get_top_probabilities(index, limit)
             for top_i, top_prob in top_probabilities.items():
                 piece_id = self.edge_match_matrix.meta_data_by_index[top_i].piece_id
                 if piece_id not in combined_probabilities:
@@ -55,7 +57,7 @@ class MockPieceMatcher(PieceMatcher):
 
         return [self.__get_result(match[0], match[1]) for match in top_matches]
 
-    def __get_top_probabilities(self, index: int) -> dict[int, float]:
+    def __get_top_probabilities(self, index: int, limit: int) -> dict[int, float]:
         row = self.edge_match_matrix.matrix[index].tolist()
 
         # mypy acrobatics
@@ -63,7 +65,7 @@ class MockPieceMatcher(PieceMatcher):
             return float(row[i])
 
         sorted_indices: list[int] = sorted(range(len(row)), key=get_row, reverse=True)
-        top_indices: list[int] = sorted_indices[: min(len(row), PIECE_RETURN_COUNT)]
+        top_indices: list[int] = sorted_indices[: min(len(row), limit)]
         ret: dict[int, float] = {}
         for i in top_indices:
             ret[i] = float(row[i])
