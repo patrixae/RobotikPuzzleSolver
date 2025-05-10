@@ -1,6 +1,9 @@
 from typing import Iterator, List, Tuple
 import math
 from enum import Enum, auto
+
+import numpy as np
+from numpy.typing import NDArray
 from .point import Point
 
 
@@ -52,6 +55,35 @@ class Edge:
     def id(self, value: str) -> None:
         """Allow tests to re‑assign the edge’s id."""
         self._id = value
+
+    def get_edge_with_point_count(self, count: int) -> "Edge":
+        pts: NDArray[np.float32] = np.array([[p.x, p.y] for p in self.points], dtype=np.float32)
+
+        segment_lengths = np.linalg.norm(np.diff(pts, axis=0), axis=1)
+        cumulative_lengths = np.insert(np.cumsum(segment_lengths), 0, 0)
+        total_length = cumulative_lengths[-1]
+
+        target_distances = np.linspace(0, total_length, count)
+
+        interpolated_points = []
+        j = 0
+        for d in target_distances:
+            # find which segment the interpolated point lies within
+            while j < len(segment_lengths) and cumulative_lengths[j + 1] < d:
+                j += 1
+            if j >= len(pts) - 1:
+                interpolated_points.append(Point(float(pts[-1][0]), float(pts[-1][1])))
+                continue
+
+            # Linear interpolation on segment
+            t = (d - cumulative_lengths[j]) / segment_lengths[j] if segment_lengths[j] != 0 else 0
+            interp = (1 - t) * pts[j] + t * pts[j + 1]
+            interpolated_points.append(Point(float(interp[0]), float(interp[1])))
+
+        return Edge(
+            interpolated_points,
+            f"{self.id}",
+        )
 
     def normalize(self) -> None:
         angle = self.points[0].get_angle(self.points[-1])
