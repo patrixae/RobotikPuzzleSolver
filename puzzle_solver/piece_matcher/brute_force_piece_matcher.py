@@ -41,11 +41,13 @@ class BruteForcePieceMatcher(PieceMatcher):  # type: ignore
                 PieceMatchResult(piece.id, best_rotation, best_probability)  # type: ignore
             )
 
-        sort_function = lambda e: e.probability
         piece_list.sort(key=sort_function)  # type: ignore
         if limit is not None:
             piece_list = piece_list[:limit]
         return piece_list
+
+    def sort_function(self, e: PieceMatchResult):  # type: ignore
+        return e.probability
 
     def get_match(
         self, probability: float, context_edge: Edge | None, piece_edge: Edge  # type: ignore
