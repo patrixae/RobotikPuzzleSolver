@@ -41,7 +41,7 @@ class BruteForcePieceMatcher(PieceMatcher):  # type: ignore
                 PieceMatchResult(piece.id, best_rotation, best_probability)  # type: ignore
             )
 
-        piece_list.sort(key=sort_function)  # type: ignore
+        piece_list.sort(key=self.sort_function)  # type: ignore
         if limit is not None:
             piece_list = piece_list[:limit]
         return piece_list
