@@ -32,11 +32,11 @@ class TestEvalPiecePlacer(unittest.TestCase):
     def test_piece_placer(self):
         random.seed(42)
         puzzle_pieces = Generator(9, 9).generate().pieces
-        solved_puzzle: list[list[tuple[PuzzlePiece, float]]] = list()
+        solved_puzzle: list[list[PuzzlePiece]] = list()
         for i in range(8, -1, -1):
             solved_puzzle.append(list())
             for j in range(9):
-                solved_puzzle[-1].append((puzzle_pieces[i * 9 + j], 0))
+                solved_puzzle[-1].append(puzzle_pieces[i * 9 + j])
 
         placed_pieces = generate_piece_positions(puzzle_pieces, solved_puzzle, 0.25)
         plot_placed_puzzle(placed_pieces, puzzle_pieces)
