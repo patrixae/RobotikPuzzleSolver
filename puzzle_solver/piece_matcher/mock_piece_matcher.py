@@ -23,10 +23,10 @@ class MockPieceMatcher(PieceMatcher):
         return e
 
     def match_piece(self, context: PieceContext, limit: int | None = 10) -> list[PieceMatchResult]:
-        combined_probabilities: dict[
-            str, list[list[float]]
-        ] = {}  # stores probability for each by piece id
-        if limit == None:
+        combined_probabilities: dict[str, list[list[float]]] = (
+            {}
+        )  # stores probability for each by piece id
+        if limit is None:
             limit = len(self.edge_match_matrix.matrix[0].tolist())
         for ctx_i, edge in enumerate(context):
             if edge is None:
