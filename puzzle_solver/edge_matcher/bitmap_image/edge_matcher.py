@@ -1,4 +1,6 @@
 import math
+from math import gamma
+
 import cv2
 import numpy as np
 from typing import Tuple
@@ -20,56 +22,133 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         Vergleicht zwei Kanten und gibt einen Ähnlichkeitswert zwischen 0.0 (unpassend) und 1.0 (perfekt passend) zurück.
         """
 
-        # Schritt 0: Prüfen. ob gleichartige Kanten verglichen werden sollen -> können nicht matchen uns sind automatisch 0
-        if edge1.type == EdgeType.OUTER or edge2.type == EdgeType.OUTER or \
-                (edge1.type == EdgeType.MALE and edge2.type == EdgeType.MALE) or \
-                (edge1.type == EdgeType.FEMALE and edge2.type == EdgeType.FEMALE):
-            return 0.0
+        # todo:Alle save_masks löschen nach debugging
+        # Schritt 0: Gleichartige Kanten (z.B. beide male oder female) passen nicht zusammen
+        # if edge1.type == EdgeType.OUTER or edge2.type == EdgeType.OUTER or \
+        #         (edge1.type == EdgeType.MALE and edge2.type == EdgeType.MALE) or \
+        #         (edge1.type == EdgeType.FEMALE and edge2.type == EdgeType.FEMALE):
+        #     return 0.0
 
-        # Schritt 1: Puzzleteil in Binärmaske umwandeln
+        # Schritt 1: Binärmasken erstellen todo: Schwelle für weiß/schwarz anpassen, sind noch zu viele artefakte
         mask1: np.ndarray = self.to_binary_mask(edge1)
         mask2: np.ndarray = self.to_binary_mask(edge2)
+        self._save_mask(mask1, edge1, "Complete Piece")
+        self._save_mask(mask2, edge2, "Complete Piece")
 
-        # Schritt 2: Fenster über Kanten richtig ausschneiden
-        length1: float = edge1.get_edge_length()
-        length2: float = edge2.get_edge_length()
-        window_width: int = int(max(length1, length2))
+        # Schritt 2: Kantenfenster ausschneiden
+        length1 = edge1.get_edge_length()
+        length2 = edge2.get_edge_length()
+        window_width = int(max(length1, length2))
 
-        # Bestimme jeweils die erforderliche Fensterhöhe
-        height1: float = self.determine_window_height(edge1)
-        height2: float = self.determine_window_height(edge2)
-        window_height: int = int(max(height1, height2))
+        height1 = self.determine_window_height(edge1)
+        height2 = self.determine_window_height(edge2)
+        window_height = int(max(height1, height2)) + 50
 
         extracted_mask1, start1, end1 = self.extract_edge_window_from_mask(mask1, edge1, window_width,
                                                                            window_height)
-        self._save_mask(extracted_mask1,edge1, "C2C")
+        self._save_mask(extracted_mask1, edge1, "C2C", start1, end1)
+
         extracted_mask2, start2, end2 = self.extract_edge_window_from_mask(mask2, edge2, window_width,
                                                                            window_height)
-        self._save_mask(extracted_mask2, edge2, "C2C")
-        # Schritt 3: Die Außgeschnittenen Fenster normalisieren
-        normalized_mask1: np.ndarray = self.normalize_edge_window(extracted_mask1, start1, end1)
-        normalized_mask2: np.ndarray = self.normalize_edge_window(extracted_mask2, start2, end2)
 
-        # Schritt 4: Kanten aneinander legen
-        xor_result = cv2.bitwise_xor(normalized_mask1, normalized_mask2)
+        # Schritt 3: Kante 2 um 180° drehen
+        rot_center = (extracted_mask2.shape[1] // 2, extracted_mask2.shape[0] // 2)
+        rotation_matrix = cv2.getRotationMatrix2D(rot_center, 180, 1.0)
+        rotated_mask2 = cv2.warpAffine(extracted_mask2, rotation_matrix,
+                                       (extracted_mask2.shape[1], extracted_mask2.shape[0]),
+                                       flags=cv2.INTER_NEAREST, borderValue=(0, 0, 0))
 
-        # Schritt 5: Es wird ein kleineres Fenster in der Mitte des XOR Vergleichs ausgeschnitten
-        cropped_xor_result: np.ndarray = self.crop_center_window(xor_result)
+        rotated_start2 = self.rotate_point_180_around_center(start2, *rot_center)
+        rotated_end2 = self.rotate_point_180_around_center(end2, *rot_center)
+        self._save_mask(rotated_mask2, edge2, "C2C", rotated_start2, rotated_end2)
 
-        # Schritt 6: Score berechnen
+        # Schritt 4: XOR-Vergleich
+        xor_result = cv2.bitwise_xor(extracted_mask1, rotated_mask2)
+        self._save_xor_mask(xor_result, "XOR complete")
+
+        # Schritt 5: Score berechnen aus einem kleineren Fenster
+        cropped_xor_result = self.crop_center_window(xor_result)
+        self._save_xor_mask(cropped_xor_result, "XOR cropped")
+
         total_pixels = cropped_xor_result.size
-        mismatched_pixels = np.count_nonzero(cropped_xor_result)
+        mismatched_pixels = np.count_nonzero(cropped_xor_result) # Alle weißen Pixel
+        matched_pixels = np.count_nonzero(cropped_xor_result == 0) # Alle schwarzen Pixel
 
-        score = 1.0 - (mismatched_pixels / total_pixels)
-
+        score =(mismatched_pixels / total_pixels) ** gamma(4) # Abweichungen exponentiell mehr bestrafen mit **gamma()
+        print(score)
         return score
 
-    def _save_mask(self, mask, edge, type):
-        #Todo: delete. only for debugging
-        plt.imshow(mask, cmap='gray')
-        plt.title("Binary Mask")
-        plt.axis('off')  # Optional: Achsen ausblenden
+    def _save_mask(self, mask, edge, type, start_point=None, end_point=None):
+        # Falls Graubild, in BGR umwandeln (für farbige Punkte)
+        if len(mask.shape) == 2:
+            colored_mask = cv2.cvtColor(mask, cv2.COLOR_GRAY2BGR)
+        else:
+            colored_mask = mask.copy()
+
+        # Punkte einzeichnen (optional)
+        if start_point:
+            cv2.circle(
+                colored_mask,
+                (int(start_point.x), int(start_point.y)),
+                radius=4,
+                color=(0, 0, 255),  # Rot in BGR
+                thickness=-1
+            )
+
+        if end_point:
+            cv2.circle(
+                colored_mask,
+                (int(end_point.x), int(end_point.y)),
+                radius=4,
+                color=(0, 0, 255),
+                thickness=-1
+            )
+
+        # Matplotlib erwartet RGB, daher vorher umwandeln
+        colored_mask_rgb = cv2.cvtColor(colored_mask, cv2.COLOR_BGR2RGB)
+
+        # Speichern mit matplotlib
+        plt.imshow(colored_mask_rgb)
+        plt.title("Binary Mask with Points")
+        plt.axis('off')
         plt.savefig(f"{edge.id}_{type}.jpg")
+        plt.close()
+
+    def _save_xor_mask(self, mask, type, start_point=None, end_point=None):
+        # Falls Graubild, in BGR umwandeln (für farbige Punkte)
+        if len(mask.shape) == 2:
+            colored_mask = cv2.cvtColor(mask, cv2.COLOR_GRAY2BGR)
+        else:
+            colored_mask = mask.copy()
+
+        # Punkte einzeichnen (optional)
+        if start_point:
+            cv2.circle(
+                colored_mask,
+                (int(start_point.x), int(start_point.y)),
+                radius=4,
+                color=(0, 0, 255),  # Rot in BGR
+                thickness=-1
+            )
+
+        if end_point:
+            cv2.circle(
+                colored_mask,
+                (int(end_point.x), int(end_point.y)),
+                radius=4,
+                color=(0, 0, 255),
+                thickness=-1
+            )
+
+        # Matplotlib erwartet RGB, daher vorher umwandeln
+        colored_mask_rgb = cv2.cvtColor(colored_mask, cv2.COLOR_BGR2RGB)
+
+        # Speichern mit matplotlib
+        plt.imshow(colored_mask_rgb)
+        plt.title("XOR Mask with Points")
+        plt.axis('off')
+        plt.savefig(f"xor_{type}.jpg")
+        plt.close()
 
     @staticmethod
     def to_binary_mask(edge: Edge) -> np.ndarray:
@@ -105,7 +184,7 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         else:
             # Kein Alpha vorhanden – prüfen, ob Hintergrund schwarz ist
             gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-            _, mask = cv2.threshold(gray, 50, 255, cv2.THRESH_BINARY)
+            _, mask = cv2.threshold(gray, 41, 255, cv2.THRESH_BINARY)
 
         return mask
 
@@ -192,7 +271,7 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         return translated
 
     @staticmethod
-    def crop_center_window(mask: np.ndarray, width_ratio: float = 0.6, height_ratio: float = 0.8) -> np.ndarray:
+    def crop_center_window(mask: np.ndarray, width_ratio: float = 0.95, height_ratio: float = 1.0) -> np.ndarray:
         """
         Schneidet ein zentrales Fenster aus dem gegebenen Bild aus, um die Randbereiche zu ignorieren.
         Das Fenster wird relativ zur Originalgröße bestimmt.
@@ -250,10 +329,16 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
     def straight_edge(self) -> Edge:
         raise NotImplementedError
 
+    # Start- und Endpunkte der zweiten Kante ebenfalls drehen
+    @staticmethod
+    def rotate_point_180_around_center(p: Point, center_x: int, center_y: int) -> Point:
+        x_shifted = p.x - center_x
+        y_shifted = p.y - center_y
+        return Point(center_x - x_shifted, center_y - y_shifted)
 
 if __name__ == '__main__':
     path_to_puzzle_json = "../../../sample_data/sample_01/data.json"
     parsed_puzzle = get_parsed_puzzle(path_to_puzzle_json)
     btm = ImageBitmapEdgeMatcher()
     all_edges = parsed_puzzle.get_edges()
-    btm.match(edge1=all_edges[0], edge2=all_edges[2])
+    btm.match(edge1=all_edges[1], edge2=all_edges[7])
