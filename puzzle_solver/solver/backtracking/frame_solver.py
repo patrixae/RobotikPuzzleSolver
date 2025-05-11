@@ -30,10 +30,10 @@ class FrameSolver(BaseSolver):
         self.__side = 0
         self.x, self.y = 0, 0
         self.straight_edge = straight_edge
-        self.dimensions: Tuple[int, int] | None = None
+        self.determined_dimensions: Tuple[int, int] | None = None
 
     @cached_property
-    def get_dimensions(self) -> List[Tuple[int, int]]:
+    def possible_dimensions(self) -> List[Tuple[int, int]]:
         max_ratio = 2.0  # adjust this if needed
         piece_count = len(self.puzzle)
         if piece_count <= 0:
@@ -58,16 +58,16 @@ class FrameSolver(BaseSolver):
         return sum(edge.type == EdgeType.OUTER for edge in piece) == 2
 
     def get_sides_from_dimension(self, node: backtracking.Node) -> int:
-        if not self.dimensions:
+        if not self.determined_dimensions:
             if self.piece_is_corner(self.puzzle.get_piece(node.piece_id)):
-                for w, h in self.get_dimensions:
+                for w, h in self.possible_dimensions:
                     if node.coord.x == w - 1 or node.coord.y == h - 1:
-                        self.dimensions = (w, h)
+                        self.determined_dimensions = (w, h)
                         return 1
                 raise NoSolutionError
             return 0
 
-        w, h = self.dimensions
+        w, h = self.determined_dimensions
         should_be_corner = (
             (node.coord.x == 0 and node.coord.y == 0)
             or (node.coord.x == w - 1 and node.coord.y == 0)
@@ -87,13 +87,13 @@ class FrameSolver(BaseSolver):
                 if not node.parent:
                     raise NoSolutionError
                 backtrack_dim(node.parent)
-            self.dimensions = None
+            self.determined_dimensions = None
             self.get_sides_from_dimension(node)
 
         if node.coord.y:
             backtrack_dim(node)
         else:
-            self.dimensions = None
+            self.determined_dimensions = None
 
     def backtrack(self) -> None:
         node = backtracking.find_best(self.root)  # type: ignore
