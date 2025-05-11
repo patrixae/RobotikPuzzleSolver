@@ -32,8 +32,8 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         # Schritt 1: Binärmasken erstellen todo: Schwelle für weiß/schwarz anpassen, sind noch zu viele artefakte
         mask1: np.ndarray = self.to_binary_mask(edge1)
         mask2: np.ndarray = self.to_binary_mask(edge2)
-        self._save_mask(mask1, edge1, "Complete Piece")
-        self._save_mask(mask2, edge2, "Complete Piece")
+        #self._save_mask(mask1, edge1, "Complete Piece")
+        #self._save_mask(mask2, edge2, "Complete Piece")
 
         # Schritt 2: Kantenfenster ausschneiden
         length1 = edge1.get_edge_length()
@@ -46,7 +46,7 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
 
         extracted_mask1, start1, end1 = self.extract_edge_window_from_mask(mask1, edge1, window_width,
                                                                            window_height)
-        self._save_mask(extracted_mask1, edge1, "C2C", start1, end1)
+        #self._save_mask(extracted_mask1, edge1, "C2C", start1, end1)
 
         extracted_mask2, start2, end2 = self.extract_edge_window_from_mask(mask2, edge2, window_width,
                                                                            window_height)
@@ -79,6 +79,7 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         return score
 
     def _save_mask(self, mask, edge, type, start_point=None, end_point=None):
+        return
         # Falls Graubild, in BGR umwandeln (für farbige Punkte)
         if len(mask.shape) == 2:
             colored_mask = cv2.cvtColor(mask, cv2.COLOR_GRAY2BGR)
@@ -115,6 +116,7 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         plt.close()
 
     def _save_xor_mask(self, mask, type, start_point=None, end_point=None):
+        return
         # Falls Graubild, in BGR umwandeln (für farbige Punkte)
         if len(mask.shape) == 2:
             colored_mask = cv2.cvtColor(mask, cv2.COLOR_GRAY2BGR)
@@ -167,7 +169,7 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         image_path = edge.puzzle_piece.image_path
 
         #Todo: Only Debugging. Delete! Also, if this approach works, just read in the image while instantiating the Edge object and ditch this code.
-        image_path = f"../../../sample_data/sample_01/images/{image_path.split("/")[-1]}"
+        image_path = f"../sample_data/sample_01/images/{image_path.split("/")[-1]}"
 
         # Bild laden (mit Alpha-Kanal, falls vorhanden)
         img = cv2.imread(image_path, cv2.IMREAD_UNCHANGED)
@@ -235,7 +237,7 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         start_transformed = cv2.perspectiveTransform(np.array([[pt1]], dtype=np.float32), M)[0][0]
         end_transformed = cv2.perspectiveTransform(np.array([[pt2_scaled]], dtype=np.float32), M)[0][0]
 
-        start_point = Point(float(start_transformed[0]), float(start_transformed[1]))
+        start_point = Point(float(start_transformed[0]) , float(start_transformed[1]))
         end_point = Point(float(end_transformed[0]), float(end_transformed[1]))
 
         return warped, start_point, end_point
