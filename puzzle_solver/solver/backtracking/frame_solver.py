@@ -46,7 +46,7 @@ class FrameSolver(BaseSolver):
         if node.parent.coord.x == node.coord.x:
             if node.parent.coord.y < node.coord.y:
                 return corner + 1
-            return corner + 3      
+            return corner + 3
         assert False, "unreachable"
 
     def update_ctx(self, node: backtracking.Node) -> None:
@@ -83,5 +83,5 @@ class FrameSolver(BaseSolver):
         first_piece_attr = backtracking.PieceAttributes(first_piece.id, 0, 0, self.x, self.y)
         self.root = backtracking.Node(None, 0, first_piece_attr)
 
-        self.solve_recursive(self.root, 1)
+        self.solve_iterative(self.root, 1)
         return self.ctx.to_list()

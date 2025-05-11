@@ -70,19 +70,21 @@ class BaseSolver:
     def next_context(self) -> PieceContext:
         raise NotImplementedError
 
-    def solve_recursive(self, node: backtracking.Node, depth: int) -> None:
-        piece_context = self.next_context()
-        possible_matches = self.piece_matcher.match_piece(piece_context)
-        pruned_matches = self.clean_matches(possible_matches)
-        self.add_nodes(node, pruned_matches)
+    def solve_iterative(self, node: backtracking.Node, depth: int) -> None:
+        while True:
+            piece_context = self.next_context()
+            possible_matches = self.piece_matcher.match_piece(piece_context)
+            pruned_matches = self.clean_matches(possible_matches)
+            self.add_nodes(node, pruned_matches)
 
-        best_node = backtracking.find_best(self.root)
-        if not best_node:
-            raise NoSolutionError
-        depth = best_node.depth
+            node = backtracking.find_best(self.root) # type: ignore
+            if not node:
+                raise NoSolutionError
+            depth = node.depth
 
-        self.update_ctx(best_node)
+            self.update_ctx(node)
+            if self.solved(depth):
+                break
+            depth += 1
 
-        if not self.solved(depth):
-            self.solve_recursive(best_node, depth + 1)
-        self.update_ctx_recursive(node)
+        self.update_ctx_recursive

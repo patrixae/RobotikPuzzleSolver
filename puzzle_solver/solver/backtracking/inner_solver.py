@@ -45,5 +45,5 @@ class InnerSolver(BaseSolver):
         )
         self.root = backtracking.Node(None, 0, first_piece_attr)
 
-        self.solve_recursive(self.root, 1)
+        self.solve_iterative(self.root, 1)
         return self.ctx.to_list()
