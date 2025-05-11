@@ -5,7 +5,7 @@ import matplotlib.pyplot as plot
 from eval.util import save_plot
 from puzzle_solver.model import PuzzlePiece
 from puzzle_solver.piece_placer import PlacedPiece
-from puzzle_solver.piece_placer.piece_placer import generate_piece_positions
+from puzzle_solver.piece_placer.piece_placer import PiecePlacer
 from puzzle_solver.test_data.generator import Generator
 
 
@@ -38,6 +38,5 @@ class TestEvalPiecePlacer(unittest.TestCase):
             for j in range(9):
                 solved_puzzle[-1].append(puzzle_pieces[i * 9 + j])
 
-        placed_pieces = generate_piece_positions(puzzle_pieces, solved_puzzle, 0.25)
+        placed_pieces = PiecePlacer(puzzle_pieces, 0.25).generate_piece_positions(solved_puzzle)
         plot_placed_puzzle(placed_pieces, puzzle_pieces)
-
