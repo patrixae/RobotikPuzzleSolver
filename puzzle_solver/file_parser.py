@@ -1,5 +1,5 @@
 import json
-from typing import Any
+from typing import Any, Dict
 from puzzle_solver.model import Puzzle, PuzzlePiece, Edge, Point
 
 
@@ -10,17 +10,30 @@ def get_point(raw_point: dict[str, Any]) -> Point:  # type: ignore
     )
 
 
-def get_edge(raw_edge: dict[str, Any], puzzle_id: str) -> Edge:  # type: ignore
+def get_edge(raw_edge: dict[str, Any], edge_num: int, puzzle_id: str,
+             corners: Any) -> Edge:  # type: ignore
+    points = [get_point(raw_point) for raw_point in raw_edge["control_points"]]
+    start_point = Point(corners[edge_num]["x"], corners[edge_num]["y"])
+    end_point = Point(corners[(edge_num + 1) % 4]["x"], corners[(edge_num + 1) % 4]["y"])
+    # points = [start_point] + points + [end_point]
+    points = [start_point, *points, end_point] if edge_num <= 1 else [end_point, *points, start_point]
     return Edge(
-        points=[get_point(raw_point) for raw_point in raw_edge["control_points"]],
-        id_=f"{raw_edge["edge_id"]}_{puzzle_id}",
+        points=points,
+        id_=f"puz_{puzzle_id}_edge_{edge_num}",
     )
 
 
 def get_piece(raw_piece: dict[str, Any]) -> PuzzlePiece:  # type: ignore
+    contour = raw_piece["geometry"]["contour"]
+    corners = raw_piece["geometry"]["vertices"]
+
+    contour.reverse()
+
     return PuzzlePiece(
         id=raw_piece["id"],
-        edges=[get_edge(raw_edge=raw_edge, puzzle_id=raw_piece["id"]) for raw_edge in raw_piece["geometry"]["contour"]],
+        edges=[get_edge(raw_edge=raw_edge, edge_num=count, puzzle_id=raw_piece["id"], corners=corners) for
+               count, raw_edge in
+               enumerate(contour)],
         image_path=raw_piece["texture_path"],
     )
 
