@@ -81,6 +81,27 @@ class FrameSolver(BaseSolver):
             return self.__side + 1
         return self.__side
 
+    def backtrack_dimension(self, node: backtracking.Node) -> None:
+        def backtrack_dim(node: backtracking.Node) -> None:
+            if node.coord.y:  # first time we hit y = 0 we are at the bottom right corner
+                if not node.parent:
+                    raise NoSolutionError
+                backtrack_dim(node.parent)
+            self.dimensions = None
+            self.get_sides_from_dimension(node)
+
+        if node.coord.y:
+            backtrack_dim(node)
+        else:
+            self.dimensions = None
+
+    def backtrack(self) -> None:
+        node = backtracking.find_best(self.root)  # type: ignore
+        if not node:
+            raise NoSolutionError
+        self.backtrack_dimension(node)
+        self.update_ctx(node)
+
     def update_ctx(self, node: backtracking.Node) -> None:
         self.__side = self.get_sides_from_dimension(node)
         piece = deepcopy(self.puzzle.get_piece(node.piece_id))
