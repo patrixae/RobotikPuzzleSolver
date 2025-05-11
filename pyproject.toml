@@ -57,4 +57,5 @@ disable = [
   "missing-class-docstring",
 ]
 
-
+[tool.pylint.TYPECHECK]
+extension-pkg-allow-list = ["cv2"]

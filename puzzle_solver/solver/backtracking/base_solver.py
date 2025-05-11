@@ -70,7 +70,7 @@ class BaseSolver:
     def next_context(self) -> PieceContext:
         raise NotImplementedError
 
-    def backtrack(self):
+    def backtrack(self) -> None:
         node = backtracking.find_best(self.root)  # type: ignore
         if not node:
             raise NoSolutionError
@@ -98,4 +98,4 @@ class BaseSolver:
                 break
             depth += 1
 
-        self.update_ctx_recursive
+        self.update_ctx_recursive(node)

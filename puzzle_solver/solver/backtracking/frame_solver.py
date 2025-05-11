@@ -1,4 +1,5 @@
 from copy import deepcopy
+from functools import cached_property
 from math import isqrt
 from typing import List, Tuple
 from puzzle_solver.model import Puzzle, PuzzlePiece, Edge
@@ -26,14 +27,14 @@ class FrameSolver(BaseSolver):
         straight_edge: Edge,
     ):
         super().__init__(puzzle, ctx, piece_matcher)
-        self.corner_pieces: list[PuzzlePiece] = self.get_corner_pieces()
         self.__side = 0
         self.x, self.y = 0, 0
         self.straight_edge = straight_edge
-        self.possible_dimensions = self.get_dimensions()
         self.dimensions: Tuple[int, int] | None = None
 
-    def get_dimensions(self, max_ratio: float = 2.0) -> List[Tuple[int, int]]:
+    @cached_property
+    def get_dimensions(self) -> List[Tuple[int, int]]:
+        max_ratio = 2.0  # adjust this if needed
         piece_count = len(self.puzzle)
         if piece_count <= 0:
             return []
@@ -49,7 +50,8 @@ class FrameSolver(BaseSolver):
                 dimensions.append((rows, cols))
         return dimensions
 
-    def get_corner_pieces(self) -> list[PuzzlePiece]:
+    @cached_property
+    def corner_pieces(self) -> list[PuzzlePiece]:
         return [piece for piece in self.puzzle if self.piece_is_corner(piece)]
 
     def piece_is_corner(self, piece: PuzzlePiece) -> bool:
@@ -58,7 +60,7 @@ class FrameSolver(BaseSolver):
     def get_sides_from_dimension(self, node: backtracking.Node) -> int:
         if not self.dimensions:
             if self.piece_is_corner(self.puzzle.get_piece(node.piece_id)):
-                for w, h in self.possible_dimensions:
+                for w, h in self.get_dimensions:
                     if node.coord.x == w - 1 or node.coord.y == h - 1:
                         self.dimensions = (w, h)
                         return 1
