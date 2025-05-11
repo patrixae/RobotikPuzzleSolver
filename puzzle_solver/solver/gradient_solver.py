@@ -16,7 +16,7 @@ class GradientSolver:
         positions = self.get_initial_positions(piece_count, influence)
         optimizer = torch.optim.Adam([positions], lr=.2)
     
-        for i in range(100):
+        for i in range(2500):
             optimizer.zero_grad()
             diff = positions.unsqueeze(1) - positions.unsqueeze(0)
             distances = torch.linalg.vector_norm(diff, dim=2)
@@ -54,16 +54,16 @@ class GradientSolver:
 
 
 
-            if i%1==0:
+            if i%100==0:
                 plt.clf()
                 self.plt_positions(positions, piece_by_index)
                 self.plt_attractions(positions, error)
-                self.plt_gradients(positions)
+                #self.plt_gradients(positions)
                 plt.savefig(f"tmp/solved{i}.png")
 
             optimizer.step()
 
-            if i%25==0:
+            if i%100==0:
                 with torch.no_grad():
                     positions.mul_(.2)
 
