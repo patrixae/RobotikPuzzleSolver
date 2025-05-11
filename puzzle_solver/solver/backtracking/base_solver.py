@@ -70,6 +70,12 @@ class BaseSolver:
     def next_context(self) -> PieceContext:
         raise NotImplementedError
 
+    def backtrack(self):
+        node = backtracking.find_best(self.root)  # type: ignore
+        if not node:
+            raise NoSolutionError
+        self.update_ctx(node)
+
     def solve_iterative(self, node: backtracking.Node, depth: int) -> None:
         while True:
             piece_context = self.next_context()
@@ -78,15 +84,16 @@ class BaseSolver:
             self.add_nodes(node, pruned_matches)
 
             children = [v for v in node.children if v is not None]
-            if not children:
-                node = backtracking.find_best(self.root)  # type: ignore
-                if not node:
-                    raise NoSolutionError
-                depth = node.depth
-            else:
+            if children:
                 node = max(children, key=lambda node: node.probability)
+                try:
+                    self.update_ctx(node)
+                except NoSolutionError:
+                    self.backtrack()
+            else:
+                self.backtrack()
 
-            self.update_ctx(node)
+            depth = node.depth
             if self.solved(depth):
                 break
             depth += 1
