@@ -59,13 +59,14 @@ class Edge:
     @staticmethod
     def get_interpolating_point_count(edges: List["Edge"]) -> int:
         """Estimates a suitable interpolating point count for a given list of edges"""
-        count: int = 2
+        count: int = 1
         for edge in edges:
             if len(edge.get_points()) < 2:
                 continue
             pts: NDArray[np.float32] = np.array(
                 [[p.x, p.y] for p in edge.get_points()], dtype=np.float32
             )
+            # should these be saved within edge because they are being used in get_edge_with_point_count aswell  # pylint: disable=line-too-long
             segment_lengths = np.linalg.norm(np.diff(pts, axis=0), axis=1)
             total_length = np.sum(segment_lengths)
             min_segment_length = np.min(segment_lengths)
@@ -78,6 +79,7 @@ class Edge:
         """Interpolating the edge to have a given amount of equidistant points"""
         pts: NDArray[np.float32] = np.array([[p.x, p.y] for p in self.points], dtype=np.float32)
 
+        # should these be saved within edge because they are being used in get_interpolating_point_count aswell  # pylint: disable=line-too-long
         segment_lengths = np.linalg.norm(np.diff(pts, axis=0), axis=1)
         cumulative_lengths = np.insert(np.cumsum(segment_lengths), 0, 0)
         total_length = cumulative_lengths[-1]
