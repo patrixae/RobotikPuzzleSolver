@@ -77,10 +77,14 @@ class BaseSolver:
             pruned_matches = self.clean_matches(possible_matches)
             self.add_nodes(node, pruned_matches)
 
-            node = backtracking.find_best(self.root) # type: ignore
-            if not node:
-                raise NoSolutionError
-            depth = node.depth
+            children = [v for v in node.children if v is not None]
+            if not children:
+                node = backtracking.find_best(self.root) # type: ignore
+                if not node:
+                    raise NoSolutionError
+                depth = node.depth
+            else:
+                node = max(children, key=lambda node: node.probability)
 
             self.update_ctx(node)
             if self.solved(depth):
