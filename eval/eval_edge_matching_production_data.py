@@ -16,6 +16,7 @@ import plotly.graph_objects as go
 from puzzle_solver.model import Edge, Puzzle
 from puzzle_solver.file_parser import get_puzzle as get_parsed_puzzle
 
+
 def convert_to_df(matrix: NDArray, index_by_id: Dict[str, int]) -> pd.DataFrame:
     name_by_index = {v: k for k, v in index_by_id.items()}
     df = pd.DataFrame(matrix)
@@ -25,7 +26,7 @@ def convert_to_df(matrix: NDArray, index_by_id: Dict[str, int]) -> pd.DataFrame:
 
 
 def generate_new_edge_match_matrix_from_puzzle(puzzle: Puzzle) -> pd.DataFrame:
-    edge_matcher = CompositeEdgeMatcher([EdgeMatchingAlgorithm.BITMAP])
+    edge_matcher = CompositeEdgeMatcher([EdgeMatchingAlgorithm.BITMAP_IMAGE])
     edge_match_matrix = create_edge_match_matrix(edge_matcher.match, puzzle)
     matrix = edge_match_matrix.matrix
     index_by_id = edge_match_matrix.index_by_id
@@ -50,8 +51,8 @@ def visualise_edge_match(edge1: Edge, edge2: Edge) -> None:
     :param edge2: The second edge to visualize.
     :return:
     """
-    #edge1.normalize()
-    #edge2.normalize()
+    # edge1.normalize()
+    # edge2.normalize()
     x1, y1 = zip(*edge1.get_edge_coordinates())
     x2, y2 = zip(*edge2.get_edge_coordinates())
 
@@ -141,18 +142,18 @@ def plot_interactive_histogram(ddf):
 
     fig.show()
 
+if __name__ == '__main__':
 
-path_to_puzzle_json = "../sample_data/sample_01/data.json"
-path_to_puzzle_json_other = "../sample_data/sample_01/puzzle-pieces-export.json"
-#parsed_puzzle = get_parsed_puzzle(path_to_puzzle_json)
-parsed_puzzle = get_parsed_puzzle(path_to_puzzle_json_other)
+    path_to_puzzle_json = "../sample_data/sample_01/data.json"
+    path_to_puzzle_json_other = "../sample_data/sample_01/puzzle-pieces-export.json"
+    # parsed_puzzle = get_parsed_puzzle(path_to_puzzle_json)
+    parsed_puzzle = get_parsed_puzzle(path_to_puzzle_json_other)
 
-#generated_puzzle = get_test_data_puzzle(3, 3, 42)
-generated_df = generate_new_edge_match_matrix_from_puzzle(parsed_puzzle)
-#plot_interactive_histogram(generated_df)
-# visualise_edge_match() # Während dem debuggen kann man so die edge matches visualisieren.
-#productive_data = load_edge_match_matrix()
+    # generated_puzzle = get_test_data_puzzle(3, 3, 42)
+    #generated_df = generate_new_edge_match_matrix_from_puzzle(parsed_puzzle)
+    # plot_interactive_histogram(generated_df)
+    # visualise_edge_match() # Während dem debuggen kann man so die edge matches visualisieren.
+    #productive_data = load_edge_match_matrix()
+    productive_data = generate_new_edge_match_matrix_from_puzzle(parsed_puzzle)
 
-
-# plot_interactive_histogram(productive_data)
-plot_interactive_histogram(generated_df)
+    plot_interactive_histogram(productive_data)

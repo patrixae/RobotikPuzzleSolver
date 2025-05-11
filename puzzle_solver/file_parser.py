@@ -30,6 +30,7 @@ def get_piece(raw_piece: dict[str, Any]) -> PuzzlePiece:  # type: ignore
                count, raw_edge in
                enumerate(contour)],
         image_path=raw_piece["texture_path"],
+        vertices=vertices
     )
 
 
