@@ -71,13 +71,14 @@ class BaseSolver(ABC):
     @abstractmethod
     def next_context(self) -> PieceContext: ...
 
-    def backtrack(self) -> None:
+    def backtrack(self) -> backtracking.Node:
         node = backtracking.find_best(self.root)  # type: ignore
         if not node:
             raise NoSolutionError
         self.update_ctx(node)
+        return node
 
-    def solve_iterative(self, node: backtracking.Node, depth: int) -> None:
+    def solve_iterative(self, node: backtracking.Node) -> None:
         while True:
             piece_context = self.next_context()
             possible_matches = self.piece_matcher.match_piece(piece_context)
@@ -90,13 +91,11 @@ class BaseSolver(ABC):
                 try:
                     self.update_ctx(node)
                 except NoSolutionError:
-                    self.backtrack()
+                    node = self.backtrack()
             else:
-                self.backtrack()
+                node = self.backtrack()
 
-            depth = node.depth
-            if self.solved(depth):
+            if self.solved(node.depth):
                 break
-            depth += 1
 
         self.update_ctx_recursive(node)

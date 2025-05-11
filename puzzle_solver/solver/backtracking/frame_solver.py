@@ -57,14 +57,19 @@ class FrameSolver(BaseSolver):
     def piece_is_corner(self, piece: PuzzlePiece) -> bool:
         return sum(edge.type == EdgeType.OUTER for edge in piece) == 2
 
-    def get_sides_from_dimension(self, node: backtracking.Node) -> int:
+    def try_compute_dimensions(self, node: backtracking.Node) -> None:
         if not self.determined_dimensions:
             if self.piece_is_corner(self.puzzle.get_piece(node.piece_id)):
                 for w, h in self.possible_dimensions:
                     if node.coord.x == w - 1 or node.coord.y == h - 1:
                         self.determined_dimensions = (w, h)
-                        return 1
+                        return
                 raise NoSolutionError
+
+    def get_sides_from_dimension(self, node: backtracking.Node) -> int:
+        self.try_compute_dimensions(node)
+
+        if not self.determined_dimensions:
             return 0
 
         w, h = self.determined_dimensions
@@ -88,19 +93,20 @@ class FrameSolver(BaseSolver):
                     raise NoSolutionError
                 backtrack_dim(node.parent)
             self.determined_dimensions = None
-            self.get_sides_from_dimension(node)
+            self.try_compute_dimensions(node)
 
         if node.coord.y:
             backtrack_dim(node)
         else:
             self.determined_dimensions = None
 
-    def backtrack(self) -> None:
+    def backtrack(self) -> backtracking.Node:
         node = backtracking.find_best(self.root)  # type: ignore
         if not node:
             raise NoSolutionError
         self.backtrack_dimension(node)
         self.update_ctx(node)
+        return node
 
     def update_ctx(self, node: backtracking.Node) -> None:
         self.__side = self.get_sides_from_dimension(node)
@@ -136,5 +142,5 @@ class FrameSolver(BaseSolver):
         first_piece_attr = backtracking.PieceAttributes(first_piece.id, 0, 0, self.x, self.y)
         self.root = backtracking.Node(None, 0, first_piece_attr)
 
-        self.solve_iterative(self.root, 1)
+        self.solve_iterative(self.root)
         return self.ctx.to_list()
