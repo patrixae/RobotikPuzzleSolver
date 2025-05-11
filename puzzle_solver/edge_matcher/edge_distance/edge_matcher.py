@@ -32,7 +32,7 @@ class EdgeDistanceEdgeMatcher(EdgeMatcher):
 
     def quadratic_match_function(self, distance_1: float, distance_2: float) -> float:
         expression = math.pow((abs(distance_1 - distance_2) - self.distance_diff), 2)
-        correction_factor = square = math.pow(1.0 / self.distance_diff, 2)
+        correction_factor = math.pow(1.0 / self.distance_diff, 2)
         return correction_factor * expression
 
     def exponential_match_function(self, distance_1: float, distance_2: float) -> float:
@@ -47,10 +47,8 @@ class EdgeDistanceEdgeMatcher(EdgeMatcher):
 
         for edge in edges:
             distance = self.calculate_distance(edge)
-            if distance > longest_distance:
-                longest_distance = distance
-            if distance < shortest_distance:
-                shortest_distance = distance
+            longest_distance = max(longest_distance, distance)
+            shortest_distance = min(shortest_distance, distance)
 
         self.distance_diff = abs(longest_distance - shortest_distance)
 
