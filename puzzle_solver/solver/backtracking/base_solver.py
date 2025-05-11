@@ -79,7 +79,7 @@ class BaseSolver:
 
             children = [v for v in node.children if v is not None]
             if not children:
-                node = backtracking.find_best(self.root) # type: ignore
+                node = backtracking.find_best(self.root)  # type: ignore
                 if not node:
                     raise NoSolutionError
                 depth = node.depth
