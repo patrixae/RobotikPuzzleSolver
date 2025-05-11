@@ -1,4 +1,5 @@
 from copy import deepcopy
+from abc import abstractmethod, ABC
 from puzzle_solver.model import Puzzle
 from puzzle_solver.piece_matcher.piece_context import PieceContext
 from puzzle_solver.piece_matcher.piece_match_result import PieceMatchResult
@@ -8,7 +9,7 @@ from puzzle_solver.solver.exceptions import NoSolutionError
 from puzzle_solver.solver.puzzle_context import PuzzleContext
 
 
-class BaseSolver:
+class BaseSolver(ABC):
     def __init__(self, puzzle: Puzzle, ctx: PuzzleContext, piece_matcher: PieceMatcher):
         self.puzzle = puzzle
         self.piece_matcher = piece_matcher
@@ -64,11 +65,11 @@ class BaseSolver:
                 else None
             )
 
-    def solved(self, _depth: int = 0) -> bool:
-        raise NotImplementedError
+    @abstractmethod
+    def solved(self, _depth: int = 0) -> bool: ...
 
-    def next_context(self) -> PieceContext:
-        raise NotImplementedError
+    @abstractmethod
+    def next_context(self) -> PieceContext: ...
 
     def backtrack(self) -> None:
         node = backtracking.find_best(self.root)  # type: ignore
