@@ -61,9 +61,9 @@ class PuzzlePiece:
     def get_middle_point(self) -> Point:
         # from https://en.wikipedia.org/wiki/Line-line_intersection
         corner_1 = self.edges[0].get_points()[0]
-        corner_2 = self.edges[2].get_points()[0]
+        corner_2 = self.edges[2].get_points()[-1]
         corner_3 = self.edges[0].get_points()[-1]
-        corner_4 = self.edges[2].get_points()[-1]
+        corner_4 = self.edges[2].get_points()[0]
 
         x1 = corner_1.x
         y1 = corner_1.y
@@ -80,6 +80,8 @@ class PuzzlePiece:
         yp = float((x1 * y2 - y1 * x2) * (y3 - y4) - (y1 - y2) * (x3 * y4 - y3 * x4)) / float(
             (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4)
         )
+        assert corner_1.x <= xp <= corner_3.x and corner_4.x <= xp <= corner_2.x
+        assert corner_1.y <= yp <= corner_2.y and corner_3.y <= yp <= corner_4.y
         return Point(xp, yp)
 
     def rotate_point_lists(self) -> None:
