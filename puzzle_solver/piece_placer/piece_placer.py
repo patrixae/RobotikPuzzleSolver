@@ -22,10 +22,27 @@ class PiecePlacer:
         shifted_point_2_2 = point_2_2 - (point_2_1 - point_1_1)
         return point_1_1.get_angle(point_1_2) - point_1_1.get_angle(shifted_point_2_2)
 
+    def shift_puzzle(self, solved_puzzle: list[list[PuzzlePiece]]) -> None:
+        corners = [[solved_puzzle[i][0], solved_puzzle[i][-1]] for i in [0, -1]]
+
+
+
+        min_x = min([i[0].x for key, i in self.result.items()])
+        min_y = min([i[0].y for key, i in self.result.items()])
+        shift_x = min_x if min_x < 0 else 0
+        shift_y = min_y if min_y < 0 else 0
+        shift_point = Point(shift_x, shift_y)
+
+        # Can't overwrite tuple values, so need to replace tuple itself
+        # pylint: disable=consider-using-dict-items
+        for key in self.result:
+            (point, angle) = self.result[key]
+            self.result[key] = (point - shift_point, angle)
+
     def flatten_puzzle(self, bottom_right_piece: PuzzlePiece) -> None:
         corner_point = bottom_right_piece.edges[1].points[-1]
         middle_point = bottom_right_piece.get_middle_point()
-        offset_angle = Point(0, 0).get_angle(
+        offset_angle = -Point(0, 0).get_angle(
             Point(
                 self.result[bottom_right_piece.id][0].x + (corner_point.x - middle_point.x),
                 self.result[bottom_right_piece.id][0].y + (corner_point.y - middle_point.y),
@@ -114,4 +131,5 @@ class PiecePlacer:
                     self.align_piece((i, j, puzzle_piece), height, solved_puzzle)
 
         self.flatten_puzzle(solved_puzzle[-1][-1])
+        #self.shift_puzzle()
         return {i: PlacedPiece(j[0].x, j[0].y, j[1]) for (i, j) in self.result.items()}

@@ -14,6 +14,7 @@ class PuzzlePiece:
     id: str
     image_path: str = ""
     _rotation: Literal[0, 1, 2, 3] = 0
+    _middle_point: Point | None = None
 
     @property
     def top_edge(self) -> Edge:
@@ -59,11 +60,13 @@ class PuzzlePiece:
         return [it.id for it in self.edges]
 
     def get_middle_point(self) -> Point:
+        if self._middle_point:
+            return self._middle_point
         # from https://en.wikipedia.org/wiki/Line-line_intersection
         corner_1 = self.edges[0].get_points()[0]
-        corner_2 = self.edges[2].get_points()[0]
+        corner_2 = self.edges[2].get_points()[-1]
         corner_3 = self.edges[0].get_points()[-1]
-        corner_4 = self.edges[2].get_points()[-1]
+        corner_4 = self.edges[2].get_points()[0]
 
         x1 = corner_1.x
         y1 = corner_1.y
@@ -80,7 +83,10 @@ class PuzzlePiece:
         yp = float((x1 * y2 - y1 * x2) * (y3 - y4) - (y1 - y2) * (x3 * y4 - y3 * x4)) / float(
             (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4)
         )
-        return Point(xp, yp)
+        assert corner_1.x <= xp <= corner_3.x and corner_4.x <= xp <= corner_2.x, str(corner_1) + str(corner_2) + str(corner_3) + str(corner_4)
+        assert corner_2.y <= yp <= corner_1.y and corner_4.y <= yp <= corner_3.y, str(corner_1) + str(corner_2) + str(corner_3) + str(corner_4)
+        self._middle_point = Point(xp, yp)
+        return self._middle_point
 
     def rotate_point_lists(self) -> None:
         """
