@@ -1,3 +1,4 @@
+import math
 from dataclasses import dataclass
 from typing import Iterator, Literal
 import random
@@ -30,6 +31,9 @@ class PuzzlePiece:
     def left_edge(self) -> Edge:
         return self.edges[3]
 
+    def get_rotation_in_rad(self) -> float:
+        return math.radians(90 * self._rotation)
+
     def rotate_random_amount(self) -> None:
         self.rotate_n_times(random.randint(0, 3))
 
@@ -54,6 +58,38 @@ class PuzzlePiece:
     def get_edge_ids(self) -> list[str]:
         return [it.id for it in self.edges]
 
+    def get_middle_point(self) -> Point:
+        # from https://en.wikipedia.org/wiki/Line-line_intersection
+        corner_1 = self.edges[0].get_points()[0]
+        corner_2 = self.edges[2].get_points()[0]
+        corner_3 = self.edges[0].get_points()[-1]
+        corner_4 = self.edges[2].get_points()[-1]
+
+        x1 = corner_1.x
+        y1 = corner_1.y
+        x2 = corner_2.x
+        y2 = corner_2.y
+        x3 = corner_3.x
+        y3 = corner_3.y
+        x4 = corner_4.x
+        y4 = corner_4.y
+
+        xp = float((x1 * y2 - y1 * x2) * (x3 - x4) - (x1 - x2) * (x3 * y4 - y3 * x4)) / float(
+            (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4)
+        )
+        yp = float((x1 * y2 - y1 * x2) * (y3 - y4) - (y1 - y2) * (x3 * y4 - y3 * x4)) / float(
+            (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4)
+        )
+        return Point(xp, yp)
+
+    def rotate_point_lists(self) -> None:
+        """
+        Used to change the points on the edges from clockwise to left to right or top to bottom.
+        This needs to be called right after creating the Object if needed.
+        """
+        self.edges[2].points = list(reversed(self.edges[2].points))
+        self.edges[3].points = list(reversed(self.edges[3].points))
+
     def __iter__(self) -> Iterator[Edge]:
         yield from self.edges
 
@@ -62,3 +98,6 @@ class PuzzlePiece:
 
     def __repr__(self) -> str:
         return str(self)
+
+    def __hash__(self) -> int:
+        return hash(self.id)
