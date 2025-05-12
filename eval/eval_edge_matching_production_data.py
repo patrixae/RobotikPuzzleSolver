@@ -147,7 +147,7 @@ if __name__ == '__main__':
     path_to_puzzle_json = "../sample_data/sample_01/data.json"
     path_to_puzzle_json_other = "../sample_data/sample_01/puzzle-pieces-export.json"
     # parsed_puzzle = get_parsed_puzzle(path_to_puzzle_json)
-    parsed_puzzle = get_parsed_puzzle(path_to_puzzle_json_other)
+    parsed_puzzle = get_parsed_puzzle(path_to_puzzle_json)
 
     # generated_puzzle = get_test_data_puzzle(3, 3, 42)
     #generated_df = generate_new_edge_match_matrix_from_puzzle(parsed_puzzle)
