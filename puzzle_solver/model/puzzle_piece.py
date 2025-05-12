@@ -1,3 +1,4 @@
+import math
 from dataclasses import dataclass
 from typing import Iterator, Literal
 import random
@@ -29,6 +30,9 @@ class PuzzlePiece:
     @property
     def left_edge(self) -> Edge:
         return self.edges[3]
+
+    def get_rotation_in_rad(self) -> float:
+        return math.radians(90 * self._rotation)
 
     def rotate_random_amount(self) -> None:
         self.rotate_n_times(random.randint(0, 3))

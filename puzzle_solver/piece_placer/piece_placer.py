@@ -79,7 +79,7 @@ class PiecePlacer:
                 + (middle_point.y - own_corner.y)
                 + y_shift,
             ),
-            angle,
+            angle + puzzle_piece.get_rotation_in_rad(),
         )
 
     def generate_piece_positions(
