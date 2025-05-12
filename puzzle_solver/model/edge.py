@@ -1,3 +1,4 @@
+from functools import cached_property
 from typing import Iterator, List, Tuple
 import math
 from enum import Enum, auto
@@ -56,6 +57,22 @@ class Edge:
         """Allow tests to re‑assign the edge’s id."""
         self._id = value
 
+    @cached_property
+    def ndarray_points(self) -> NDArray[np.float32]:
+        return np.array([[p.x, p.y] for p in self.get_points()], dtype=np.float32)
+
+    @cached_property
+    def segment_lengths(self) -> List[float]:
+        return np.linalg.norm(np.diff(self.ndarray_points, axis=0), axis=1)
+
+    @cached_property
+    def cumulative_lengths(self) -> NDArray[np.float32]:
+        return np.insert(np.cumsum(self.segment_lengths), 0, 0)
+
+    @cached_property
+    def total_length(self) -> float:
+        return self.cumulative_lengths[-1]
+
     @staticmethod
     def get_interpolating_point_count(edges: List["Edge"]) -> int:
         """Estimates a suitable interpolating point count for a given list of edges"""
@@ -63,47 +80,40 @@ class Edge:
         for edge in edges:
             if len(edge.get_points()) < 2:
                 continue
-            pts: NDArray[np.float32] = np.array(
-                [[p.x, p.y] for p in edge.get_points()], dtype=np.float32
-            )
-            # should these be saved within edge because they are being used in get_edge_with_point_count aswell  # pylint: disable=line-too-long
-            segment_lengths = np.linalg.norm(np.diff(pts, axis=0), axis=1)
-            total_length = np.sum(segment_lengths)
-            min_segment_length = np.min(segment_lengths)
-            if total_length == 0 or min_segment_length == 0:
+            min_segment_length = np.min(edge.segment_lengths)
+            if edge.total_length == 0 or min_segment_length == 0:
                 continue
-            count = max(count, math.ceil(total_length / min_segment_length) + 1)
+            count = max(count, math.ceil(edge.total_length / min_segment_length) + 1)
         return count
 
     def get_edge_with_point_count(self, count: int) -> "Edge":
         """Interpolating the edge to have a given amount of equidistant points"""
-        pts: NDArray[np.float32] = np.array([[p.x, p.y] for p in self.points], dtype=np.float32)
-
-        # should these be saved within edge because they are being used in get_interpolating_point_count aswell  # pylint: disable=line-too-long
-        segment_lengths = np.linalg.norm(np.diff(pts, axis=0), axis=1)
-        cumulative_lengths = np.insert(np.cumsum(segment_lengths), 0, 0)
-        total_length = cumulative_lengths[-1]
-
-        target_distances = np.linspace(0, total_length, count)
+        target_distances = np.linspace(0, self.total_length, count)
 
         interpolated_points = []
         j = 0
         for d in target_distances:
             # find which segment the interpolated point lies within
-            while j < len(segment_lengths) and cumulative_lengths[j + 1] < d:
+            while j < len(self.segment_lengths) and self.cumulative_lengths[j + 1] < d:
                 j += 1
-            if j >= len(pts) - 1:
-                interpolated_points.append(Point(float(pts[-1][0]), float(pts[-1][1])))
+            if j >= len(self.ndarray_points) - 1:
+                interpolated_points.append(
+                    Point(float(self.ndarray_points[-1][0]), float(self.ndarray_points[-1][1]))
+                )
                 continue
 
             # Linear interpolation on segment
-            t = (d - cumulative_lengths[j]) / segment_lengths[j] if segment_lengths[j] != 0 else 0
-            interp = (1 - t) * pts[j] + t * pts[j + 1]
+            t = (
+                (d - self.cumulative_lengths[j]) / self.segment_lengths[j]
+                if self.segment_lengths[j]
+                else 0
+            )
+            interp = (1 - t) * self.ndarray_points[j] + t * self.ndarray_points[j + 1]
             interpolated_points.append(Point(float(interp[0]), float(interp[1])))
 
         return Edge(
             interpolated_points,
-            f"{self.id}",
+            self.id,
         )
 
     def normalize(self) -> None:
