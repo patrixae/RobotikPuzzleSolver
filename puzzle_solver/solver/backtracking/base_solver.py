@@ -18,6 +18,7 @@ class BaseSolver(ABC):
         self.root: backtracking.Node
 
     def clean_matches(self, matches: list[PieceMatchResult]) -> list[PieceMatchResult | None]:
+        """Filter matches"""
         # OPTIMIZATION: add this to the mock piece matcher
         # currently the piece matcher does not know which pieces are already placed
         # provide it with puzzle_context (move it into model/?)
@@ -28,6 +29,7 @@ class BaseSolver(ABC):
         return [m if m.probability > 0.1 and m.id not in placed else None for m in matches]
 
     def update_ctx_recursive(self, node: backtracking.Node) -> None:
+        """Go trough tree and fill in the whole context"""
         # OPTIMIZATION: only build complete context once done
         #   -> Solve issue with memory of placed corners
         #       - I could backtrack once, and get direction -> infer from here
@@ -72,6 +74,7 @@ class BaseSolver(ABC):
     def next_context(self) -> PieceContext: ...
 
     def backtrack(self) -> backtracking.Node:
+        """Current path is bad, look for a better one"""
         node = backtracking.find_best(self.root)  # type: ignore
         if not node:
             raise NoSolutionError
@@ -79,6 +82,7 @@ class BaseSolver(ABC):
         return node
 
     def solve_iterative(self, node: backtracking.Node) -> None:
+        """Main solving function, solve the puzzle"""
         while True:
             piece_context = self.next_context()
             possible_matches = self.piece_matcher.match_piece(piece_context)

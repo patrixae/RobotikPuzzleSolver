@@ -34,6 +34,7 @@ class FrameSolver(BaseSolver):
 
     @cached_property
     def possible_dimensions(self) -> List[Tuple[int, int]]:
+        """Calculate all realistic dimensions for a puzzle with n pieces"""
         max_ratio = 2.0  # adjust this if needed
         piece_count = len(self.puzzle)
         if piece_count <= 0:
@@ -58,6 +59,7 @@ class FrameSolver(BaseSolver):
         return sum(edge.type == EdgeType.OUTER for edge in piece) == 2
 
     def try_compute_dimensions(self, node: backtracking.Node) -> None:
+        """Deduce dimensionss from first corner placed"""
         if not self.determined_dimensions:
             if self.piece_is_corner(self.puzzle.get_piece(node.piece_id)):
                 for w, h in self.possible_dimensions:
@@ -67,6 +69,7 @@ class FrameSolver(BaseSolver):
                 raise NoSolutionError
 
     def get_sides_from_dimension(self, node: backtracking.Node) -> int:
+        """Use dimension and corresponding corners to evaluate current placement"""
         self.try_compute_dimensions(node)
 
         if not self.determined_dimensions:
@@ -87,7 +90,10 @@ class FrameSolver(BaseSolver):
         return self.__side
 
     def backtrack_dimension(self, node: backtracking.Node) -> None:
+        """When backtracking a dim different to current is possible, recalculate"""
+
         def backtrack_dim(node: backtracking.Node) -> None:
+            """backtrack to first corner placed, compute dim"""
             if node.coord.y:  # first time we hit y = 0 we are at the bottom right corner
                 if not node.parent:
                     raise NoSolutionError
@@ -101,6 +107,7 @@ class FrameSolver(BaseSolver):
             self.determined_dimensions = None
 
     def backtrack(self) -> backtracking.Node:
+        """Current path is bad, look for a better one"""
         node = backtracking.find_best(self.root)  # type: ignore
         if not node:
             raise NoSolutionError
@@ -109,12 +116,14 @@ class FrameSolver(BaseSolver):
         return node
 
     def update_ctx(self, node: backtracking.Node) -> None:
+        """Update context with node"""
         self.__side = self.get_sides_from_dimension(node)
         piece = deepcopy(self.puzzle.get_piece(node.piece_id))
         piece.rotate_n_times(node.orientation)
         self.ctx.set_piece_at(piece, node.coord.x, node.coord.y)
 
     def next_context(self) -> PieceContext:
+        """Use context to receive PieceContext for the PieceMatcher for the next piece"""
         dx, dy, attr = self._DIRECTIONS[self.__side]
         self.x += dx
         self.y += dy
@@ -132,9 +141,11 @@ class FrameSolver(BaseSolver):
             piece.rotate_edges()
 
     def solved(self, _depth: int = 0) -> bool:
+        """Are we done?"""
         return self.x == 0 and self.y == 1
 
     def solve(self) -> list[list[PuzzlePiece]]:
+        """First solving iteration, place first piece and call solver_iterative()"""
         first_piece = self.corner_pieces.pop(0)
         self.rotate_first_piece(first_piece)  # Rotate until bottom and left are OUTER
         self.ctx.add_piece_at(first_piece, self.x, self.y)

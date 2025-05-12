@@ -19,10 +19,12 @@ class InnerSolver(BaseSolver):
         self.depth_till_done = self.calculate_solving_depth()
 
     def calculate_solving_depth(self) -> int:
+        """How many pieces must be placed"""
         g = self.ctx.to_list()
         return max(0, len(g[0]) - 2) * max(0, len(g) - 2)
 
     def next_context(self) -> PieceContext:
+        """Use context to receive PieceContext for the PieceMatcher for the next piece"""
         # solve border CW inward: bottom L->R -> right B->T -> top R->L -> left T->B
         self.x += 1
         if self.ctx.piece_at(self.x, self.y):
@@ -31,9 +33,11 @@ class InnerSolver(BaseSolver):
         return self.ctx.get_context(self.x, self.y)
 
     def solved(self, _depth: int = 0) -> bool:
+        """Are we done?"""
         return _depth >= self.depth_till_done
 
     def solve(self) -> list[list[PuzzlePiece]]:
+        """First solving iteration, place first piece and call solver_iterative()"""
         first_piece = self.ctx.context[1][0]
         assert first_piece  # useless, mypy
         first_piece_attr = backtracking.PieceAttributes(
