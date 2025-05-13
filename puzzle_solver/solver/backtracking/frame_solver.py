@@ -34,22 +34,12 @@ class FrameSolver(BaseSolver):
 
     @cached_property
     def possible_dimensions(self) -> List[Tuple[int, int]]:
-        """Calculate all realistic dimensions for a puzzle with n pieces"""
-        max_ratio = 2.0  # adjust this if needed
-        piece_count = len(self.puzzle)
-        if piece_count <= 0:
-            return []
-
-        max_row = isqrt(piece_count)
-        dimensions: List[Tuple[int, int]] = []
-
-        for rows in range(1, max_row + 1):
-            if piece_count % rows:
-                continue
-            cols = piece_count // rows
-            if cols / rows <= max_ratio:
-                dimensions.append((rows, cols))
-        return dimensions
+        """calculate dimensions of puzzle"""
+        n = len(self.puzzle)
+        fp = self.piece_matcher.edge_count
+        h = ((fp + 4) + isqrt((fp + 4) ** 2 - 16 * n)) // 4
+        w = n // h
+        return [(w, h), (h, w)]
 
     @cached_property
     def corner_pieces(self) -> list[PuzzlePiece]:
