@@ -3,6 +3,13 @@ import copy
 from puzzle_solver.model import PuzzlePiece, Point, Edge
 from puzzle_solver.piece_placer.placed_piece import PlacedPiece
 
+class LinearPiecePlacer:
+    def __init__(self, pieces: list[PuzzlePiece]):
+        self.pieces = pieces
+        self.result: dict[str, tuple[Point, float]] = {}
+
+    def generate_piece_positions(self) -> dict[str, PlacedPiece]:
+        pass
 
 class PiecePlacer:
 
