@@ -16,7 +16,7 @@ class TestSolver(unittest.TestCase):
         dim_x, dim_y = 5, 5
         puzzle = Generator(dim_x, dim_y).generate()
         normalized_puzzle = puzzle.get_normalize()
-        edge_matcher = CompositeEdgeMatcher([EdgeMatchingAlgorithm.MOCK])
+        edge_matcher = CompositeEdgeMatcher([EdgeMatchingAlgorithm.MOCK], puzzle)
         frame_matrix, inner_matrix = create_edge_match_matrices(
             edge_matcher.match, normalized_puzzle
         )

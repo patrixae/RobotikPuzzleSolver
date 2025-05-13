@@ -16,7 +16,7 @@ def get_setup(seed: int, dim_x: int, dim_y: int) -> tuple[PieceMatcher, Puzzle, 
     random.seed(seed)
     puzzle = Generator(dim_x, dim_y).generate()
     normalized_puzzle = puzzle.get_normalize()
-    edge_matcher = CompositeEdgeMatcher([EdgeMatchingAlgorithm.MOCK])
+    edge_matcher = CompositeEdgeMatcher([EdgeMatchingAlgorithm.MOCK], puzzle)
     frame_matrix, _ = create_edge_match_matrices(edge_matcher.match, normalized_puzzle)
     piece_matcher_frame = MockPieceMatcher(frame_matrix)
     straight_edge = piece_matcher_frame.get_straight_edge()
