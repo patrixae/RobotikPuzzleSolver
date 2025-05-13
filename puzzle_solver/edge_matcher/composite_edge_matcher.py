@@ -2,10 +2,12 @@ import logging
 from enum import Enum
 
 from puzzle_solver.model import Edge
+from puzzle_solver.model.puzzle import Puzzle
 from .bitmap.edge_matcher import BitmapEdgeMatcher
 from .frechet.edge_matcher import FrechetEdgeMatcher
 from .hausdorff.edge_matcher import HausdorffEdgeMatcher
 from .euclidean.edge_matcher import MaxPointDistanceEdgeMatcher
+from .edge_distance.edge_matcher import EdgeDistanceEdgeMatcher
 from .mock.edge_matcher import MockEdgeMatcher
 from .edge_matcher import EdgeMatcher
 
@@ -18,9 +20,10 @@ class EdgeMatchingAlgorithm(Enum):
     BITMAP = "BITMAP"
     HAUSDORFF = "HAUSDORFF"
     FRECHET = "FRECHET"
+    EDGEDISTANCE = "EDGEDISTANCE"
 
 
-def instantiate(alg: EdgeMatchingAlgorithm) -> EdgeMatcher:
+def instantiate(alg: EdgeMatchingAlgorithm, puzzle: Puzzle) -> EdgeMatcher:
     """Returns the corresponding EdgeMatcher"""
     match EdgeMatchingAlgorithm(alg):
         case EdgeMatchingAlgorithm.MOCK:
@@ -34,16 +37,16 @@ def instantiate(alg: EdgeMatchingAlgorithm) -> EdgeMatcher:
             return HausdorffEdgeMatcher()
         case EdgeMatchingAlgorithm.NEAREST_NEIGHBOR:
             return MaxPointDistanceEdgeMatcher()
+        case EdgeMatchingAlgorithm.EDGEDISTANCE:
+            return EdgeDistanceEdgeMatcher(puzzle)
         case _:
             raise ValueError(f"Unknown instantiation type {alg}")
 
 
 class CompositeEdgeMatcher(EdgeMatcher):
-    def __init__(self, chosen_algs: list[EdgeMatchingAlgorithm]):
-        if not chosen_algs:
-            chosen_algs = list(EdgeMatchingAlgorithm)
-
-        self.edge_matcher = [instantiate(alg) for alg in chosen_algs]
+    def __init__(self, chosen_algs: list[EdgeMatchingAlgorithm], puzzle: Puzzle):
+        self.chosen_algs = chosen_algs if chosen_algs else list(EdgeMatchingAlgorithm)
+        self.edge_matcher = [instantiate(alg, puzzle) for alg in chosen_algs]
 
     def match(self, edge1: Edge, edge2: Edge) -> float:
         res = [matcher.match(edge1, edge2) for matcher in self.edge_matcher]

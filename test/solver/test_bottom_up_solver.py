@@ -13,7 +13,7 @@ from puzzle_solver.edge_matcher.edge_match_matrix import create_edge_match_matri
 
 
 def get_piece_matcher(puzzle: Puzzle) -> PieceMatcher:
-    edge_matcher = CompositeEdgeMatcher([EdgeMatchingAlgorithm.MOCK])
+    edge_matcher = CompositeEdgeMatcher([EdgeMatchingAlgorithm.MOCK], puzzle)
     edge_match_matrix = create_edge_match_matrix(edge_matcher.match, deepcopy(puzzle))
     return MockPieceMatcher(edge_match_matrix)
 
