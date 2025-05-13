@@ -14,8 +14,11 @@ class LinearPiecePlacer:
     @staticmethod
     def _formulate_point_to_point_constraint(a: Point, b: Point) -> tuple[np.ndarray, float]:
         """
-        Generates the main constraint for the edge to edge constraint, which must then be inserted
-        into the constraint matrix at the right offset to hit the right pieces.
+        Generates a constraint to minimize the distance between two corners. It must be placed at 
+        the right offset in the global constraint matrix. The constraint is formulated as a linear equation.
+
+        These constraints derive from the manhatten distance between the two points and a linearlized
+        rotation matrix. 
 
         Returns:
             constraint: The constraint vector for the edge to edge constraint (must be inserted in the constraint matrix)
@@ -25,10 +28,10 @@ class LinearPiecePlacer:
         constraint = np.array([
             1,                  # A_x
             1,                  # A_y
-            -a.x - a.y,         # A_angle  
+            a.x - a.y,          # A_angle  
             1,                  # B_x 
             1,                  # B_y
-            -b.x - b.y,         # B_angle
+            b.x - b.y,          # B_angle
         ])
 
         epsilon = -a.x - b.x - a.y - b.y # epsilon
