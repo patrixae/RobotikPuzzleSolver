@@ -6,7 +6,8 @@ from puzzle_solver.edge_matcher.composite_edge_matcher import CompositeEdgeMatch
 from puzzle_solver.edge_matcher.composite_edge_matcher import EdgeMatchingAlgorithm
 from puzzle_solver.edge_matcher.edge_match_matrix import EdgeMatchMatrix, create_edge_match_matrix
 from puzzle_solver.model import Edge
-from puzzle_solver.test_data import get_puzzle
+from puzzle_solver.test_data import get_puzzle as get_generated_puzzle
+from puzzle_solver.file_parser import get_puzzle as get_parsed_puzzle
 
 
 def plot_edge_match_matrix(edge_match_matrix: EdgeMatchMatrix, alg: str):
@@ -53,7 +54,7 @@ def visualise_edge_match(edge1: Edge, edge2: Edge) -> None:
 
 class TestEvalEdgeMatcher(unittest.TestCase):
     def test_mock_piece_matcher(self):
-        puzzle = get_puzzle(9, 9, 42)
+        puzzle = get_generated_puzzle(9, 9, 42)
         edge_matcher = CompositeEdgeMatcher([EdgeMatchingAlgorithm.MOCK])
         edge_match_matrix = create_edge_match_matrix(edge_matcher.match, puzzle)
 
