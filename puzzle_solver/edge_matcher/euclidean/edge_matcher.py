@@ -5,8 +5,48 @@ from ..edge_matcher import EdgeMatcher
 
 
 class MaxPointDistanceEdgeMatcher(EdgeMatcher):
-    # Decay factor controls how quickly similarity decreases with distance
-    decay_factor = 0.01  # can be changed as needed
+    def __init__(self, edges=None, decay_factor=0.01):
+        if edges is not None:
+            self.decay_factor = self.calculate_optimal_decay_factor(edges)
+        else:
+            self.decay_factor = decay_factor
+            
+    def calculate_optimal_decay_factor(self, edges, percentile=65):
+        distances = []
+        
+        # Calculate representative distances between potential matching edges
+        for edge1 in edges:
+            for edge2 in edges:
+                # Only consider valid potential matches based on edge types
+                if (edge1.type != edge2.type and 
+                    edge1.type != EdgeType.OUTER and 
+                    edge2.type != EdgeType.OUTER and
+                    edge1.type != EdgeType.NON_DET and 
+                    edge2.type != EdgeType.NON_DET):
+                    
+                    # Use the same distance calculation method for consistency
+                    max_dist = self.calc_edge_distance(edge1, edge2)
+                    
+                    # Exclude infinite distances (no points in common)
+                    if max_dist != float("inf"):
+                        distances.append(max_dist)
+        
+        if not distances:
+            return 0.01  # fallback
+        
+        # Use a percentile of the distances to determine characteristic distance
+        reference_distance = np.percentile(distances, percentile)
+        
+        # Avoid division by zero
+        if reference_distance < 0.001:
+            return 1.0  # High decay for extremely close matches
+            
+        # Set decay factor so that edges at the reference distance have a similarity of 0.5
+        # ln(0.5) ≈ -0.693, so similarity will be 0.5 at the reference distance
+        decay_factor = 0.693 / reference_distance
+        
+        # Keep decay factor in reasonable bounds
+        return max(0.001, min(1.0, decay_factor))
 
     def calc_edge_distance(self, edge_from: Edge, edge_to: Edge) -> float:
         """Calculates the euclidean distance between all points of a edge"""
@@ -40,3 +80,7 @@ class MaxPointDistanceEdgeMatcher(EdgeMatcher):
 
     def straight_edge(self) -> Edge:
         raise NotImplementedError
+
+    def __str__(self) -> str:
+        return f"MaxPointDistanceEdgeMatcher(decay_factor={self.decay_factor:.6f})"
+
