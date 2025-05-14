@@ -29,9 +29,9 @@ class LinearPiecePlacer:
             1,                  # A_x
             1,                  # A_y
             a.x - a.y,          # A_angle  
-            1,                  # B_x 
-            1,                  # B_y
-            b.x - b.y,          # B_angle
+            -1,                 # B_x 
+            -1,                 # B_y
+            b.y - b.x,          # B_angle
         ])
 
         epsilon = -a.x - b.x - a.y - b.y # epsilon
