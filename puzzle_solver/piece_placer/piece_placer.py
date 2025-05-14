@@ -111,6 +111,17 @@ class LinearPiecePlacer:
                 # insert constraint for upper corner
                 last_constraint_number = _insert_constraint(constraint_1, epsilon_1, last_constraint_number)
                 last_constraint_number = _insert_constraint(constraint_2, epsilon_2, last_constraint_number)
+
+        # after all constraints have been added, we can solve
+        v, *_ = np.linalg.lstsq(constraints, epsilons, rcond=None)
+        # iterate over our result vector and snatch everything we need
+        for i, piece in enumerate(self.unsorted_pieces):
+            x = v[i * 3]
+            y = v[i * 3 + 1]
+            angle = v[i * 3 + 2]
+            self.result[piece.id] = (Point(x, y), angle)
+            
+        return self.result
                 
 
     def _init_constraint_matrix(self) -> np.ndarray:
