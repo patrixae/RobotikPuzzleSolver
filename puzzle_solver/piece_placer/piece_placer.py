@@ -17,7 +17,7 @@ class LinearPiecePlacer:
         Generates a constraint to minimize the distance between two corners. It must be placed at 
         the right offset in the global constraint matrix. The constraint is formulated as a linear equation.
 
-        These constraints derive from the manhatten distance between the two points and a linearlized
+        These constraints derive from the manhattan distance between the two points and a linearlized
         rotation matrix. 
 
         Returns:
