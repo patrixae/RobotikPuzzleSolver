@@ -5,15 +5,9 @@ import cv2
 import numpy as np
 from typing import Tuple
 
-import matplotlib.pyplot as plot
-from matplotlib import pyplot as plt
-
 from puzzle_solver.edge_matcher import EdgeMatcher
 from puzzle_solver.model import Edge
 from puzzle_solver.model import Point
-from puzzle_solver.model import PuzzlePiece
-from puzzle_solver.model.edge import EdgeType
-from puzzle_solver.file_parser import get_puzzle as get_parsed_puzzle
 
 
 class ImageBitmapEdgeMatcher(EdgeMatcher):
@@ -32,32 +26,38 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         mask2: np.ndarray = self.to_binary_mask(edge2)
 
         # Step 2: Extract edge windows
-        length1 = edge1.get_edge_length()
-        length2 = edge2.get_edge_length()
-        window_width = int(max(length1, length2))
-        height1 = self.determine_window_height(edge1)
-        height2 = self.determine_window_height(edge2)
-        window_height = int(max(height1, height2)) + 50
+        length1: float = edge1.get_edge_length()
+        length2: float = edge2.get_edge_length()
+        window_width: int = int(max(length1, length2))
+        height1: float = self.determine_window_height(edge1)
+        height2: float = self.determine_window_height(edge2)
+        window_height: int = int(max(height1, height2)) + 50
+        extracted_mask1: np.ndarray
+        start1: Point
+        end1: Point
         extracted_mask1, start1, end1 = self.extract_edge_window_from_mask(mask1, edge1, window_width,
                                                                            window_height)
+        extracted_mask2: np.ndarray
+        start2: Point
+        end2: Point
         extracted_mask2, start2, end2 = self.extract_edge_window_from_mask(mask2, edge2, window_width,
                                                                            window_height)
 
         # Step 3: Rotate edge 2 by 180°
-        rot_center = (extracted_mask2.shape[1] // 2, extracted_mask2.shape[0] // 2)
-        rotation_matrix = cv2.getRotationMatrix2D(rot_center, 180, 1.0)
-        rotated_mask2 = cv2.warpAffine(extracted_mask2, rotation_matrix,
-                                       (extracted_mask2.shape[1], extracted_mask2.shape[0]),
-                                       flags=cv2.INTER_NEAREST, borderValue=(0, 0, 0))
+        rot_center: tuple[int, int] = (extracted_mask2.shape[1] // 2, extracted_mask2.shape[0] // 2)
+        rotation_matrix: np.ndarray = cv2.getRotationMatrix2D(rot_center, 180, 1.0)
+        rotated_mask2: np.ndarray = cv2.warpAffine(extracted_mask2, rotation_matrix,
+                                                   (extracted_mask2.shape[1], extracted_mask2.shape[0]),
+                                                   flags=cv2.INTER_NEAREST, borderValue=(0, 0, 0))
 
         # Step 4: XOR comparison
-        xor_result = cv2.bitwise_xor(extracted_mask1, rotated_mask2)
+        xor_result: np.ndarray = cv2.bitwise_xor(extracted_mask1, rotated_mask2)
 
         # Step 5: Calculate score from a cropped center window
-        cropped_xor_result = self.crop_center_window(xor_result)
-        total_pixels = cropped_xor_result.size
-        mismatched_pixels = np.count_nonzero(cropped_xor_result)
-        score =(mismatched_pixels / total_pixels) ** gamma(4)
+        cropped_xor_result: np.ndarray = self.crop_center_window(xor_result)
+        total_pixels: int = cropped_xor_result.size
+        mismatched_pixels: int = np.count_nonzero(cropped_xor_result)
+        score: float = (mismatched_pixels / total_pixels) ** gamma(4)
         print(score)
         return score
 
@@ -76,12 +76,13 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         """
 
         image_path = edge.puzzle_piece.image_path
-        #Todo: Only Debugging. Delete! Also, if this approach works, just read in the image while instantiating the Edge object and ditch this code.
+        # Todo: Only Debugging. Delete! Also, if this approach works, just read in the image while instantiating the Edge object and ditch this code.
         image_path = f"../sample_data/sample_01/images/{image_path.split("/")[-1]}"
         img = cv2.imread(image_path, cv2.IMREAD_UNCHANGED)
 
-        gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+        gray: np.ndarray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
         _, mask = cv2.threshold(gray, 41, 255, cv2.THRESH_BINARY)
+        mask: np.ndarray
 
         return mask
 
@@ -106,43 +107,45 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
                 - The transformed start point of the edge within the window,
                 - The transformed end point of the edge within the window.
         """
+        p1: Point
+        p2: Point
         p1, p2 = edge.get_edge_vertices()
-        pt1 = np.array([p1.x, p1.y], dtype=np.float32)
-        pt2 = np.array([p2.x, p2.y], dtype=np.float32)
-        edge_vector = pt2 - pt1
-        edge_length = np.linalg.norm(edge_vector)
+        pt1: np.ndarray = np.array([p1.x, p1.y], dtype=np.float32)
+        pt2: np.ndarray = np.array([p2.x, p2.y], dtype=np.float32)
+        edge_vector: np.ndarray = pt2 - pt1
+        edge_length: np.floating = np.linalg.norm(edge_vector)
 
-        direction_unit = edge_vector / edge_length
-        normal_unit = np.array([-direction_unit[1], direction_unit[0]])
+        direction_unit: np.ndarray = edge_vector / edge_length
+        normal_unit: np.ndarray = np.array([-direction_unit[1], direction_unit[0]])
 
-        pt1_scaled = pt1
-        pt2_scaled = pt1 + direction_unit * window_width
+        pt1_scaled: np.ndarray = pt1
+        pt2_scaled: np.ndarray = pt1 + direction_unit * window_width
 
-        output_size = (int(window_width), int(window_height))
+        output_size: tuple[int, int] = (int(window_width), int(window_height))
 
-        dst_quad = np.array([
+        dst_quad: np.ndarray = np.array([
             [0, 0],
             [output_size[0] - 1, 0],
             [output_size[0] - 1, output_size[1] - 1],
             [0, output_size[1] - 1]
         ], dtype=np.float32)
 
-        src_quad = np.array([
+        src_quad: np.ndarray = np.array([
             pt1_scaled - normal_unit * (window_height // 2),
             pt2_scaled - normal_unit * (window_height // 2),
             pt2_scaled + normal_unit * (window_height // 2),
             pt1_scaled + normal_unit * (window_height // 2)
         ], dtype=np.float32)
 
-        M = cv2.getPerspectiveTransform(src_quad, dst_quad)
+        m: np.ndarray = cv2.getPerspectiveTransform(src_quad, dst_quad)
 
-        warped = cv2.warpPerspective(mask, M, output_size, flags=cv2.INTER_NEAREST)
+        warped: np.ndarray = cv2.warpPerspective(mask, m, output_size, flags=cv2.INTER_NEAREST)
 
-        start_transformed = cv2.perspectiveTransform(np.array([[pt1]], dtype=np.float32), M)[0][0]
-        end_transformed = cv2.perspectiveTransform(np.array([[pt2_scaled]], dtype=np.float32), M)[0][0]
+        start_transformed: np.ndarray = cv2.perspectiveTransform(np.array([[pt1]], dtype=np.float32), m)[0][0]
+        end_transformed: np.ndarray = cv2.perspectiveTransform(np.array([[pt2_scaled]], dtype=np.float32), m)[0][0]
 
-        start_point = Point(float(start_transformed[0]) , float(start_transformed[1]))
-        end_point = Point(float(end_transformed[0]), float(end_transformed[1]))
+        start_point: Point = Point(float(start_transformed[0]), float(start_transformed[1]))
+        end_point: Point = Point(float(end_transformed[0]), float(end_transformed[1]))
 
         return warped, start_point, end_point
 
@@ -160,15 +163,16 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         Returns:
             np.ndarray: The cropped central window.
         """
-        h, w = mask.shape[:2]
+        h: int = mask.shape[0]
+        w: int = mask.shape[1]
 
-        crop_w = int(w * width_ratio)
-        crop_h = int(h * height_ratio)
+        crop_w: int = int(w * width_ratio)
+        crop_h: int = int(h * height_ratio)
 
-        start_x = (w - crop_w) // 2
-        start_y = (h - crop_h) // 2
+        start_x: int = (w - crop_w) // 2
+        start_y: int = (h - crop_h) // 2
 
-        cropped = mask[start_y:start_y + crop_h, start_x:start_x + crop_w]
+        cropped: np.ndarray = mask[start_y:start_y + crop_h, start_x:start_x + crop_w]
 
         return cropped
 
@@ -180,23 +184,25 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         """
 
         # Copy points to avoid modifying the original data
-        aligned_points = [Point(p.x, p.y) for p in edge.get_points()]
+        aligned_points: list[Point] = [Point(p.x, p.y) for p in edge.get_points()]
 
-        start, end = aligned_points[0], aligned_points[-1]
+        start: Point = aligned_points[0]
+        end: Point = aligned_points[-1]
 
         # Compute rotation angle
-        dx, dy = end.x - start.x, end.y - start.y
-        angle = math.atan2(dy, dx)
+        dx: float = end.x - start.x
+        dy: float = end.y - start.y
+        angle: float = math.atan2(dy, dx)
 
         # Rotate points
         for p in aligned_points:
             p.rotate_point(start, -angle)
 
-        y_values = [abs(p.y - start.y) for p in aligned_points]
-        max_y = max(y_values)
+        y_values: list[float] = [abs(p.y - start.y) for p in aligned_points]
+        max_y: float = max(y_values)
 
         # Add safety padding
-        padding = 5.0
+        padding: int = 5
 
         return max_y * 2 + padding
 
