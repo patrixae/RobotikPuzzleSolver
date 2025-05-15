@@ -4,7 +4,6 @@ from enum import Enum, auto
 import numpy as np
 from numpy._typing import NDArray
 
-
 from .point import Point
 
 
@@ -107,8 +106,6 @@ class Edge:
             return self.puzzle_piece.get_bottom_edge_vertices()
         elif direction == 3:
             return self.puzzle_piece.get_left_edge_vertices()
-        else:
-            raise ValueError(f"Ungültiger Kantenindex: {direction}")
 
     def get_edge_length(self) -> float:
         p1, p2 = self.get_edge_vertices()
