@@ -1,6 +1,5 @@
 from typing import Iterator, List, Tuple, Optional
 from functools import cached_property
-from typing import Iterator, List, Tuple, Optional
 import math
 from enum import Enum, auto
 
@@ -23,8 +22,8 @@ class Edge:
         self.points: list[Point] = points
         self._id: str = id_
         self.type: EdgeType = self._edge_type()
-        self.puzzle_piece = puzzle_piece
         self.mask: Optional[NDArray[np.uint8]] = None
+        self.puzzle_piece = puzzle_piece
 
     def _edge_type(self) -> EdgeType:
         """Determine type based on deviation from line"""
@@ -167,8 +166,6 @@ class Edge:
             return self.puzzle_piece.get_bottom_edge_vertices()
         elif direction == 3:
             return self.puzzle_piece.get_left_edge_vertices()
-        else:
-            raise ValueError(f"Ungültiger Kantenindex: {direction}")
 
     def get_edge_length(self) -> float:
         p1, p2 = self.get_edge_vertices()

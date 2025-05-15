@@ -13,7 +13,8 @@ from puzzle_solver.model import Point
 class ImageBitmapEdgeMatcher(EdgeMatcher):
     def match(self, edge1: Edge, edge2: Edge) -> float:
         """
-        Compares two edges and returns a similarity score between 0.0 (no match) and 1.0 (perfect match).
+        Compares two edges and returns a similarity score between 0.0 (no match)
+        and 1.0 (perfect match).
         """
         # Step 0: Incompatible edge types (e.g., both male or both female) cannot match
         # if edge1.type == EdgeType.OUTER or edge2.type == EdgeType.OUTER or \
@@ -35,16 +36,19 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         extracted_mask1: np.ndarray
         start1: Point
         end1: Point
-        extracted_mask1, start1, end1 = self.extract_edge_window_from_mask(mask1, edge1, window_width,
+        extracted_mask1, start1, end1 = self.extract_edge_window_from_mask(mask1, edge1,
+                                                                           window_width,
                                                                            window_height)
         extracted_mask2: np.ndarray
         start2: Point
         end2: Point
-        extracted_mask2, start2, end2 = self.extract_edge_window_from_mask(mask2, edge2, window_width,
+        extracted_mask2, start2, end2 = self.extract_edge_window_from_mask(mask2, edge2,
+                                                                           window_width,
                                                                            window_height)
 
         # Step 3: Rotate edge 2 by 180°
-        rot_center: tuple[int, int] = (extracted_mask2.shape[1] // 2, extracted_mask2.shape[0] // 2)
+        rot_center: tuple[int, int] = (extracted_mask2.shape[1] // 2,
+                                       extracted_mask2.shape[0] // 2)
         rotation_matrix: np.ndarray = cv2.getRotationMatrix2D(rot_center, 180, 1.0)
         rotated_mask2: np.ndarray = cv2.warpAffine(extracted_mask2, rotation_matrix,
                                                    (extracted_mask2.shape[1], extracted_mask2.shape[0]),
@@ -72,7 +76,8 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
             edge (Edge): An edge of the puzzle piece
 
         Returns:
-            np.ndarray: Binary mask (dtype=uint8, values: 0 = background, 255 = puzzle piece)
+            np.ndarray: Binary mask (dtype=uint8, values: 0 = background,
+            255 = puzzle piece)
         """
 
         image_path = edge.puzzle_piece.image_path
