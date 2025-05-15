@@ -87,7 +87,6 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
 
         gray: np.ndarray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
         _, mask = cv2.threshold(gray, 41, 255, cv2.THRESH_BINARY)
-        mask: np.ndarray
 
         return mask
 
@@ -177,7 +176,7 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         start_x: int = (w - crop_w) // 2
         start_y: int = (h - crop_h) // 2
 
-        cropped: np.ndarray = mask[start_y:start_y + crop_h, start_x:start_x + crop_w]
+        cropped: np.ndarray = mask[start_y : start_y + crop_h, start_x : start_x + crop_w]
 
         return cropped
 
