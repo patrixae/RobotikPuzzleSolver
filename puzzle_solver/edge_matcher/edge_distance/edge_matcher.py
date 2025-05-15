@@ -3,7 +3,7 @@ import math
 # pylint: disable=R0401
 from puzzle_solver.edge_matcher import EdgeMatcher
 from puzzle_solver.model import Edge
-
+from .match_function import MatchFunction, ExponentialMatchFunction
 
 class EdgeDistanceEdgeMatcher(EdgeMatcher):
     distance_diff = 0.0
@@ -11,35 +11,15 @@ class EdgeDistanceEdgeMatcher(EdgeMatcher):
 
     def __init__(self, edges: list[Edge]):
         self.compute_distance_diff(edges)
+        self.match_function = ExponentialMatchFunction()
 
     def match(self, edge1: Edge, edge2: Edge) -> float:
         distance_1 = self.calculate_distance(edge1)
         distance_2 = self.calculate_distance(edge2)
-        edge_match = 0.0
-        match self.match_function:
-            case 0:
-                edge_match = self.linear_match_function(distance_1, distance_2)
-            case 1:
-                edge_match = self.quadratic_match_function(distance_1, distance_2)
-            case 2:
-                edge_match = self.exponential_match_function(distance_1, distance_2)
-            case _:
-                edge_match = 0
-        return edge_match
+        return self.match_function.calculate_match(distance_1, distance_2, self.distance_diff)
 
-    def linear_match_function(self, distance_1: float, distance_2: float) -> float:
-        return (self.distance_diff - abs(distance_1 - distance_2)) / self.distance_diff
-
-    def quadratic_match_function(self, distance_1: float, distance_2: float) -> float:
-        expression = math.pow((abs(distance_1 - distance_2) - self.distance_diff), 2)
-        correction_factor = math.pow(1.0 / self.distance_diff, 2)
-        return correction_factor * expression
-
-    def exponential_match_function(self, distance_1: float, distance_2: float) -> float:
-        gradient = 0.5
-        zeros_component = math.exp(-1 * gradient * self.distance_diff)
-        distance_component = math.exp(-1 * gradient * abs(distance_1 - distance_2))
-        return (distance_component - zeros_component) / (1 - zeros_component)
+    def set_match_function(self, match_function: MatchFunction) -> None:
+        self.match_function = match_function
 
     def compute_distance_diff(self, edges: list[Edge]) -> None:
         longest_distance = 0.0
