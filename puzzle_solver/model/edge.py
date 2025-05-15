@@ -97,12 +97,8 @@ class Edge:
         """Moves every point above the x axis"""
         self.points = [Point(p.x, abs(p.y)) for p in self.points]
 
-    def get_edge_vertices(self) -> List[Point]:  # toDo: Error Warnung rausnehmen oder umformulieren
-        try:
-            direction = int(self.id.split('_')[-1])
-        except (IndexError, ValueError):
-            raise ValueError(f"Ungültige Edge-ID: {self.id}")
-
+    def get_edge_vertices(self) -> List[Point]:
+        direction = int(self.id.split('_')[-1])
         if direction == 0:
             return self.puzzle_piece.get_top_edge_vertices()
         elif direction == 1:
