@@ -26,9 +26,12 @@ class Generator:
 
     @staticmethod
     def flip_y(pieces: list[PuzzlePiece]) -> list[PuzzlePiece]:
-        new_pieces: list[PuzzlePiece] = list()
+        new_pieces: list[PuzzlePiece] = []
         for piece in pieces:
-            edges = [Edge([Point(point.x, -point.y) for point in edge.points], edge.id) for edge in piece.edges]
+            edges = [
+                Edge([Point(point.x, -point.y) for point in edge.points], edge.id)
+                for edge in piece.edges
+            ]
             edges[1].points = list(reversed(edges[1].points))
             edges[3].points = list(reversed(edges[3].points))
             new_pieces.append(PuzzlePiece(edges, piece.id))

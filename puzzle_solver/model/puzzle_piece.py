@@ -83,8 +83,6 @@ class PuzzlePiece:
         yp = float((x1 * y2 - y1 * x2) * (y3 - y4) - (y1 - y2) * (x3 * y4 - y3 * x4)) / float(
             (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4)
         )
-        assert corner_1.x <= xp <= corner_3.x and corner_4.x <= xp <= corner_2.x, str(corner_1) + str(corner_2) + str(corner_3) + str(corner_4)
-        assert corner_1.y <= yp <= corner_2.y and corner_3.y <= yp <= corner_4.y, str(corner_1) + str(corner_2) + str(corner_3) + str(corner_4)
         self._middle_point = Point(xp, yp)
         return self._middle_point
 

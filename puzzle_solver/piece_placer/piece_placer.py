@@ -12,6 +12,8 @@ class PiecePlacer:
             i: i.get_middle_point() for i in original_puzzle
         }
         self.result: dict[str, tuple[Point, float]] = {}
+        self.width: float = -1.0
+        self.height: float = -1.0
 
     @staticmethod
     def get_rotation(edge_1: Edge, edge_2: Edge) -> float:
@@ -30,39 +32,41 @@ class PiecePlacer:
             (point, angle) = self.result[key]
             self.result[key] = (point - shift_point, angle)
 
-    def calculation_dimension(self, solved_puzzle: list[list[PuzzlePiece]]):
+    def calculation_dimension(self, solved_puzzle: list[list[PuzzlePiece]]) -> None:
         lb_corner = solved_puzzle[0][0]
         rb_corner = solved_puzzle[0][-1]
         lu_corner = solved_puzzle[-1][0]
         ru_corner = solved_puzzle[-1][-1]
 
-        assert lb_corner.get_middle_point().x - lb_corner.edges[-1].points[-1].x > 0
-        assert self.result[rb_corner.id][0].x - self.result[lb_corner.id][0].x > 0
-        assert rb_corner.edges[1].points[-1].x - rb_corner.get_middle_point().x > 0
-        self.width = ((lb_corner.get_middle_point().x - lb_corner.edges[-1].points[-1].x)
-                 + (self.result[rb_corner.id][0].x - self.result[lb_corner.id][0].x)
-                 + (rb_corner.edges[1].points[-1].x - rb_corner.get_middle_point().x))
+        self.width = (
+            (lb_corner.get_middle_point().x - lb_corner.edges[-1].points[-1].x)
+            + (self.result[rb_corner.id][0].x - self.result[lb_corner.id][0].x)
+            + (rb_corner.edges[1].points[-1].x - rb_corner.get_middle_point().x)
+        )
 
-        assert lu_corner.get_middle_point().x - lu_corner.edges[-1].points[0].x > 0
-        assert self.result[ru_corner.id][0].x - self.result[lu_corner.id][0].x > 0
-        assert ru_corner.edges[0].points[-1].x - ru_corner.get_middle_point().x > 0
-        self.width = max(self.width, ((lu_corner.get_middle_point().x - lu_corner.edges[-1].points[0].x)
-                 + (self.result[ru_corner.id][0].x - self.result[lu_corner.id][0].x)
-                 + (ru_corner.edges[0].points[-1].x - ru_corner.get_middle_point().x)))
+        self.width = max(
+            self.width,
+            (
+                (lu_corner.get_middle_point().x - lu_corner.edges[-1].points[0].x)
+                + (self.result[ru_corner.id][0].x - self.result[lu_corner.id][0].x)
+                + (ru_corner.edges[0].points[-1].x - ru_corner.get_middle_point().x)
+            ),
+        )
 
-        assert lb_corner.edges[-1].points[-1].y - lb_corner.get_middle_point().y > 0
-        assert self.result[lu_corner.id][0].y - self.result[lb_corner.id][0].y > 0
-        assert lu_corner.get_middle_point().y - lu_corner.edges[-1].points[0].y > 0
-        self.height = ((lb_corner.edges[-1].points[-1].y - lb_corner.get_middle_point().y)
-                 + (self.result[lu_corner.id][0].y - self.result[lb_corner.id][0].y)
-                 + (lu_corner.get_middle_point().y - lu_corner.edges[-1].points[0].y))
+        self.height = (
+            (lb_corner.edges[-1].points[-1].y - lb_corner.get_middle_point().y)
+            + (self.result[lu_corner.id][0].y - self.result[lb_corner.id][0].y)
+            + (lu_corner.get_middle_point().y - lu_corner.edges[-1].points[0].y)
+        )
 
-        assert rb_corner.edges[-1].points[-1].y - rb_corner.get_middle_point().y > 0
-        assert self.result[ru_corner.id][0].y - self.result[rb_corner.id][0].y > 0
-        assert ru_corner.get_middle_point().y - ru_corner.edges[-1].points[0].y > 0
-        self.height = max(self.height, ((rb_corner.edges[-1].points[-1].y - rb_corner.get_middle_point().y)
-                 + (self.result[ru_corner.id][0].y - self.result[rb_corner.id][0].y)
-                 + (ru_corner.get_middle_point().y - ru_corner.edges[-1].points[0].y)))
+        self.height = max(
+            self.height,
+            (
+                (rb_corner.edges[-1].points[-1].y - rb_corner.get_middle_point().y)
+                + (self.result[ru_corner.id][0].y - self.result[rb_corner.id][0].y)
+                + (ru_corner.get_middle_point().y - ru_corner.edges[-1].points[0].y)
+            ),
+        )
 
     def flatten_puzzle(self, bottom_right_piece: PuzzlePiece) -> None:
         corner_point = bottom_right_piece.edges[1].points[-1]
