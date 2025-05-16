@@ -22,22 +22,47 @@ class PiecePlacer:
         shifted_point_2_2 = point_2_2 - (point_2_1 - point_1_1)
         return point_1_1.get_angle(point_1_2) - point_1_1.get_angle(shifted_point_2_2)
 
-    def shift_puzzle(self, solved_puzzle: list[list[PuzzlePiece]]) -> None:
-        corners = [[solved_puzzle[i][0], solved_puzzle[i][-1]] for i in [0, -1]]
-
-
-
-        min_x = min([i[0].x for key, i in self.result.items()])
-        min_y = min([i[0].y for key, i in self.result.items()])
-        shift_x = min_x if min_x < 0 else 0
-        shift_y = min_y if min_y < 0 else 0
-        shift_point = Point(shift_x, shift_y)
-
+    def shift_puzzle(self) -> None:
+        shift_point = Point(0, -self.height)
         # Can't overwrite tuple values, so need to replace tuple itself
         # pylint: disable=consider-using-dict-items
         for key in self.result:
             (point, angle) = self.result[key]
             self.result[key] = (point - shift_point, angle)
+
+    def calculation_dimension(self, solved_puzzle: list[list[PuzzlePiece]]):
+        lb_corner = solved_puzzle[0][0]
+        rb_corner = solved_puzzle[0][-1]
+        lu_corner = solved_puzzle[-1][0]
+        ru_corner = solved_puzzle[-1][-1]
+
+        assert lb_corner.get_middle_point().x - lb_corner.edges[-1].points[-1].x > 0
+        assert self.result[rb_corner.id][0].x - self.result[lb_corner.id][0].x > 0
+        assert rb_corner.edges[1].points[-1].x - rb_corner.get_middle_point().x > 0
+        self.width = ((lb_corner.get_middle_point().x - lb_corner.edges[-1].points[-1].x)
+                 + (self.result[rb_corner.id][0].x - self.result[lb_corner.id][0].x)
+                 + (rb_corner.edges[1].points[-1].x - rb_corner.get_middle_point().x))
+
+        assert lu_corner.get_middle_point().x - lu_corner.edges[-1].points[0].x > 0
+        assert self.result[ru_corner.id][0].x - self.result[lu_corner.id][0].x > 0
+        assert ru_corner.edges[0].points[-1].x - ru_corner.get_middle_point().x > 0
+        self.width = max(self.width, ((lu_corner.get_middle_point().x - lu_corner.edges[-1].points[0].x)
+                 + (self.result[ru_corner.id][0].x - self.result[lu_corner.id][0].x)
+                 + (ru_corner.edges[0].points[-1].x - ru_corner.get_middle_point().x)))
+
+        assert lb_corner.edges[-1].points[-1].y - lb_corner.get_middle_point().y > 0
+        assert self.result[lu_corner.id][0].y - self.result[lb_corner.id][0].y > 0
+        assert lu_corner.get_middle_point().y - lu_corner.edges[-1].points[0].y > 0
+        self.height = ((lb_corner.edges[-1].points[-1].y - lb_corner.get_middle_point().y)
+                 + (self.result[lu_corner.id][0].y - self.result[lb_corner.id][0].y)
+                 + (lu_corner.get_middle_point().y - lu_corner.edges[-1].points[0].y))
+
+        assert rb_corner.edges[-1].points[-1].y - rb_corner.get_middle_point().y > 0
+        assert self.result[ru_corner.id][0].y - self.result[rb_corner.id][0].y > 0
+        assert ru_corner.get_middle_point().y - ru_corner.edges[-1].points[0].y > 0
+        self.height = max(self.height, ((rb_corner.edges[-1].points[-1].y - rb_corner.get_middle_point().y)
+                 + (self.result[ru_corner.id][0].y - self.result[rb_corner.id][0].y)
+                 + (ru_corner.get_middle_point().y - ru_corner.edges[-1].points[0].y)))
 
     def flatten_puzzle(self, bottom_right_piece: PuzzlePiece) -> None:
         corner_point = bottom_right_piece.edges[1].points[-1]
@@ -131,5 +156,6 @@ class PiecePlacer:
                     self.align_piece((i, j, puzzle_piece), height, solved_puzzle)
 
         self.flatten_puzzle(solved_puzzle[-1][-1])
-        #self.shift_puzzle()
+        self.calculation_dimension(solved_puzzle)
+        self.shift_puzzle()
         return {i: PlacedPiece(j[0].x, j[0].y, j[1]) for (i, j) in self.result.items()}

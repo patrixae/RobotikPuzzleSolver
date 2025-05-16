@@ -29,8 +29,9 @@ def plot_placed_puzzle(placed_pieces: dict[str, PlacedPiece], pieces: list[Puzzl
             x_list.extend([i + x_shift for i in x])
             y_list.extend([i + y_shift for i in y])
         ax.scatter(x_list, y_list, s=5)
-    ax.invert_yaxis()
+    #ax.invert_yaxis()
     ax.grid(True)
+    ax.set_aspect('equal', adjustable='box')
 
     save_plot(fig, filename)
     plot.close(fig)
