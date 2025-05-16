@@ -1,4 +1,6 @@
 from dataclasses import dataclass
+from pathlib import Path
+import pickle
 from typing import Callable, cast
 import numpy as np  # type: ignore
 from numpy.typing import NDArray  # type: ignore
@@ -78,4 +80,12 @@ def create_edge_match_matrices(
                 raise TypeError("Piece with more than two frame borders")
         else:  # No frame edges -> all inner
             inner += piece_attributes
-    return (EdgeMatchMatrix(edge_matcher, frame), EdgeMatchMatrix(edge_matcher, inner))
+    edge_match_matrices = (EdgeMatchMatrix(edge_matcher, frame), EdgeMatchMatrix(edge_matcher, inner))
+    
+    # serialize and store the edge match matrix
+    path = Path("data/edge_match_matrices.pkl")
+    path.parent.mkdir(parents=True, exist_ok=True)
+
+    with open(path, "wb") as f:
+        pickle.dump(edge_match_matrices, f)
+    return edge_match_matrices
