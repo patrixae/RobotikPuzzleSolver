@@ -1,6 +1,10 @@
+from functools import cached_property
 from typing import Iterator, List, Tuple
 import math
 from enum import Enum, auto
+
+import numpy as np
+from numpy.typing import NDArray
 from .point import Point
 
 
@@ -52,6 +56,65 @@ class Edge:
     def id(self, value: str) -> None:
         """Allow tests to re‑assign the edge’s id."""
         self._id = value
+
+    @cached_property
+    def ndarray_points(self) -> NDArray[np.float32]:
+        return np.array([[p.x, p.y] for p in self.get_points()], dtype=np.float32)
+
+    @cached_property
+    def segment_lengths(self) -> List[float]:
+        return np.linalg.norm(np.diff(self.ndarray_points, axis=0), axis=1)
+
+    @cached_property
+    def cumulative_lengths(self) -> NDArray[np.float32]:
+        return np.insert(np.cumsum(self.segment_lengths), 0, 0)
+
+    @cached_property
+    def total_length(self) -> float:
+        return self.cumulative_lengths[-1]
+
+    @staticmethod
+    def get_interpolating_point_count(edges: List["Edge"]) -> int:
+        """Estimates a suitable interpolating point count for a given list of edges"""
+        count: int = 1
+        for edge in edges:
+            if len(edge.get_points()) < 2:
+                continue
+            min_segment_length = np.min(edge.segment_lengths)
+            if edge.total_length == 0 or min_segment_length == 0:
+                continue
+            count = max(count, math.ceil(edge.total_length / min_segment_length) + 1)
+        return count
+
+    def get_edge_with_point_count(self, count: int) -> "Edge":
+        """Interpolating the edge to have a given amount of equidistant points"""
+        target_distances = np.linspace(0, self.total_length, count)
+
+        interpolated_points = []
+        j = 0
+        for d in target_distances:
+            # find which segment the interpolated point lies within
+            while j < len(self.segment_lengths) and self.cumulative_lengths[j + 1] < d:
+                j += 1
+            if j >= len(self.ndarray_points) - 1:
+                interpolated_points.append(
+                    Point(float(self.ndarray_points[-1][0]), float(self.ndarray_points[-1][1]))
+                )
+                continue
+
+            # Linear interpolation on segment
+            t = (
+                (d - self.cumulative_lengths[j]) / self.segment_lengths[j]
+                if self.segment_lengths[j]
+                else 0
+            )
+            interp = (1 - t) * self.ndarray_points[j] + t * self.ndarray_points[j + 1]
+            interpolated_points.append(Point(float(interp[0]), float(interp[1])))
+
+        return Edge(
+            interpolated_points,
+            self.id,
+        )
 
     def normalize(self) -> None:
         angle = self.points[0].get_angle(self.points[-1])
