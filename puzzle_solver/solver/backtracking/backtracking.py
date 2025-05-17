@@ -1,30 +1,17 @@
-from dataclasses import dataclass, astuple
+from dataclasses import dataclass, field
 import heapq
 from typing import Optional
 
-
 @dataclass
-class PieceAttributes:
-    id: str
+class Node:
+    parent: Optional["Node"]
+    depth: int
+    piece_id: str 
     probability: float
     orientation: int
-    x: int
+    x: int 
     y: int
-
-
-@dataclass
-class Coordinate:
-    x: int
-    y: int
-
-
-class Node:
-    def __init__(self, parent: "Node | None", depth: int, piece: PieceAttributes) -> None:
-        self.parent = parent
-        self.depth: int = depth
-        self.piece_id, self.probability, self.orientation, x, y = astuple(piece)
-        self.coord = Coordinate(x, y)
-        self.children: list[Optional["Node"]] = []
+    children: list[Optional["Node"]] = field(default_factory=list)
 
     def __lt__(self, other: "Node") -> bool:
         return self.probability > other.probability
@@ -47,6 +34,16 @@ def find_best(node: Optional[Node]) -> Optional[Node]:
                     heapq.heappush(frontier, child)
     return best
 
+def remove_node(node: Node) -> None:
+    parent = node.parent
+    if not parent:
+        raise ValueError("Trying to remove root node")
+
+    for idx, child in enumerate(parent.children):
+        if child is node:
+            parent.children[idx] = None
+            return
+    raise ValueError("Fatal, Node not present in parent") 
 
 def remove_bad_children(node: Node, threshold: float) -> None:
     """Removes children of a node if these have a probability lower than threshold"""
@@ -55,7 +52,6 @@ def remove_bad_children(node: Node, threshold: float) -> None:
         if child is not None and child.probability >= threshold:
             pruned_children.append(child)
     node.children = pruned_children
-
 
 def remove_bad_nodes(node: Optional[Node], threshold: float) -> Optional[Node]:
     """removes all nodes in the graph with a probability lower than threshold."""

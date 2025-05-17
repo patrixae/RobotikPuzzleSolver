@@ -34,6 +34,7 @@ class MockPieceMatcher(PieceMatcher):
             else:
                 index = self.edge_match_matrix.index_by_id[edge.id]
                 top_probabilities = self.__get_top_probabilities(index)
+
             for top_i, top_prob in top_probabilities.items():
                 piece_id = self.edge_match_matrix.meta_data_by_index[top_i].piece_id
                 if piece_id not in combined_probabilities:
@@ -80,7 +81,7 @@ class MockPieceMatcher(PieceMatcher):
         return PieceMatchResult(piece_id, to_edge_index(best_orientation), best_probability)
 
     @property
-    def edge_count(self) -> int:
+    def piece_count(self) -> int:
         return self.edge_match_matrix.piece_count
 
 

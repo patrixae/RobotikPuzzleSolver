@@ -3,9 +3,11 @@ from typing import Iterator, List, Tuple
 import math
 from enum import Enum, auto
 
+from matplotlib import pyplot as plt
 import numpy as np
 from numpy.typing import NDArray
 from .point import Point
+
 
 
 class EdgeType(Enum):
@@ -21,9 +23,15 @@ class Edge:
         self._id: str = id_
         self.type: EdgeType = self._edge_type()
 
+    def draw_points(self):
+        points_x = [point.x for point in self.points]
+        points_y = [point.y for point in self.points]
+        plt.scatter(points_x, points_y)
+        plt.show()
+
     def _edge_type(self) -> EdgeType:
         """Determine type based on deviation from line"""
-        tolerance = 0.3  # TODO: Fine tune this so this works with real data
+        tolerance = 20  # TODO: Fine tune this so this works with real data
 
         def distance_from_line(p: Point, start: Point, end: Point) -> float:
             # Returns signed perpendicular distance from point p to line ab
@@ -40,8 +48,11 @@ class Edge:
         dists = [distance_from_line(p, start, end) for p in self.points[1:-1]]
         max_deviation = max(abs(d) for d in dists)
         avg_deviation = sum(dists) / len(dists)
+        # print(f"Evaluating edge type: max_dev: {max_deviation}")
+        # self.draw_points()
 
         if max_deviation < tolerance:  # within tolerance -> straight
+            # print("Found outer edge")
             return EdgeType.OUTER
         if avg_deviation > 0:  # pos
             return EdgeType.MALE
@@ -121,6 +132,7 @@ class Edge:
         self.rotate_points(self.points[0], -angle)
         self.transform_from(self.points[0])
         self.abs()
+        # self.type: EdgeType = self._edge_type()
 
     def transform_to(self, point: Point) -> None:
         """Translate the Edge by adding the Point Vector"""

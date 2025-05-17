@@ -2,7 +2,7 @@ from typing import Any
 import unittest
 import random
 import string
-
+from uuid import uuid4
 import matplotlib.pyplot as plot
 import networkx as nx
 
@@ -31,11 +31,11 @@ def plot_tree(root: backtracking.Node, filename: str = "backtracking-tree-graph"
     ):
         if node is None:
             return
-        node_label = f"{node.piece_id}-{node.depth}"
+        node_label = f"{node.piece_id}-{node.depth}-{node.parent.piece_id if node.parent else "root"}"
         graph.add_node(node_label, probability=node.probability)
         for child in node.children:
             if child is not None:
-                child_label = f"{child.piece_id}-{child.depth}"
+                child_label = f"{child.piece_id}-{child.depth}-{node.piece_id}"
                 graph.add_node(child_label, probability=child.probability)
                 graph.add_edge(node_label, child_label)
                 edge_labels[(node_label, child_label)] = f"{child.probability:.2f}"

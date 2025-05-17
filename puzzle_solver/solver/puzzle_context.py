@@ -1,9 +1,15 @@
-import math
 from typing import Optional, cast
 from tabulate import tabulate
+from puzzle_solver.model.puzzle import Puzzle
 from puzzle_solver.model.puzzle_piece import PuzzlePiece
 from puzzle_solver.piece_matcher.piece_context import PieceContext
 
+import math
+import matplotlib.pyplot as plt
+import matplotlib.image as mpimg
+import cv2
+import os
+from pathlib import Path
 
 class NoContextFoundError(Exception):
     def __init__(self, x: int, y: int) -> None:
@@ -22,6 +28,16 @@ class PuzzleContext:
 
     def __init__(self, piece_count: int) -> None:
         self.max_side_length = math.ceil(math.sqrt(piece_count) * 2)
+        self.context: list[list[Optional[PuzzlePiece]]] = [
+            [None for _ in range(self.max_side_length)] for _ in range(self.max_side_length)
+        ]
+        plt.ion()
+        self.fig, self.axs = plt.subplots(self.max_side_length, self.max_side_length)
+        plt.show()
+        self.images = []
+
+
+    def clear(self) -> None:
         self.context: list[list[Optional[PuzzlePiece]]] = [
             [None for _ in range(self.max_side_length)] for _ in range(self.max_side_length)
         ]
@@ -46,6 +62,7 @@ class PuzzleContext:
         return bool(self.context[y][x])
 
     def get_context(self, x: int, y: int) -> PieceContext:
+        print(f"Getting context: {x}, {y}")
         limit_y = len(self.context)
         limit_x = len(self.context[0])
 
@@ -78,3 +95,27 @@ class PuzzleContext:
             [cast(PuzzlePiece, self.context[y][x]) for x in range(max_x + 1)]
             for y in range(max_y + 1)
         ]
+
+
+    def draw(self):
+        for im in self.images:
+            im.remove()
+        self.images = []
+
+        for x, row in enumerate(self.context):
+            for y, piece in enumerate(row):
+                if not piece or not piece.image_path:
+                    continue
+
+                path = Path(__file__).parent / Path("../../sample_data/sample_01/images/") / Path(piece.image_path).name
+
+                img = cv2.imread(path, cv2.IMREAD_UNCHANGED)  # type: ignore
+                img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
+
+                for _ in range(piece._rotation):
+                    img = cv2.rotate(img, cv2.ROTATE_90_CLOCKWISE)
+
+                self.images.append(self.axs[self.max_side_length-1-x][y].imshow(img))
+        self.fig.canvas.draw()
+        self.fig.canvas.flush_events()
+
