@@ -80,8 +80,11 @@ def create_edge_match_matrices(
                 raise TypeError("Piece with more than two frame borders")
         else:  # No frame edges -> all inner
             inner += piece_attributes
-    edge_match_matrices = (EdgeMatchMatrix(edge_matcher, frame), EdgeMatchMatrix(edge_matcher, inner))
-    
+    edge_match_matrices = (
+        EdgeMatchMatrix(edge_matcher, frame),
+        EdgeMatchMatrix(edge_matcher, inner),
+    )
+
     # serialize and store the edge match matrix
     path = Path("data/edge_match_matrices.pkl")
     path.parent.mkdir(parents=True, exist_ok=True)
