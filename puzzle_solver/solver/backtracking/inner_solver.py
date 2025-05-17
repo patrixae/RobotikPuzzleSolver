@@ -1,3 +1,5 @@
+# pylint: disable=duplicate-code
+
 from puzzle_solver.model import Puzzle, PuzzlePiece, Edge
 from puzzle_solver.piece_matcher import PieceContext, PieceMatcher
 from puzzle_solver.solver.backtracking import backtracking
@@ -40,14 +42,15 @@ class InnerSolver(BaseSolver):
         """First solving iteration, place first piece and call solver_iterative()"""
         first_piece = self.ctx.context[1][0]
         assert first_piece  # useless, mypy
-        first_piece_attr = backtracking.PieceAttributes(
-            first_piece.id,
-            0,
-            0,
-            self.x,
-            self.y,
+        self.root = backtracking.Node(
+            parent=None,
+            depth=0,
+            piece_id=first_piece.id,
+            probability=0,
+            orientation=first_piece.rotation,
+            x=self.x,
+            y=self.y,
         )
-        self.root = backtracking.Node(None, 0, first_piece_attr)
 
         self.solve_iterative(self.root)
         return self.ctx.to_list()
