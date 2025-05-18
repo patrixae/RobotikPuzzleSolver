@@ -79,6 +79,10 @@ class MockPieceMatcher(PieceMatcher):
                 best_orientation = orientation
         return PieceMatchResult(piece_id, to_edge_index(best_orientation), best_probability)
 
+    @property
+    def edge_count(self) -> int:
+        return self.edge_match_matrix.piece_count
+
 
 def compute_straight_edge_probabilities(edges: list[Edge]) -> dict[int, float]:
     probs: dict[int, float] = {}
