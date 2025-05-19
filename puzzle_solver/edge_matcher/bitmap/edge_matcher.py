@@ -17,7 +17,7 @@ class BitmapEdgeMatcher(EdgeMatcher):
 
     @staticmethod
     def calculate_similarity_score(
-            mask1: NDArray[np.uint8], mask2: NDArray[np.uint8], xor_mask: NDArray[np.uint8]
+        mask1: NDArray[np.uint8], mask2: NDArray[np.uint8], xor_mask: NDArray[np.uint8]
     ) -> float:
         """
         Compute the Intersection-over-Union (IoU) between two binary masks.
