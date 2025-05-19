@@ -3,14 +3,15 @@ import math
 # pylint: disable=R0401
 from puzzle_solver.edge_matcher import EdgeMatcher
 from puzzle_solver.model import Edge
+from puzzle_solver.model.puzzle import Puzzle
 
 
 class EdgeDistanceEdgeMatcher(EdgeMatcher):
     distance_diff = 0.0
     match_function = 2
 
-    def __init__(self, edges: list[Edge]):
-        self.compute_distance_diff(edges)
+    def __init__(self, puzzle: Puzzle) -> None:
+        self.compute_distance_diff(puzzle.get_edges())
 
     def match(self, edge1: Edge, edge2: Edge) -> float:
         distance_1 = self.calculate_distance(edge1)
