@@ -1,3 +1,6 @@
+import json
+import math
+import os
 import pytest
 from puzzle_solver.model import Edge, Point
 from puzzle_solver.model.edge import EdgeType
@@ -57,3 +60,72 @@ class TestMaxPointDistanceEdgeMatcher:
         # Similarity should decrease with distance
         similarity = self.matcher.calc_edge_similarity(self.male_edge, self.female_edge)
         assert 0 < similarity < 1.0
+
+    def test_with_real_data(self) -> None:
+        """Test the edge matcher with real data from data.json"""
+        # Find the data file
+        potential_paths = [
+            os.path.join("sample_data", "sample_01", "data.json"),
+            os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 
+                         "sample_data", "sample_01", "data.json"),
+            os.path.join("c:", "Users", "lamba", "Documents", "SMT 3", "Robotik", "loesung",
+                         "sample_data", "sample_01", "data.json")
+        ]
+        
+        data_path = None
+        for path in potential_paths:
+            if os.path.exists(path):
+                data_path = path
+                break
+                
+        if data_path is None:
+            pytest.skip("Data file not found. Skipping test.")
+            
+        # Load the JSON data
+        with open(data_path, 'r') as file:
+            data = json.load(file)
+            
+        # Extract contour points from first piece
+        if not data or "geometry" not in data[0] or "contour" not in data[0]["geometry"]:
+            pytest.skip("Invalid data format in JSON file")
+            
+        contour_points = data[0]["geometry"]["contour"][0]["control_points"]
+        points = [Point(float(point["x"]), float(point["y"])) for point in contour_points]
+        
+        # Split the contour into two segments to create test edges
+        mid_point = len(points) // 2
+        edge1_points = points[:mid_point]
+        edge2_points = points[mid_point:]
+        
+        # Create edges with appropriate types for testing
+        edge1 = Edge(edge1_points, "real_edge1")
+        edge2 = Edge(edge2_points, "real_edge2")
+        edge1.type = EdgeType.MALE
+        edge2.type = EdgeType.FEMALE
+        
+        # Test the matcher with various interpolation point counts
+        for point_count in [20, 50, 100]:
+            # Create matcher with specific point count
+            matcher = MaxPointDistanceEdgeMatcher(point_count=point_count)
+            
+            # Get interpolated edges
+            interp_edge1 = edge1.get_edge_with_point_count(point_count)
+            interp_edge2 = edge2.get_edge_with_point_count(point_count)
+            
+            # Verify interpolation creates the specified number of points
+            assert len(interp_edge1.get_points()) == point_count
+            assert len(interp_edge2.get_points()) == point_count
+            
+            # Test edge distance calculation with interpolated edges
+            distance = matcher.calc_edge_distance(edge1, edge2)
+            assert isinstance(distance, float)
+            assert math.isfinite(distance)
+            
+            # Test similarity calculation
+            similarity = matcher.match(edge1, edge2)
+            assert 0 <= similarity <= 1.0
+            assert similarity > 0  # Different edge types should have non-zero similarity
+            
+            # Test optimal decay factor calculation
+            custom_matcher = MaxPointDistanceEdgeMatcher([edge1, edge2], point_count=point_count)
+            assert 0 < custom_matcher.decay_factor < 1.0

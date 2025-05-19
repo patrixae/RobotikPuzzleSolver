@@ -15,7 +15,7 @@ class EdgeMatchingAlgorithm(Enum):
     """Enum containing the available Algorithms"""
 
     MOCK = "MOCK"
-    NEAREST_NEIGHBOR = "NEAREST_NEIGHBOR"
+    EUCLIDEAN = "EUCLIDEAN"
     BITMAP = "BITMAP"
     BITMAP_IMAGE = "BITMAP_IMAGE"
     HAUSDORFF = "HAUSDORFF"
@@ -36,7 +36,7 @@ def instantiate(alg: EdgeMatchingAlgorithm) -> EdgeMatcher:
             return FrechetEdgeMatcher()
         case EdgeMatchingAlgorithm.HAUSDORFF:
             return HausdorffEdgeMatcher()
-        case EdgeMatchingAlgorithm.NEAREST_NEIGHBOR:
+        case EdgeMatchingAlgorithm.EUCLIDEAN:
             return MaxPointDistanceEdgeMatcher()
         case _:
             raise ValueError(f"Unknown instantiation type {alg}")

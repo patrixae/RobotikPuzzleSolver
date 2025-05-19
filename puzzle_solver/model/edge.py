@@ -1,5 +1,5 @@
 from functools import cached_property
-from typing import Iterator, List, Tuple
+from typing import Iterator, List, Optional, Tuple
 import math
 from enum import Enum, auto
 
@@ -26,31 +26,47 @@ class Edge:
         self.puzzle_piece = puzzle_piece
 
     def _edge_type(self) -> EdgeType:
-        """Determine type based on deviation from line"""
-        tolerance = 0.3  # TODO: Fine tune this so this works with real data
-
-        def distance_from_line(p: Point, start: Point, end: Point) -> float:
-            # Returns signed perpendicular distance from point p to line ab
-            numerator = (end.x - start.x) * (start.y - p.y) - (start.x - p.x) * (end.y - start.y)
-            denom = math.hypot(end.x - start.x, end.y - start.y)
-            return numerator / denom if denom else 0
-
-        # mock piece matcher has no points for straight edges
-        if not self.points or len(self.points) == 2:
-            return EdgeType.OUTER
+        """Determine type based on deviation from line with adaptive tolerance"""
         start = self.points[0]
         end = self.points[-1]
-
-        dists = [distance_from_line(p, start, end) for p in self.points[1:-1]]
-        max_deviation = max(abs(d) for d in dists)
-        avg_deviation = sum(dists) / len(dists)
-
-        if max_deviation < tolerance:  # within tolerance -> straight
+        
+        dx = end.x - start.x
+        dy = end.y - start.y
+        straight_length = math.hypot(dx, dy)
+        
+        # Short circuit for very short edges
+        if straight_length < 1e-6 or len(self.points) < 3:
             return EdgeType.OUTER
-        if avg_deviation > 0:  # pos
-            return EdgeType.MALE
-        return EdgeType.FEMALE
 
+        # Calculate maximum deviation from straight line
+        max_deviation = 0.0
+        total_deviation = 0.0
+        
+        for p in self.points[1:-1]:  # Skip endpoints
+            # Calculate perpendicular distance from line
+            numerator = abs(dy * p.x - dx * p.y + end.x * start.y - end.y * start.x)
+            denominator = straight_length
+            deviation = numerator / denominator if denominator > 0 else 0
+            max_deviation = max(max_deviation, deviation)
+            total_deviation += (dy * (p.x - start.x) - dx * (p.y - start.y))  # Signed deviation
+
+        # Adaptive tolerance based on edge length (5% of length)
+        tolerance = straight_length * 0.05
+
+        # Classification logic
+        if max_deviation < tolerance:
+            return EdgeType.OUTER
+        elif total_deviation > 0:
+            return EdgeType.MALE
+        else:
+            return EdgeType.FEMALE
+        
+    @staticmethod
+    def are_edges_compatible(edge1, edge2):
+        """Check if two edges can potentially match"""
+        return (edge1.type != edge2.type and 
+                edge1.type != EdgeType.OUTER and 
+                edge2.type != EdgeType.OUTER)
     @property
     def id(self) -> str:
         """The id of the edge. Is unique across the whole puzzle"""

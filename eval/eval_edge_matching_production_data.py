@@ -26,7 +26,7 @@ def convert_to_df(matrix: NDArray, index_by_id: Dict[str, int]) -> pd.DataFrame:
 
 
 def generate_new_edge_match_matrix_from_puzzle(puzzle: Puzzle) -> pd.DataFrame:
-    edge_matcher = CompositeEdgeMatcher([EdgeMatchingAlgorithm.BITMAP_IMAGE])
+    edge_matcher = CompositeEdgeMatcher([EdgeMatchingAlgorithm.EUCLIDEAN])
     edge_match_matrix = create_edge_match_matrix(edge_matcher.match, puzzle)
     matrix = edge_match_matrix.matrix
     index_by_id = edge_match_matrix.index_by_id
@@ -145,7 +145,7 @@ def plot_interactive_histogram(ddf):
 if __name__ == '__main__':
 
     path_to_puzzle_json = "../sample_data/sample_01/data.json"
-    path_to_puzzle_json_other = "../sample_data/sample_01/puzzle-pieces-export.json"
+    path_to_puzzle_json_other = "C:/Users/lamba/Documents/SMT 3/Robotik/loesung/sample_data/sample_01/data.json"
     # parsed_puzzle = get_parsed_puzzle(path_to_puzzle_json)
     parsed_puzzle = get_parsed_puzzle(path_to_puzzle_json_other)
 
