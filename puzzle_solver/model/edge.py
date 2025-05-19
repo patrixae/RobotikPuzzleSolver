@@ -1,3 +1,4 @@
+import os
 from functools import cached_property
 from typing import Iterator, List, Tuple
 import math
@@ -24,6 +25,8 @@ class Edge:
     def _edge_type(self) -> EdgeType:
         """Determine type based on deviation from line"""
         tolerance = 0.3  # TODO: Fine tune this so this works with real data
+        if "STRAIGHT_EDGE_THRESHOLD" in os.environ:
+            tolerance = float(os.environ["STRAIGHT_EDGE_THRESHOLD"])
 
         def distance_from_line(p: Point, start: Point, end: Point) -> float:
             # Returns signed perpendicular distance from point p to line ab

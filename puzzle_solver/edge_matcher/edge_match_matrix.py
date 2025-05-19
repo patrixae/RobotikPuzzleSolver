@@ -1,7 +1,9 @@
+import os
 from dataclasses import dataclass
 from typing import Callable, cast
-import numpy as np  # type: ignore
-from numpy.typing import NDArray  # type: ignore
+import matplotlib.pyplot as plt
+import numpy as np
+from numpy.typing import NDArray
 from puzzle_solver.model import Edge, PuzzlePiece, Puzzle, EdgeType
 from puzzle_solver.model.edge_index import EdgeIndex, to_edge_index
 
@@ -36,12 +38,49 @@ class EdgeMatchMatrix:
             self.piece_ids.add(edge1.piece_id)
             self.meta_data_by_index.append(edge1)
             for j, edge2 in enumerate(edges):
+                if i == j:
+                    continue
                 prob: float = matcher(edge1.edge, edge2.edge)
                 self.matrix[i][j] = prob
 
     @property
     def piece_count(self) -> int:
         return len(self.piece_ids)
+
+    def plot_heatmap(self, filename: str) -> None:
+        fig, ax = plt.subplots()
+        matrix: list[list[float]] = self.matrix.tolist()  # type: ignore
+        ax.imshow(matrix)
+
+        # Show all ticks and label them with the respective list entries
+        labels = [self.meta_data_by_index[i].edge.id for i in range(len(matrix))]
+        ax.set_xticks(
+            range(len(matrix)),
+            labels=labels,
+            rotation=90,
+            ha="right",
+            rotation_mode="anchor",
+            fontsize=2,
+        )
+        ax.set_yticks(range(len(matrix)), labels=labels, fontsize=2)
+
+        # Loop over data dimensions and create text annotations.
+        for i, row in enumerate(matrix):
+            for j, value in enumerate(row):
+                ax.text(
+                    j,
+                    i,
+                    f".{round(float(value)*10)}",
+                    ha="center",
+                    va="center",
+                    color="w",
+                    fontsize=1,
+                )
+        fig.tight_layout()
+        base_dir = os.path.dirname(os.path.abspath(__file__))
+        path = os.path.join(base_dir, f"../../test_results/heatmap-{filename}.png")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        fig.savefig(path, bbox_inches="tight", dpi=1000)
 
 
 def create_edge_match_matrix(
