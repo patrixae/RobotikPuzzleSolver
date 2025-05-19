@@ -77,12 +77,12 @@ class PuzzlePiece:
         x4 = corner_4.x
         y4 = corner_4.y
 
-        xp = float((x1 * y2 - y1 * x2) * (x3 - x4) - (x1 - x2) * (x3 * y4 - y3 * x4)) / float(
-            (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4)
-        )
-        yp = float((x1 * y2 - y1 * x2) * (y3 - y4) - (y1 - y2) * (x3 * y4 - y3 * x4)) / float(
-            (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4)
-        )
+        interim_1 = x1 * y2 - y1 * x2
+        interim_2 = x3 * y4 - y3 * x4
+        denominator = float((x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4))
+
+        xp = float(interim_1 * (x3 - x4) - (x1 - x2) * interim_2) / denominator
+        yp = float(interim_1 * (y3 - y4) - (y1 - y2) * interim_2) / denominator
         self._middle_point = Point(xp, yp)
         return self._middle_point
 
