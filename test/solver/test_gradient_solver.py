@@ -10,6 +10,12 @@ from test.solver.assert_puzzle_solved import assert_puzzle_solved
 
 
 class TestGradientSolver(unittest.TestCase):
+
+    def test_something(self):
+        a = torch.tensor([[2,3],[4,5]], dtype=torch.float32)
+        print(a.mean(dim=0))# - a.mean(dim=1))
+        print(a-a.mean(dim=0))# - a.mean(dim=1))
+
     def test_solver(self):
         torch.set_printoptions(threshold=100, precision=2, sci_mode=False)
         
