@@ -37,7 +37,6 @@ def get_piece(raw_piece: dict[str, Any]) -> PuzzlePiece:  # type: ignore
         vertices=vertices,
         _middle_point=get_point(raw_piece["geometry"]["centroid"]),
         image_path=raw_piece["texture_path"],
-        vertices=vertices
     )
 
 

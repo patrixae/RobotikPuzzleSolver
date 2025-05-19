@@ -16,9 +16,7 @@ class EdgeType(Enum):
 
 
 class Edge:
-    def __init__(self, points: list[Point], id_: str,
-                 puzzle_piece=None
-                 ):
+    def __init__(self, points: list[Point], id_: str, puzzle_piece=None):
         self.points: list[Point] = points
         self._id: str = id_
         self.type: EdgeType = self._edge_type()
@@ -157,7 +155,7 @@ class Edge:
         self.points = [Point(p.x, abs(p.y)) for p in self.points]
 
     def get_edge_vertices(self) -> List[Point]:
-        direction = int(self.id.split('_')[-1])
+        direction = int(self.id.split("_")[-1])
         if direction == 0:
             return self.puzzle_piece.get_top_edge_vertices()
         elif direction == 1:
@@ -171,7 +169,7 @@ class Edge:
         p1, p2 = self.get_edge_vertices()
         dx = p2.x - p1.x
         dy = p2.y - p1.y
-        return (dx ** 2 + dy ** 2) ** 0.5
+        return (dx**2 + dy**2) ** 0.5
 
     def __iter__(self) -> Iterator[Point]:
         yield from self.points
