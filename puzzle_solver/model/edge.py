@@ -4,6 +4,7 @@ from enum import Enum, auto
 import numpy as np
 from numpy._typing import NDArray
 
+from . import PuzzlePiece
 from .point import Point
 
 
@@ -15,12 +16,12 @@ class EdgeType(Enum):
 
 
 class Edge:
-    def __init__(self, points: list[Point], id_: str, puzzle_piece=None):
+    def __init__(self, points: list[Point], id_: str, puzzle_piece: Optional["PuzzlePiece"] = None):
         self.points: list[Point] = points
         self._id: str = id_
         self.type: EdgeType = self._edge_type()
         self.mask: Optional[NDArray[np.uint8]] = None
-        self.puzzle_piece = puzzle_piece
+        self.puzzle_piece: Optional[PuzzlePiece] = puzzle_piece
 
     def _edge_type(self) -> EdgeType:
         """Determine type based on deviation from line"""
@@ -95,15 +96,18 @@ class Edge:
         self.points = [Point(p.x, abs(p.y)) for p in self.points]
 
     def get_edge_vertices(self) -> List[Point]:
+        if self.puzzle_piece is None:
+            raise ValueError("Edge is not associated with a PuzzlePiece.")
         direction = int(self.id.split("_")[-1])
         if direction == 0:
             return self.puzzle_piece.get_top_edge_vertices()
-        elif direction == 1:
+        if direction == 1:
             return self.puzzle_piece.get_right_edge_vertices()
-        elif direction == 2:
+        if direction == 2:
             return self.puzzle_piece.get_bottom_edge_vertices()
-        elif direction == 3:
+        if direction == 3:
             return self.puzzle_piece.get_left_edge_vertices()
+        raise ValueError(f"Invalid edge direction: {direction}")
 
     def get_edge_length(self) -> float:
         p1, p2 = self.get_edge_vertices()

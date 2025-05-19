@@ -89,7 +89,7 @@ class BitmapEdgeMatcher(EdgeMatcher):
         # Convert to grayscale and binary mask
         gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)  # pylint: disable=no-member
         _, mask = cv2.threshold(gray, 20, 255, cv2.THRESH_BINARY_INV)  # pylint: disable=no-member
-        edge.mask = mask
+        edge.mask = mask.astype(np.uint8, copy=False)
         return mask.astype(np.uint8, copy=False)
 
     def straight_edge(self) -> Edge:

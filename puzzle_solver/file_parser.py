@@ -1,5 +1,5 @@
 import json
-from typing import Any, Dict
+from typing import Any
 from puzzle_solver.model import Puzzle, PuzzlePiece, Edge, Point
 
 
@@ -11,7 +11,7 @@ def get_point(raw_point: dict[str, Any]) -> Point:  # type: ignore
 
 
 def get_edge(
-    raw_edge: dict[str, Any], edge_num: int, puzzle_id: str, corners: Any
+    raw_edge: dict[str, Any], edge_num: int, puzzle_id: str, _corners: Any  # noqa: F811
 ) -> Edge:  # type: ignore
     return Edge(
         points=[get_point(raw_point) for raw_point in raw_edge["control_points"]],
@@ -28,7 +28,9 @@ def get_piece(raw_piece: dict[str, Any]) -> PuzzlePiece:  # type: ignore
     return PuzzlePiece(
         id=raw_piece["id"],
         edges=[
-            get_edge(raw_edge=raw_edge, edge_num=count, puzzle_id=raw_piece["id"], corners=vertices)
+            get_edge(
+                raw_edge=raw_edge, edge_num=count, puzzle_id=raw_piece["id"], _corners=vertices
+            )
             for count, raw_edge in enumerate(contour)
         ],
         image_path=raw_piece["texture_path"],
