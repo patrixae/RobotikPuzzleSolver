@@ -64,6 +64,8 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         """
         Creates a binary mask from the puzzle piece image corresponding to the given edge.
         """
+        if edge.puzzle_piece is None:
+            raise ValueError("Edge is not associated with a PuzzlePiece.")
 
         image_path = edge.puzzle_piece.image_path
         # Temporary debugging fix for image path

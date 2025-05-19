@@ -10,8 +10,9 @@ def get_point(raw_point: dict[str, Any]) -> Point:  # type: ignore
     )
 
 
-def get_edge(raw_edge: dict[str, Any], edge_num: int, puzzle_id: str,
-             corners: Any) -> Edge:  # type: ignore
+def get_edge(
+    raw_edge: dict[str, Any], edge_num: int, puzzle_id: str, corners: Any  # noqa: F811
+) -> Edge:  # type: ignore
     points = [get_point(raw_point) for raw_point in raw_edge["control_points"]]
     start_point = Point(corners[edge_num]["x"], corners[edge_num]["y"])
     end_point = Point(corners[(edge_num + 1) % 4]["x"], corners[(edge_num + 1) % 4]["y"])
