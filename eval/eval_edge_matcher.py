@@ -1,21 +1,13 @@
-import os
 import unittest
 import matplotlib.pyplot as plot
 
+from eval.util import save_plot
 from puzzle_solver.edge_matcher.composite_edge_matcher import CompositeEdgeMatcher
 from puzzle_solver.edge_matcher.composite_edge_matcher import EdgeMatchingAlgorithm
 from puzzle_solver.edge_matcher.edge_match_matrix import EdgeMatchMatrix, create_edge_match_matrix
 from puzzle_solver.model import Edge
 from puzzle_solver.test_data import get_puzzle as get_generated_puzzle
 from puzzle_solver.file_parser import get_puzzle as get_parsed_puzzle
-
-
-def save_plot(fig, filename: str, dpi: int = 100):
-    base_dir = os.path.dirname(os.path.abspath(__file__))
-    path = os.path.join(base_dir, f"../test_results/{filename}.png")
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    fig.savefig(path, bbox_inches="tight", dpi=dpi)
-    print(f"File written: {path}")
 
 
 def plot_edge_match_matrix(edge_match_matrix: EdgeMatchMatrix, alg: str):
@@ -64,6 +56,8 @@ class TestEvalEdgeMatcher(unittest.TestCase):
     def test_mock_piece_matcher(self):
         puzzle = get_generated_puzzle(9, 9, 42)
         edge_matcher = CompositeEdgeMatcher([EdgeMatchingAlgorithm.MOCK])
+        puzzle = get_puzzle(9, 9, 42)
+        edge_matcher = CompositeEdgeMatcher([EdgeMatchingAlgorithm.MOCK], puzzle)
         edge_match_matrix = create_edge_match_matrix(edge_matcher.match, puzzle)
 
         plot_edge_match_matrix(

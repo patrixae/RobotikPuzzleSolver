@@ -20,6 +20,7 @@ class EdgeAttributes:
 class EdgeMatchMatrix:
     def __init__(self, matcher: Callable[[Edge, Edge], float], edges: list[EdgeAttributes]):
         self.index_by_id: dict[str, int] = {}
+        self.piece_ids: set[str] = set()
         self.meta_data_by_index: list[EdgeAttributes] = []
         self.matrix: NDArray[np.float32] = cast(
             NDArray[np.float32],
@@ -32,10 +33,15 @@ class EdgeMatchMatrix:
     ) -> None:
         for i, edge1 in enumerate(edges):
             self.index_by_id[edge1.edge.id] = i
+            self.piece_ids.add(edge1.piece_id)
             self.meta_data_by_index.append(edge1)
             for j, edge2 in enumerate(edges):
                 prob: float = matcher(edge1.edge, edge2.edge)
                 self.matrix[i][j] = prob
+
+    @property
+    def piece_count(self) -> int:
+        return len(self.piece_ids)
 
 
 def create_edge_match_matrix(

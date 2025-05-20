@@ -10,3 +10,7 @@ class PieceMatcherImpl(PieceMatcher):
 
     def match_piece(self, context: PieceContext) -> list[PieceMatchResult]:
         raise NotImplementedError
+
+    @property
+    def edge_count(self) -> int:
+        raise NotImplementedError
