@@ -5,10 +5,13 @@ from numpy.typing import NDArray  # type: ignore
 import cv2
 
 from puzzle_solver.edge_matcher import EdgeMatcher
-from puzzle_solver.model import Edge, Point
+from puzzle_solver.model import Edge, Point, Puzzle
 
 
 class ImageBitmapEdgeMatcher(EdgeMatcher):
+    def __init__(self, puzzle: Puzzle):
+        self.puzzle = puzzle
+
     def match(self, edge1: Edge, edge2: Edge) -> float:
         """
         Compares two edges and returns a similarity score between 0.0 (no match)

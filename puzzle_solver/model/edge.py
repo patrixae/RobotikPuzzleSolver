@@ -4,6 +4,7 @@ import math
 from enum import Enum, auto
 
 import numpy as np
+from numpy._typing import NDArray
 
 from . import PuzzlePiece
 from numpy.typing import NDArray
