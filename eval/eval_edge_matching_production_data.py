@@ -26,7 +26,7 @@ def convert_to_df(matrix: NDArray, index_by_id: Dict[str, int]) -> pd.DataFrame:
 
 
 def generate_new_edge_match_matrix_from_puzzle(puzzle: Puzzle) -> pd.DataFrame:
-    edge_matcher = CompositeEdgeMatcher([EdgeMatchingAlgorithm.EUCLIDEAN])
+    edge_matcher = CompositeEdgeMatcher([EdgeMatchingAlgorithm.EUCLIDEAN], puzzle)
     edge_match_matrix = create_edge_match_matrix(edge_matcher.match, puzzle)
     matrix = edge_match_matrix.matrix
     index_by_id = edge_match_matrix.index_by_id

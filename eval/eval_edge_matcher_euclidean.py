@@ -87,7 +87,10 @@ class PuzzleSolver:
             for female_piece_id, female_edge, female_edge_id in self.female_edges:
                 # Skip comparisons between edges from the same piece
                 if male_piece_id == female_piece_id:
-                    print(f"Skipping comparison between edges from the same piece")
+                    print(f"Skipping comparison between piece {male_piece_id}, edge {male_edge_id} and piece {female_piece_id}, edge {female_edge_id}")
+                    continue
+
+                if male_piece_id > female_piece_id:
                     continue
                 # Create a unique key for this edge pair (order-agnostic)
                 edge_pair_key = tuple(sorted([
@@ -103,7 +106,7 @@ class PuzzleSolver:
                 
                 total_comparisons += 1
                 
-                similarity, comparison_data = self.matcher.match(male_edge, female_edge)
+                similarity, comparison_data = self.matcher.match_with_data(male_edge, female_edge)
 
                 if self.debug and len(self.matches) < 5:  # Limit to 5 examples
                     self._debug_show_normalization(male_edge, female_edge)
@@ -180,6 +183,50 @@ class PuzzleSolver:
         print(f"  - Std Dev: {stats['std_dev']:.4f}")
         print(f"  - Matches above threshold: {len(self.matches)} ({stats['matches_pct']:.2f}%)")
 
+         # Create visualization of similarity distribution
+        plt.figure(figsize=(12, 6))
+        
+        # Split data into matches and non-matches
+        match_similarities = [match['similarity'] for match in self.matches]
+        non_match_similarities = [s for s in self.all_similarities if s not in match_similarities]
+        
+        # Set up histogram bins
+        bins = np.linspace(0, 1, 50)  # 50 bins from 0 to 1
+        
+        # Plot histograms
+        plt.hist(non_match_similarities, bins=bins, alpha=0.7, color='red', 
+                label=f'Non-matches (n={len(non_match_similarities)})')
+        plt.hist(match_similarities, bins=bins, alpha=0.7, color='green', 
+                label=f'Matches (n={len(match_similarities)})')
+        
+        # Add threshold line
+        plt.axvline(x=self.threshold, color='blue', linestyle='--', 
+                    label=f'Threshold = {self.threshold:.2f}')
+        
+        # Add statistics to plot
+        stats_text = (f"Statistics:\n"
+                    f"Min: {stats['min']:.4f}\n"
+                    f"Max: {stats['max']:.4f}\n"
+                    f"Mean: {stats['mean']:.4f}\n"
+                    f"Median: {stats['median']:.4f}\n"
+                    f"Std Dev: {stats['std_dev']:.4f}")
+        
+        plt.text(0.02, 0.98, stats_text, transform=plt.gca().transAxes,
+                verticalalignment='top', bbox=dict(boxstyle='round', facecolor='white', alpha=0.8))
+        
+        # Set labels and title
+        plt.xlabel('Similarity Score')
+        plt.ylabel('Frequency')
+        plt.title('Distribution of Edge Similarity Scores')
+        plt.legend()
+        plt.grid(alpha=0.3)
+        
+        # Save figure
+        plt.tight_layout()
+        plt.savefig('similarity_distribution.png')
+        print("Saved similarity distribution visualization to 'similarity_distribution.png'")
+        plt.close()
+
     def visualize_physical_fit(self, num_examples=5):
         """Visualize how edges physically fit together using matcher's data"""
         print(f"Visualizing physical fit for top {num_examples} matches...")
@@ -211,7 +258,7 @@ class PuzzleSolver:
             
             if edge1 and edge2:
                 # Force recalculation of matching data for this specific pair
-                _, comparison_data = self.matcher.match(edge1, edge2)
+                _, comparison_data = self.matcher.match_with_data(edge1, edge2)
                 
                 # Safely check if we have valid comparison data before visualizing
                 if comparison_data and 'male_points' in comparison_data and 'female_points' in comparison_data:
@@ -319,7 +366,7 @@ class PuzzleSolver:
         fig, ax = plt.subplots(figsize=(10, 6))  
         
         # Get the actual comparison data used by the algorithm
-        _, comparison_data = self.matcher.match(edge1, edge2)
+        _, comparison_data = self.matcher.match_with_data(edge1, edge2)
         
         if comparison_data and 'male_points' in comparison_data and 'female_points' in comparison_data:
             male_points = comparison_data['male_points']
@@ -330,16 +377,16 @@ class PuzzleSolver:
             ax.set_title("Algorithm Comparison View")
             ax.legend()
             
-            # Add direction arrows
-            for i in [0, -1]:
-                ax.arrow(male_points[i,0], male_points[i,1],
-                        male_points[i,0]-male_points[i-1,0],
-                        male_points[i,1]-male_points[i-1,1],
-                        color='red', head_width=0.05)
-                ax.arrow(female_points[i,0], female_points[i,1],
-                        female_points[i,0]-female_points[i-1,0],
-                        female_points[i,1]-female_points[i-1,1],
-                        color='blue', head_width=0.05)
+            # # Add direction arrows
+            # for i in [0, -1]:
+            #     ax.arrow(male_points[i,0], male_points[i,1],
+            #             male_points[i,0]-male_points[i-1,0],
+            #             male_points[i,1]-male_points[i-1,1],
+            #             color='red', head_width=0.05)
+            #     ax.arrow(female_points[i,0], female_points[i,1],
+            #             female_points[i,0]-female_points[i-1,0],
+            #             female_points[i,1]-female_points[i-1,1],
+            #             color='blue', head_width=0.05)
             
             # Set equal aspect
             ax.set_aspect('equal')

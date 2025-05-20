@@ -16,9 +16,7 @@ class EdgeType(Enum):
 
 
 class Edge:
-    def __init__(self, points: list[Point], id_: str,
-                 puzzle_piece=None
-                 ):
+    def __init__(self, points: list[Point], id_: str, puzzle_piece=None):
         self.points: list[Point] = points
         self._id: str = id_
         self.type: EdgeType = self._edge_type()
@@ -29,11 +27,11 @@ class Edge:
         """Determine type based on deviation from line with adaptive tolerance"""
         start = self.points[0]
         end = self.points[-1]
-        
+
         dx = end.x - start.x
         dy = end.y - start.y
         straight_length = math.hypot(dx, dy)
-        
+
         # Short circuit for very short edges
         if straight_length < 1e-6 or len(self.points) < 3:
             return EdgeType.OUTER
@@ -41,14 +39,14 @@ class Edge:
         # Calculate maximum deviation from straight line
         max_deviation = 0.0
         total_deviation = 0.0
-        
+
         for p in self.points[1:-1]:  # Skip endpoints
             # Calculate perpendicular distance from line
             numerator = abs(dy * p.x - dx * p.y + end.x * start.y - end.y * start.x)
             denominator = straight_length
             deviation = numerator / denominator if denominator > 0 else 0
             max_deviation = max(max_deviation, deviation)
-            total_deviation += (dy * (p.x - start.x) - dx * (p.y - start.y))  # Signed deviation
+            total_deviation += dy * (p.x - start.x) - dx * (p.y - start.y)  # Signed deviation
 
         # Adaptive tolerance based on edge length (5% of length)
         tolerance = straight_length * 0.05
@@ -60,13 +58,16 @@ class Edge:
             return EdgeType.MALE
         else:
             return EdgeType.FEMALE
-        
+
     @staticmethod
     def are_edges_compatible(edge1, edge2):
         """Check if two edges can potentially match"""
-        return (edge1.type != edge2.type and 
-                edge1.type != EdgeType.OUTER and 
-                edge2.type != EdgeType.OUTER)
+        return (
+            edge1.type != edge2.type
+            and edge1.type != EdgeType.OUTER
+            and edge2.type != EdgeType.OUTER
+        )
+
     @property
     def id(self) -> str:
         """The id of the edge. Is unique across the whole puzzle"""
@@ -174,7 +175,7 @@ class Edge:
 
     def get_edge_vertices(self) -> List[Point]:  # toDo: Error Warnung rausnehmen oder umformulieren
         try:
-            direction = int(self.id.split('_')[-1])
+            direction = int(self.id.split("_")[-1])
         except (IndexError, ValueError):
             raise ValueError(f"Ungültige Edge-ID: {self.id}")
 
@@ -193,7 +194,7 @@ class Edge:
         p1, p2 = self.get_edge_vertices()
         dx = p2.x - p1.x
         dy = p2.y - p1.y
-        return (dx ** 2 + dy ** 2) ** 0.5
+        return (dx**2 + dy**2) ** 0.5
 
     def __iter__(self) -> Iterator[Point]:
         yield from self.points
