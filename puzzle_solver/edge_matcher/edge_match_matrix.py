@@ -56,7 +56,7 @@ def create_edge_match_matrix(
 
 
 def create_edge_match_matrices(
-    edge_matcher: Callable[[Edge, Edge], float], puzzle: Puzzle
+    edge_matcher: Callable[[Edge, Edge], float], puzzle: Puzzle, serialize: bool = False
 ) -> tuple[EdgeMatchMatrix, EdgeMatchMatrix]:
     """Returns two EdgeMatchMatrices one for Frame Edges and one for inner ones"""
     inner: list[EdgeAttributes] = []
@@ -90,11 +90,11 @@ def create_edge_match_matrices(
         EdgeMatchMatrix(edge_matcher, frame),
         EdgeMatchMatrix(edge_matcher, inner),
     )
+    if serialize:
+        # serialize and store the edge match matrix
+        path = Path("data/edge_match_matrices.pkl")
+        path.parent.mkdir(parents=True, exist_ok=True)
 
-    # serialize and store the edge match matrix
-    path = Path("data/edge_match_matrices.pkl")
-    path.parent.mkdir(parents=True, exist_ok=True)
-
-    with open(path, "wb") as f:
-        pickle.dump(edge_match_matrices, f)
+        with open(path, "wb") as f:
+            pickle.dump(edge_match_matrices, f)
     return edge_match_matrices

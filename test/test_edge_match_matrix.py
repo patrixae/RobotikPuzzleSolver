@@ -9,6 +9,7 @@ from puzzle_solver.edge_matcher import (
     EdgeMatchingAlgorithm,
     create_edge_match_matrices,
 )
+from puzzle_solver.test_data.test_data import get_puzzle
 
 
 def check_size(testcase: unittest.TestCase, dim_x: int, dim_y: int):
@@ -37,9 +38,9 @@ class TestEdgeMatchMatrix(unittest.TestCase):
                 check_size(self, *ds)
 
     def test_serialization(self):
-        puzzle = Generator(5, 5).generate()
-        edge_matcher = CompositeEdgeMatcher([EdgeMatchingAlgorithm.MOCK])
-        frame, inner = create_edge_match_matrices(edge_matcher.match, puzzle)
+        puzzle = get_puzzle(5, 5, 42)
+        edge_matcher = CompositeEdgeMatcher([EdgeMatchingAlgorithm.MOCK], puzzle)
+        frame, inner = create_edge_match_matrices(edge_matcher.match, puzzle, True)
         with open("data/edge_match_matrices.pkl", "rb") as f:
             result: Tuple[EdgeMatchMatrix, EdgeMatchMatrix] = pickle.load(f)
         serialized_frame, serialized_inner = result
