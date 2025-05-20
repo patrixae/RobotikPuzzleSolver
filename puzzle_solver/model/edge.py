@@ -23,6 +23,9 @@ class Edge:
 
     def _edge_type(self) -> EdgeType:
         """Determine type based on deviation from line with adaptive tolerance"""
+        if len(self.points) < 2:
+            return EdgeType.OUTER
+    
         start = self.points[0]
         end = self.points[-1]
 
