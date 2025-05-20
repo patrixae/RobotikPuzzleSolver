@@ -52,10 +52,9 @@ class Edge:
         # Classification logic
         if max_deviation < tolerance:
             return EdgeType.OUTER
-        elif total_deviation > 0:
+        if total_deviation > 0:
             return EdgeType.MALE
-        else:
-            return EdgeType.FEMALE
+        return EdgeType.FEMALE
 
     @property
     def id(self) -> str:
