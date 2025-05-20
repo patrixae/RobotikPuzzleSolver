@@ -8,6 +8,7 @@ from matplotlib.backends.backend_agg import FigureCanvasAgg as FigureCanvas
 # pylint: disable=R0401
 from puzzle_solver.edge_matcher import EdgeMatcher
 from puzzle_solver.model import Edge
+from puzzle_solver.model.puzzle import Puzzle
 
 
 class BitmapEdgeMatcher(EdgeMatcher):
@@ -92,3 +93,6 @@ class BitmapEdgeMatcher(EdgeMatcher):
 
     def straight_edge(self) -> Edge:
         raise NotImplementedError
+
+    def setup(self, puzzle: Puzzle) -> None:
+        pass

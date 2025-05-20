@@ -1,6 +1,7 @@
 import numpy as np
 from puzzle_solver.model import Edge, Point
 from puzzle_solver.model.edge import EdgeType
+from puzzle_solver.model.puzzle import Puzzle
 from ..edge_matcher import EdgeMatcher
 
 
@@ -40,3 +41,6 @@ class MaxPointDistanceEdgeMatcher(EdgeMatcher):
 
     def straight_edge(self) -> Edge:
         raise NotImplementedError
+
+    def setup(self, puzzle: Puzzle) -> None:
+        pass

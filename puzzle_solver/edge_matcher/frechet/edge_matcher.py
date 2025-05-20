@@ -5,6 +5,7 @@ from frechetdist import frdist
 # pylint: disable=R0401
 from puzzle_solver.edge_matcher import EdgeMatcher
 from puzzle_solver.model import Edge
+from puzzle_solver.model.puzzle import Puzzle
 
 
 class FrechetEdgeMatcher(EdgeMatcher):
@@ -26,3 +27,6 @@ class FrechetEdgeMatcher(EdgeMatcher):
 
     def straight_edge(self) -> Edge:
         raise NotImplementedError
+
+    def setup(self, puzzle: Puzzle) -> None:
+        pass
