@@ -19,8 +19,9 @@ def get_edge(raw_edge: dict[str, Any]) -> Edge:  # type: ignore
 
 def get_piece(raw_piece: dict[str, Any]) -> PuzzlePiece:  # type: ignore
     return PuzzlePiece(
-        id=raw_piece["id"],
+        id=raw_piece["texture_path"][-7:-4],
         edges=[get_edge(raw_edge) for raw_edge in raw_piece["geometry"]["contour"]],
+        _middle_point=get_point(raw_piece["geometry"]["centroid"]),
         image_path=raw_piece["texture_path"],
     )
 
@@ -32,9 +33,10 @@ def get_puzzle(file: str) -> Puzzle:
     pieces: list[PuzzlePiece] = []
     for raw_piece in raw:
         pieces.append(get_piece(raw_piece))
+        pieces[-1].rotate_point_lists()
 
     return Puzzle(pieces)
 
 
 def get_sample_1() -> Puzzle:
-    return get_puzzle("sample_data/sample_01/data.json")
+    return get_puzzle("sample_data/sample_01/puzzle-pieces-export.json")
