@@ -1,5 +1,6 @@
 import math
 from dataclasses import dataclass
+from dataclasses import field
 from typing import Iterator, Literal
 import random
 
@@ -11,8 +12,8 @@ from .point import Point
 @dataclass
 class PuzzlePiece:
     edges: list[Edge]
-    vertices: list[Point]
     id: str
+    vertices: list[Point] = field(default_factory=list)
     image_path: str = ""
     _rotation: Literal[0, 1, 2, 3] = 0
     _middle_point: Point | None = None
