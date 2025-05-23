@@ -4,8 +4,8 @@ from typing import Iterator, Literal
 import random
 
 from puzzle_solver.model.edge_index import EdgeIndex, to_edge_index
-from puzzle_solver.model.edge import Edge
-from puzzle_solver.model.point import Point
+from .edge import Edge
+from .point import Point
 
 
 @dataclass

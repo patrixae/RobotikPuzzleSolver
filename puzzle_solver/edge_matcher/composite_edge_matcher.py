@@ -34,7 +34,7 @@ def instantiate(alg: EdgeMatchingAlgorithm, puzzle: Puzzle) -> EdgeMatcher:
         case EdgeMatchingAlgorithm.BITMAP:
             return BitmapEdgeMatcher()
         case EdgeMatchingAlgorithm.BITMAP_IMAGE:
-            return ImageBitmapEdgeMatcher(puzzle)
+            return ImageBitmapEdgeMatcher()
         case EdgeMatchingAlgorithm.FRECHET:
             return FrechetEdgeMatcher()
         case EdgeMatchingAlgorithm.HAUSDORFF:
