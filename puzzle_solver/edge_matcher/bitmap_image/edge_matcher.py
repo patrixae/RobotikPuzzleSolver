@@ -1,11 +1,10 @@
-import math
 from typing import Tuple
+
+import cv2
 import numpy as np
 from numpy.typing import NDArray  # type: ignore
-import cv2
 
 from puzzle_solver.edge_matcher import EdgeMatcher
-from puzzle_solver.file_parser import get_sample_1, get_puzzle
 from puzzle_solver.model import Edge, Point
 
 
@@ -17,10 +16,12 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         """
 
         # Step 1: Create binary masks
+        edge1.normalize()
+        edge2.normalize()
         mask1: NDArray[np.uint8] = self.to_binary_mask(edge1)
         mask2: NDArray[np.uint8] = self.to_binary_mask(edge2)
-        cv2.imwrite(f'{edge1.id}.png', mask1)
-        cv2.imwrite(f'{edge2.id}.png', mask2)
+        #cv2.imwrite(f'{edge1.id}.png', mask1)
+        #cv2.imwrite(f'{edge2.id}.png', mask2)
 
         # Step 2: Extract edge windows
         length1: float = edge1.get_edge_length()
@@ -36,8 +37,8 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         extracted_mask2, _, _ = self.extract_edge_window_from_mask(
             mask2, edge2, window_width, window_height
         )
-        cv2.imwrite(f'{edge1.id}_ext.png', extracted_mask1)
-        cv2.imwrite(f'{edge2.id}_ext.png', extracted_mask2)
+        #cv2.imwrite(f'{edge1.id}_ext.png', extracted_mask1)
+        #cv2.imwrite(f'{edge2.id}_ext.png', extracted_mask2)
         # Step 3: Rotate edge 2 by 180°
         rot_center = (
             extracted_mask2.shape[1] // 2,
@@ -51,15 +52,15 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
             flags=cv2.INTER_NEAREST,  # pylint: disable=no-member
             borderValue=(0, 0, 0),
         )
-        cv2.imwrite(f'{edge2.id}_rot.png', rotated_mask2)
+        #cv2.imwrite(f'{edge2.id}_rot.png', rotated_mask2)
         # Step 4: XOR comparison
         xor_result = cv2.bitwise_xor(extracted_mask1, rotated_mask2)  # pylint: disable=no-member
-        cv2.imwrite(f'xor.png', xor_result)
+        #cv2.imwrite(f'xor.png', xor_result)
         # Step 5: Calculate score from a cropped center window
         cropped_xor_result = self.crop_center_window(xor_result)  # type: ignore
         total_pixels = cropped_xor_result.size
         mismatched_pixels = np.count_nonzero(cropped_xor_result)
-        score = (mismatched_pixels / total_pixels) ** math.gamma(4)
+        score = (mismatched_pixels / total_pixels) ** 6
         print(score)
         return score
 
@@ -172,26 +173,11 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         """
         Determines the required height of the window to capture the full curvature of the edge.
         """
-        aligned_points = edge.get_points()
-        start = aligned_points[0]
-        end = aligned_points[-1]
+        max_y = max([p.y for p in edge.get_points()])
+        # if (edge.id == "edge_top") or (edge.id == "edge_bottom"):
+        #     y = 0
+        # if (edge.id == "edge_right") or (edge.id == "edge_left"):
+        #     x = 0
 
-        dx = end.x - start.x
-        dy = end.y - start.y
-        angle = math.atan2(dy, dx)
-
-        for p in aligned_points:
-            p.rotate_point(start, -angle)
-
-        y_values = [abs(p.y - start.y) for p in aligned_points]
-        max_y = max(abs(edge.get_points()[0].y - start.y))
-
-        padding = 5
+        padding = 0
         return max_y * 2 + padding
-
-if __name__ == '__main__':
-    #puzzle = get_sample_1("../../../sample_data/sample_01/data.json")
-    puzzle = get_puzzle("../../../sample_data/sample_01/puzzle-pieces-export.json")
-    edge1 = puzzle.pieces[0].right_edge
-    edge2 = puzzle.pieces[1].left_edge
-    ImageBitmapEdgeMatcher().match(edge1, edge2)
