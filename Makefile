@@ -20,6 +20,9 @@ test:
 eval:
 	@python -m pytest eval
 
+benchmark:
+	@python -m pytest benchmarking
+
 prepare:
 	@pip install -e .
 
