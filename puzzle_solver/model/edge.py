@@ -5,7 +5,6 @@ from enum import Enum, auto
 
 import numpy as np
 
-from . import PuzzlePiece
 from numpy.typing import NDArray
 from .point import Point
 
@@ -18,12 +17,13 @@ class EdgeType(Enum):
 
 
 class Edge:
-    def __init__(self, points: list[Point], id_: str, puzzle_piece: Optional["PuzzlePiece"] = None):
+    def __init__(self, points: list[Point], id_: str, piece_id: str, hough_vertices: Optional[List[Point]] = None):
         self.points: list[Point] = points
         self._id: str = id_
         self.type: EdgeType = self._edge_type()
         self.mask: Optional[NDArray[np.uint8]] = None
-        self.puzzle_piece: Optional[PuzzlePiece] = puzzle_piece
+        self.piece_id: str = piece_id
+        self.hough_vertices: List[Point] = hough_vertices
 
     def _edge_type(self) -> EdgeType:
         """Determine type based on deviation from line"""
@@ -156,24 +156,11 @@ class Edge:
         """Moves every point above the x axis"""
         self.points = [Point(p.x, abs(p.y)) for p in self.points]
 
-    def get_edge_vertices(self) -> List[Point]:
-        if self.puzzle_piece is None:
-            raise ValueError("Edge is not associated with a PuzzlePiece.")
-        direction = int(self.id.split("_")[-1])
-        if direction == 0:
-            return self.puzzle_piece.get_top_edge_vertices()
-        if direction == 1:
-            return self.puzzle_piece.get_right_edge_vertices()
-        if direction == 2:
-            return self.puzzle_piece.get_bottom_edge_vertices()
-        if direction == 3:
-            return self.puzzle_piece.get_left_edge_vertices()
-
     def get_edge_length(self) -> float:
-        p1, p2 = self.get_edge_vertices()
+        p1, p2 = self.hough_vertices
         dx = p2.x - p1.x
         dy = p2.y - p1.y
-        return (dx**2 + dy**2) ** 0.5
+        return (dx ** 2 + dy ** 2) ** 0.5
 
     def __iter__(self) -> Iterator[Point]:
         yield from self.points
