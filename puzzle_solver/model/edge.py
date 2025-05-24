@@ -16,7 +16,8 @@ class EdgeType(Enum):
 
 
 class Edge:
-    def __init__(self, points: list[Point], id_: str, piece_id: str, hough_vertices: Optional[List[Point]] = None):
+    def __init__(self, points: list[Point], id_: str, piece_id: str,
+                 hough_vertices: Optional[List[Point]] = None):
         self.points: list[Point] = points
         self._id: str = id_
         self.type: EdgeType = self._edge_type()
@@ -174,6 +175,7 @@ class Edge:
         return Edge(
             [p1 - p2 for p1, p2 in zip(self.points, other.points)],
             f"{self.id} - {other.id}",
+            piece_id=self.piece_id
         )
 
     def __str__(self) -> str:

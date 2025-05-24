@@ -173,11 +173,6 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         """
         Determines the required height of the window to capture the full curvature of the edge.
         """
-        max_y = max([p.y for p in edge.get_points()])
-        # if (edge.id == "edge_top") or (edge.id == "edge_bottom"):
-        #     y = 0
-        # if (edge.id == "edge_right") or (edge.id == "edge_left"):
-        #     x = 0
-
+        max_y = max(p.y for p in edge.get_points())
         padding = 0
         return max_y * 2 + padding

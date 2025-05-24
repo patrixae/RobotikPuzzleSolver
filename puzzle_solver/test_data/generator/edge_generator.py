@@ -24,7 +24,7 @@ def generate_edge_between(p1: Point, p2: Point, edge_id: str, inverted: bool = F
 
 def generate_straight_edge_between(p1: Point, p2: Point, edge_id: str) -> Edge:
     sample_points = 4 * LINEAR_SAMPLE_POINTS + 3 * QUBIC_SAMPLE_POINTS
-    return Edge(sample_linear(p1, p2, sample_points), edge_id)
+    return Edge(sample_linear(p1, p2, sample_points), edge_id, piece_id="p11")
 
 
 def generate_edge(length: float, edge_id: str) -> Edge:
@@ -65,7 +65,7 @@ def generate_edge(length: float, edge_id: str) -> Edge:
     edge_points += sample_qubic(p6, c6, p7, c7, QUBIC_SAMPLE_POINTS)
     edge_points += sample_linear(p7, p8, LINEAR_SAMPLE_POINTS)
     # draw_points(edge_points)
-    return Edge(edge_points, edge_id)
+    return Edge(edge_points, edge_id, piece_id="p11")
 
 
 def get_random_offset(length: float) -> float:
