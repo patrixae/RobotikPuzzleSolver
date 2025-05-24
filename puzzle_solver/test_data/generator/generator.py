@@ -117,7 +117,7 @@ class Generator:
             edge.id = str(self.current_edge_id)
             self.current_edge_id += 1
 
-        return PuzzlePiece(result_edges, str(number))
+        return PuzzlePiece(edges=result_edges, id=str(number), vertices=[])  # type: ignore
 
 
 def random_boolean() -> bool:
