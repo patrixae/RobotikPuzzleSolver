@@ -227,8 +227,14 @@ class EdgeMatchAlgoEval:
 if __name__ == '__main__':
     path_to_puzzle_json_other = "../sample_data/sample_01/puzzle-pieces-export.json"
     parsed_puzzle = get_parsed_puzzle(path_to_puzzle_json_other)
-    edge_match_algorithms: List[EdgeMatchingAlgorithm] = [EdgeMatchingAlgorithm.EDGEDISTANCE,
-                                                          EdgeMatchingAlgorithm.NEAREST_NEIGHBOR]
+    edge_match_algorithms: List[EdgeMatchingAlgorithm] = [
+        EdgeMatchingAlgorithm.FRECHET,
+        EdgeMatchingAlgorithm.HAUSDORFF,
+        EdgeMatchingAlgorithm.EDGEDISTANCE,
+        EdgeMatchingAlgorithm.NEAREST_NEIGHBOR,
+        # EdgeMatchingAlgorithm.BITMAP,
+        # EdgeMatchingAlgorithm.BITMAP_IMAGE,
+    ]
     edge_eval: EdgeMatchAlgoEval = EdgeMatchAlgoEval(puzzle=parsed_puzzle, edge_match_algorithms=edge_match_algorithms)
     # for emm in edge_eval.emms:
     #    edge_eval.plot_interactive_histogram(emm)

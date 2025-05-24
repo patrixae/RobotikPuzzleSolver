@@ -23,16 +23,17 @@ class HausdorffEdgeMatcher(EdgeMatcher):
         """
         edge1.normalize()
         edge2.normalize()
+        if edge1.equidistant_edge is None:
+            edge1.equidistant_edge = edge1.get_edge_with_point_count(40)
+        if edge2.equidistant_edge is None:
+            edge2.equidistant_edge = edge2.get_edge_with_point_count(40)
         anchor_points = np.array(  # pylint: disable=E1121
-            edge1.get_edge_coordinates(), dtype=np.float32
+            edge1.equidistant_edge.get_edge_coordinates(), dtype=np.float32
         ).reshape(-1, 1, 2)
         fixture_points = np.array(  # pylint: disable=E1121
-            edge2.get_edge_coordinates(), dtype=np.float32
+            edge2.equidistant_edge.get_edge_coordinates(), dtype=np.float32
         ).reshape(-1, 1, 2)
         distance: float = self.hausdorff_distance_extractor.computeDistance(
             anchor_points, fixture_points
         )
         return distance
-
-    def straight_edge(self) -> Edge:
-        raise NotImplementedError

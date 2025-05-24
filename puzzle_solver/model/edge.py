@@ -25,6 +25,7 @@ class Edge:
         self.type: EdgeType = self._edge_type()
         self.mask: Optional[NDArray[np.uint8]] = None
         self.puzzle_piece = puzzle_piece
+        self.equidistant_edge: Optional[Edge] = None
 
     def _edge_type(self) -> EdgeType:
         """Determine type based on deviation from line"""
