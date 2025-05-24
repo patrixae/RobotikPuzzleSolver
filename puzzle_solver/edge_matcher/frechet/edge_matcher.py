@@ -18,11 +18,13 @@ class FrechetEdgeMatcher(EdgeMatcher):
         """
         edge1.normalize()
         edge2.normalize()
-        coords1: List[Tuple[float, float]] = edge1.get_edge_coordinates()
-        coords2: List[Tuple[float, float]] = edge2.get_edge_coordinates()
+        if edge1.equidistant_edge is None:
+            edge1.equidistant_edge = edge1.get_edge_with_point_count(40)
+        if edge2.equidistant_edge is None:
+            edge2.equidistant_edge = edge2.get_edge_with_point_count(40)
+        coords1: List[Tuple[float, float]] = edge1.equidistant_edge.get_edge_coordinates()
+        coords2: List[Tuple[float, float]] = edge2.equidistant_edge.get_edge_coordinates()
         distance: float = frdist(coords1, coords2)
         normalized_similarity: float = 1 / (1 + distance)
         return normalized_similarity
 
-    def straight_edge(self) -> Edge:
-        raise NotImplementedError

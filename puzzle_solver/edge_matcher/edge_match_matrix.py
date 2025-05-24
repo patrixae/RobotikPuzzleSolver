@@ -1,9 +1,11 @@
 from dataclasses import dataclass
 from pathlib import Path
 import pickle
-from typing import Callable, cast
+from typing import Callable, cast, Optional
 import numpy as np
 from numpy.typing import NDArray
+
+from puzzle_solver.edge_matcher import EdgeMatchingAlgorithm
 from puzzle_solver.model import Edge, PuzzlePiece, Puzzle, EdgeType
 from puzzle_solver.model.edge_index import EdgeIndex, to_edge_index
 
@@ -20,7 +22,7 @@ class EdgeAttributes:
 
 
 class EdgeMatchMatrix:
-    def __init__(self, matcher: Callable[[Edge, Edge], float], edges: list[EdgeAttributes]):
+    def __init__(self, matcher: Callable[[Edge, Edge], float], edges: list[EdgeAttributes], used_alg: Optional[EdgeMatchingAlgorithm] = None):
         self.index_by_id: dict[str, int] = {}
         self.piece_ids: set[str] = set()
         self.meta_data_by_index: list[EdgeAttributes] = []
@@ -28,10 +30,11 @@ class EdgeMatchMatrix:
             NDArray[np.float32],
             np.zeros((len(edges), len(edges)), dtype=np.float32),
         )
+        self.used_alg: EdgeMatchingAlgorithm = used_alg
         self._compute_edge_matrix(matcher, edges)
 
     def _compute_edge_matrix(
-        self, matcher: Callable[[Edge, Edge], float], edges: list[EdgeAttributes]
+            self, matcher: Callable[[Edge, Edge], float], edges: list[EdgeAttributes]
     ) -> None:
         for i, edge1 in enumerate(edges):
             self.index_by_id[edge1.edge.id] = i
@@ -49,16 +52,17 @@ class EdgeMatchMatrix:
 
 
 def create_edge_match_matrix(
-    edge_matcher: Callable[[Edge, Edge], float], puzzle: Puzzle
+        edge_matcher: Callable[[Edge, Edge], float], puzzle: Puzzle, used_alg: Optional[EdgeMatchingAlgorithm] = None
 ) -> EdgeMatchMatrix:
     return EdgeMatchMatrix(
         edge_matcher,
         [ea for piece in puzzle for ea in EdgeAttributes.from_piece(piece)],
+        used_alg=used_alg
     )
 
 
 def create_edge_match_matrices(
-    edge_matcher: Callable[[Edge, Edge], float], puzzle: Puzzle, serialize: bool = False
+        edge_matcher: Callable[[Edge, Edge], float], puzzle: Puzzle, serialize: bool = False
 ) -> tuple[EdgeMatchMatrix, EdgeMatchMatrix]:
     """Returns two EdgeMatchMatrices one for Frame Edges and one for inner ones"""
     inner: list[EdgeAttributes] = []

@@ -4,7 +4,6 @@ import math
 from enum import Enum, auto
 
 import numpy as np
-
 from numpy.typing import NDArray
 from .point import Point
 
@@ -24,6 +23,7 @@ class Edge:
         self.mask: Optional[NDArray[np.uint8]] = None
         self.piece_id: str = piece_id
         self.hough_vertices: List[Point] = hough_vertices
+        self.equidistant_edge: Optional[Edge] = None
 
     def _edge_type(self) -> EdgeType:
         """Determine type based on deviation from line"""
