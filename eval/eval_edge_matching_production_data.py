@@ -1,10 +1,8 @@
-import json
 from copy import copy
-from typing import Dict, List, Tuple
+from typing import Dict, List
 
 import numpy as np
 import pandas as pd
-from matplotlib import pyplot as plt
 from numpy._typing import NDArray
 
 from puzzle_solver.edge_matcher.composite_edge_matcher import instantiate
@@ -12,7 +10,6 @@ from puzzle_solver.edge_matcher.composite_edge_matcher import EdgeMatchingAlgori
 from puzzle_solver.edge_matcher.edge_match_matrix import create_edge_match_matrix, EdgeMatchMatrix
 import plotly.graph_objects as go
 
-from puzzle_solver.edge_matcher.mock.edge_matcher import MockEdgeMatcher
 from puzzle_solver.model import Edge, Puzzle
 from puzzle_solver.file_parser import get_puzzle as get_parsed_puzzle
 
@@ -26,8 +23,8 @@ class GroundTruth:
         # Assumes format like p11 = row 1, column 1; max 9x9 grid
         if not piece_id.startswith("p") or len(piece_id) != 3:
             raise ValueError(f"Invalid piece id format: {piece_id}")
-        row = int(piece_id[1])
-        col = int(piece_id[2])
+        row: int = int(piece_id[1])
+        col: int = int(piece_id[2])
         return row, col
 
     def find_fitting_edges(self) -> Dict[Edge, Edge]:
@@ -47,7 +44,7 @@ class GroundTruth:
             row, col = self._parse_piece_id(piece.id)
             piece_positions[(row, col)] = piece
 
-        matches = {
+        matches: Dict[str, List[Edge]] = {
             "right": [],
             "bottom": [],
             "left": [],
@@ -81,9 +78,9 @@ class GroundTruth:
 class EdgeMatchAlgoEval:
     def __init__(self, puzzle: Puzzle, edge_match_algorithms: List[EdgeMatchingAlgorithm]):
         self.gt: GroundTruth = GroundTruth(puzzle=puzzle)
-        self.edge_match_algorithms = edge_match_algorithms
+        self.edge_match_algorithms: List[EdgeMatchingAlgorithm] = edge_match_algorithms
         self.puzzle: Puzzle = puzzle
-        self.emms = self.get_emms()
+        self.emms: List[EdgeMatchMatrix] = self.get_emms()
 
     def get_df_from_emm(self, emm: EdgeMatchMatrix) -> pd.DataFrame:
         name_by_index = {v: k for k, v in emm.index_by_id.items()}
@@ -101,7 +98,7 @@ class EdgeMatchAlgoEval:
             emms.append(emm)
         return emms
 
-    def calculate_overall_accuracy(self, emm: EdgeMatchMatrix):
+    def calculate_overall_accuracy(self, emm: EdgeMatchMatrix) -> Dict[str, float]:
         print(f"Accuracy for {emm.used_alg.value}")
         df = self.get_df_from_emm(emm=emm)
         top1_count = 0
@@ -137,8 +134,8 @@ class EdgeMatchAlgoEval:
         matrix = emms[0].matrix
         for emm in emms[1:]:
             matrix += emm.matrix
-        matrix = matrix / len(emms)
-        composite_emm = copy(emms[0])
+        matrix: NDArray[np.float64] = matrix / len(emms)
+        composite_emm: EdgeMatchMatrix = copy(emms[0])
         composite_emm.matrix = matrix
         composite_emm.used_alg = EdgeMatchingAlgorithm.MOCK
         self.emms.append(composite_emm)
@@ -232,10 +229,10 @@ if __name__ == '__main__':
     path_to_puzzle_json_other = "../sample_data/sample_01/puzzle-pieces-export.json"
     parsed_puzzle = get_parsed_puzzle(path_to_puzzle_json_other)
     edge_match_algorithms: List[EdgeMatchingAlgorithm] = [
-        #EdgeMatchingAlgorithm.FRECHET,
-        #EdgeMatchingAlgorithm.HAUSDORFF,
+        # EdgeMatchingAlgorithm.FRECHET,
+        # EdgeMatchingAlgorithm.HAUSDORFF,
         EdgeMatchingAlgorithm.EDGEDISTANCE,
-        #EdgeMatchingAlgorithm.NEAREST_NEIGHBOR,
+        # EdgeMatchingAlgorithm.NEAREST_NEIGHBOR,
         # EdgeMatchingAlgorithm.BITMAP,
         # EdgeMatchingAlgorithm.BITMAP_IMAGE,
     ]
