@@ -12,13 +12,13 @@ def get_point(raw_point: dict[str, Any]) -> Point:  # type: ignore
 
 def get_hough_points(edge_id: str, hough_vertices: List[Point]) -> List[Point]:
     if edge_id == "edge_top":
-        return [hough_vertices[3], hough_vertices[2]]
-    if edge_id == "edge_right":
-        return [hough_vertices[2], hough_vertices[1]]
-    if edge_id == "edge_bottom":
         return [hough_vertices[0], hough_vertices[1]]
+    if edge_id == "edge_right":
+        return [hough_vertices[1], hough_vertices[2]]
+    if edge_id == "edge_bottom":
+        return [hough_vertices[2], hough_vertices[3]]
     if edge_id == "edge_left":
-        return [hough_vertices[0], hough_vertices[3]]
+        return [hough_vertices[3], hough_vertices[0]]
 
 
 def get_edge(raw_edge: dict[str, Any], piece_id, hough_vertices: List[Point]) -> Edge:  # type: ignore

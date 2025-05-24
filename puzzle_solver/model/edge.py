@@ -116,8 +116,9 @@ class Edge:
             interpolated_points.append(Point(float(interp[0]), float(interp[1])))
 
         return Edge(
-            interpolated_points,
-            self.id,
+            points=interpolated_points,
+            id_="interpolated_"+self.id,
+            piece_id=self.piece_id,
         )
 
     def normalize(self) -> None:

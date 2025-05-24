@@ -1,5 +1,6 @@
 import json
 from typing import Dict, List, Tuple
+import matplotlib.pyplot as plot
 
 import numpy as np
 import pandas as pd
@@ -13,7 +14,7 @@ from puzzle_solver.file_parser import get_puzzle as get_parsed_puzzle
 from puzzle_solver.test_data import get_puzzle as get_test_data_puzzle
 import plotly.graph_objects as go
 
-from puzzle_solver.model import Edge, Puzzle
+from puzzle_solver.model import Edge, Puzzle, edge
 from puzzle_solver.file_parser import get_puzzle as get_parsed_puzzle
 
 
@@ -224,16 +225,62 @@ class EdgeMatchAlgoEval:
         fig.show()
 
 
+def visualise_edge_match(top: Edge, right: Edge, bot: Edge, left: Edge) -> None:
+    """
+    Visualizes the comparison between two edges by plotting their point sets.
+    :param left:
+    :param bot:
+    :param top: The first edge to visualize.
+    :param right: The second edge to visualize.
+    :return:
+    """
+
+    x1, y1 = zip(*top.get_edge_coordinates())
+    x2, y2 = zip(*right.get_edge_coordinates())
+    x3, y3 = zip(*bot.get_edge_coordinates())
+    x4, y4 = zip(*left.get_edge_coordinates())
+    # top_left = top.hough_vertices[0]
+    # top_right= top.hough_vertices[1]
+    # down_right= bot.hough_vertices[0]
+    # down_left= bot.hough_vertices[1]
+    top_left = left.hough_vertices[1]
+    top_right= right.hough_vertices[0]
+    down_right= right.hough_vertices[1]
+    down_left= left.hough_vertices[0]
+
+    plot.figure(figsize=(6, 6))
+    plot.title(f"Comparison Edges {top.id} and {right.id}")
+    plot.scatter(x1, y1, c="blue", label="Top")
+    plot.scatter(x2, y2, c="red", label="Right")
+    plot.scatter(x3, y3, c="green", label="Bottom")
+    plot.scatter(x4, y4, c="yellow", label="Left")
+    plot.scatter(top_left.x, top_left.y, c="pink", label="Top_left")
+    plot.scatter(top_right.x, top_right.y, c="orange", label="Top_right")
+    plot.scatter(down_left.x, down_left.y, c="black", label="Bottom_left")
+    plot.scatter(down_right.x, down_right.y, c="magenta", label="Bottom_right")
+
+    plot.legend()
+    plot.gca().invert_yaxis()
+    plot.grid(True)
+    plot.savefig(f"{top.piece_id}.png")
+    plot.close()
+
 if __name__ == '__main__':
     path_to_puzzle_json_other = "../sample_data/sample_01/puzzle-pieces-export.json"
     parsed_puzzle = get_parsed_puzzle(path_to_puzzle_json_other)
+
+    for puzzle_piece in parsed_puzzle.pieces:
+        visualise_edge_match(top=puzzle_piece.top_edge, right=puzzle_piece.right_edge, bot=puzzle_piece.bottom_edge,
+                             left=puzzle_piece.left_edge)
+
     edge_match_algorithms: List[EdgeMatchingAlgorithm] = [
-        EdgeMatchingAlgorithm.FRECHET,
-        EdgeMatchingAlgorithm.HAUSDORFF,
-        EdgeMatchingAlgorithm.EDGEDISTANCE,
-        EdgeMatchingAlgorithm.NEAREST_NEIGHBOR,
-        # EdgeMatchingAlgorithm.BITMAP,
-        # EdgeMatchingAlgorithm.BITMAP_IMAGE,
+        # EdgeMatchingAlgorithm.EDGEDISTANCE,
+        # EdgeMatchingAlgorithm.FRECHET,
+        # EdgeMatchingAlgorithm.HAUSDORFF,
+        # EdgeMatchingAlgorithm.NEAREST_NEIGHBOR,
+        EdgeMatchingAlgorithm.BITMAP_IMAGE,
+        EdgeMatchingAlgorithm.BITMAP,
+
     ]
     edge_eval: EdgeMatchAlgoEval = EdgeMatchAlgoEval(puzzle=parsed_puzzle, edge_match_algorithms=edge_match_algorithms)
     # for emm in edge_eval.emms:
