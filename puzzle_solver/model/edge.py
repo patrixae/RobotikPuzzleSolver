@@ -16,14 +16,19 @@ class EdgeType(Enum):
 
 
 class Edge:
-    def __init__(self, points: list[Point], id_: str, piece_id: str,
-                 hough_vertices: Optional[List[Point]] = None):
+    def __init__(
+        self,
+        points: list[Point],
+        id_: str,
+        piece_id: str,
+        hough_vertices: Optional[List[Point]] = None,
+    ):
         self.points: list[Point] = points
         self._id: str = id_
         self.type: EdgeType = self._edge_type()
         self.mask: Optional[NDArray[np.uint8]] = None
         self.piece_id: str = piece_id
-        self.hough_vertices: List[Point] = hough_vertices
+        self.hough_vertices: Optional[List[Point]] = hough_vertices
         self.equidistant_edge: Optional[Edge] = None
 
     def _edge_type(self) -> EdgeType:
@@ -118,7 +123,7 @@ class Edge:
 
         return Edge(
             points=interpolated_points,
-            id_="interpolated_"+self.id,
+            id_="interpolated_" + self.id,
             piece_id=self.piece_id,
         )
 
@@ -159,10 +164,12 @@ class Edge:
         self.points = [Point(p.x, abs(p.y)) for p in self.points]
 
     def get_edge_length(self) -> float:
+        if not self.hough_vertices:
+            raise ValueError("There are no Hough Vertices set.")
         p1, p2 = self.hough_vertices
         dx = p2.x - p1.x
         dy = p2.y - p1.y
-        return (dx ** 2 + dy ** 2) ** 0.5
+        return (dx**2 + dy**2) ** 0.5
 
     def __iter__(self) -> Iterator[Point]:
         yield from self.points
@@ -175,7 +182,7 @@ class Edge:
         return Edge(
             [p1 - p2 for p1, p2 in zip(self.points, other.points)],
             f"{self.id} - {other.id}",
-            piece_id=self.piece_id
+            piece_id=self.piece_id,
         )
 
     def __str__(self) -> str:

@@ -20,8 +20,8 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         edge2.normalize()
         mask1: NDArray[np.uint8] = self.to_binary_mask(edge1)
         mask2: NDArray[np.uint8] = self.to_binary_mask(edge2)
-        #cv2.imwrite(f'{edge1.id}.png', mask1)
-        #cv2.imwrite(f'{edge2.id}.png', mask2)
+        # cv2.imwrite(f'{edge1.id}.png', mask1)
+        # cv2.imwrite(f'{edge2.id}.png', mask2)
 
         # Step 2: Extract edge windows
         length1: float = edge1.get_edge_length()
@@ -37,8 +37,8 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         extracted_mask2, _, _ = self.extract_edge_window_from_mask(
             mask2, edge2, window_width, window_height
         )
-        #cv2.imwrite(f'{edge1.id}_ext.png', extracted_mask1)
-        #cv2.imwrite(f'{edge2.id}_ext.png', extracted_mask2)
+        # cv2.imwrite(f'{edge1.id}_ext.png', extracted_mask1)
+        # cv2.imwrite(f'{edge2.id}_ext.png', extracted_mask2)
         # Step 3: Rotate edge 2 by 180°
         rot_center = (
             extracted_mask2.shape[1] // 2,
@@ -52,16 +52,16 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
             flags=cv2.INTER_NEAREST,  # pylint: disable=no-member
             borderValue=(0, 0, 0),
         )
-        #cv2.imwrite(f'{edge2.id}_rot.png', rotated_mask2)
+        # cv2.imwrite(f'{edge2.id}_rot.png', rotated_mask2)
         # Step 4: XOR comparison
         xor_result = cv2.bitwise_xor(extracted_mask1, rotated_mask2)  # pylint: disable=no-member
-        #cv2.imwrite(f'xor.png', xor_result)
+        # cv2.imwrite(f'xor.png', xor_result)
         # Step 5: Calculate score from a cropped center window
         cropped_xor_result = self.crop_center_window(xor_result)  # type: ignore
         total_pixels = cropped_xor_result.size
         mismatched_pixels = np.count_nonzero(cropped_xor_result)
         score = (mismatched_pixels / total_pixels) ** 6
-        #print(score)
+        # print(score)
         return score
 
     @staticmethod
@@ -92,6 +92,8 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         """
         Extracts a rectangular window from the binary mask image, aligned with the given edge.
         """
+        if not edge.hough_vertices:
+            raise ValueError("There are no Hough Vertices set")
         p1, p2 = edge.hough_vertices
 
         pt1 = np.array([p1.x, p1.y], dtype=np.float32)

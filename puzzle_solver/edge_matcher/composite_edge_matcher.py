@@ -25,8 +25,9 @@ class EdgeMatchingAlgorithm(Enum):
     EDGEDISTANCE = "EDGEDISTANCE"
 
 
-def instantiate(alg: EdgeMatchingAlgorithm, puzzle: Puzzle) -> EdgeMatcher: # pylint: disable=too-many-return-statements
+def instantiate(alg: EdgeMatchingAlgorithm, puzzle: Puzzle) -> EdgeMatcher:
     """Returns the corresponding EdgeMatcher"""
+    # pylint: disable=too-many-return-statements
     match EdgeMatchingAlgorithm(alg):
         case EdgeMatchingAlgorithm.MOCK:
             logging.warning("Mock EdgeMatcher used")

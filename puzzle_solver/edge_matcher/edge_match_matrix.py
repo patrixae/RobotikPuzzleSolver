@@ -35,7 +35,7 @@ class EdgeMatchMatrix:
             NDArray[np.float32],
             np.zeros((len(edges), len(edges)), dtype=np.float32),
         )
-        self.used_alg: EdgeMatchingAlgorithm = used_alg
+        self.used_alg: Optional[EdgeMatchingAlgorithm] = used_alg
         self._compute_edge_matrix(matcher, edges)
 
     def _compute_edge_matrix(

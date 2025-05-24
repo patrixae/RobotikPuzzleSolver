@@ -29,8 +29,9 @@ class Generator:
         new_pieces: list[PuzzlePiece] = []
         for piece in pieces:
             edges = [
-                Edge([Point(point.x, -point.y) for point in edge.points],
-                     edge.id, piece_id=piece.id)
+                Edge(
+                    [Point(point.x, -point.y) for point in edge.points], edge.id, piece_id=piece.id
+                )
                 for edge in piece.edges
             ]
             edges[1].points = list(reversed(edges[1].points))
