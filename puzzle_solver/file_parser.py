@@ -33,7 +33,7 @@ def get_edge(raw_edge: dict[str, Any], piece_id, hough_vertices: List[Point]) ->
 def get_piece(raw_piece: dict[str, Any]) -> PuzzlePiece:  # type: ignore
     # Todo: Wont work with more then 2 identifiers
     piece_id = raw_piece["texture_path"].split("/")[-1][:-4]
-    hough_vertices = [Point(x=vertex["x"], y=vertex["y"]) for vertex in raw_piece["geometry"]["hough_vertices"]]
+    hough_vertices = [Point(x=vertex["x"], y=vertex["y"]) for vertex in raw_piece["geometry"]["vertices"]]
     return PuzzlePiece(
         id=piece_id,
         edges=[get_edge(raw_edge, piece_id, hough_vertices) for raw_edge in raw_piece["geometry"]["contour"]],

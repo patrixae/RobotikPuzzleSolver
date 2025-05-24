@@ -279,11 +279,11 @@ if __name__ == '__main__':
         # EdgeMatchingAlgorithm.HAUSDORFF,
         # EdgeMatchingAlgorithm.NEAREST_NEIGHBOR,
         EdgeMatchingAlgorithm.BITMAP_IMAGE,
-        EdgeMatchingAlgorithm.BITMAP,
+        #EdgeMatchingAlgorithm.BITMAP,
 
     ]
     edge_eval: EdgeMatchAlgoEval = EdgeMatchAlgoEval(puzzle=parsed_puzzle, edge_match_algorithms=edge_match_algorithms)
-    # for emm in edge_eval.emms:
-    #    edge_eval.plot_interactive_histogram(emm)
+    for emm in edge_eval.emms:
+       edge_eval.plot_interactive_histogram(emm)
     for emm in edge_eval.emms:
         print(edge_eval.calculate_overall_accuracy(emm))
