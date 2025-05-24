@@ -30,7 +30,7 @@ class GroundTruth:
         col = int(piece_id[2])
         return row, col
 
-    def find_fitting_edges(self) -> Dict[Edge,Edge]:
+    def find_fitting_edges(self) -> Dict[Edge, Edge]:
         """
         Considering that each puzzle can be seen as a 2D grid of puzzle pieces,
         each right edge should be able to be matched to a a left edge and
@@ -107,6 +107,39 @@ class EdgeMatchAlgoEval:
             emms.append(emm)
         return emms
 
+    def calculate_overall_accuracy(self, emm: EdgeMatchMatrix):
+        print(f"Accuracy for {emm.used_alg.value}")
+        df = self.get_df_from_emm(emm=emm)
+        top5_count = 0
+        top10_count = 0
+        total_rows = len(df)
+        for row_label, row in df.iterrows():
+            sorted_row = row.sort_values(ascending=False)
+            top_5 = sorted_row.head(5).index.tolist()
+            top_10 = sorted_row.head(10).index.tolist()
+
+            # print(f"Row label: {row_label}")
+            # print(f"Metadata: {self.gt.fit_edges.get(row_label)}")
+            # print(f"Top 5 columns: {top_5}")
+            # print(f"Top 10 columns: {top_10}")
+            # print(f"Is '{self.gt.fit_edges.get(row_label)}' in top 5? {self.gt.fit_edges.get(row_label) in top_5}")
+            # print(f"Is '{self.gt.fit_edges.get(row_label)}' in top 10? {self.gt.fit_edges.get(row_label) in top_10}")
+            # print("---")
+            if self.gt.fit_edges.get(row_label) in top_5:
+                top5_count += 1
+            if self.gt.fit_edges.get(row_label) in top_10:
+                top10_count += 1
+
+        percent_in_top5 = (top5_count / total_rows) * 100
+        percent_in_top10 = (top10_count / total_rows) * 100
+        return {
+            'top5_count': top5_count,
+            'top10_count': top10_count,
+            'total_rows': total_rows,
+            'percent_in_top5': percent_in_top5,
+            'percent_in_top10': percent_in_top10
+        }
+
     def plot_interactive_histogram(self, edge_match_matrix: EdgeMatchMatrix):
         """
         Plots an interactive histogram for each row of the given DataFrame using Plotly.
@@ -180,7 +213,7 @@ class EdgeMatchAlgoEval:
                 y=1.15,
                 yanchor="top"
             )],
-            title=f'Histogram for {row_names[0]}',
+            title=f'Histogram for {edge_match_matrix.used_alg.value}',
             xaxis_title='EdgeID',
             yaxis_title='Similarity',
             height=500,
@@ -197,5 +230,7 @@ if __name__ == '__main__':
     edge_match_algorithms: List[EdgeMatchingAlgorithm] = [EdgeMatchingAlgorithm.EDGEDISTANCE,
                                                           EdgeMatchingAlgorithm.NEAREST_NEIGHBOR]
     edge_eval: EdgeMatchAlgoEval = EdgeMatchAlgoEval(puzzle=parsed_puzzle, edge_match_algorithms=edge_match_algorithms)
-    emms = edge_eval.get_emms()
-    edge_eval.plot_interactive_histogram(emms[0])
+    # for emm in edge_eval.emms:
+    #    edge_eval.plot_interactive_histogram(emm)
+    for emm in edge_eval.emms:
+        print(edge_eval.calculate_overall_accuracy(emm))
