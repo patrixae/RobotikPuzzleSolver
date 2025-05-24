@@ -20,7 +20,7 @@ from puzzle_solver.file_parser import get_puzzle as get_parsed_puzzle
 class GroundTruth:
     def __init__(self, puzzle: Puzzle):
         self.puzzle: Puzzle = puzzle
-        self.fit_edges: List[Tuple[Edge, Edge]] = self.find_fitting_edges()
+        self.fit_edges: Dict[Edge, Edge] = self.find_fitting_edges()
 
     def _parse_piece_id(self, piece_id):
         # Assumes format like p11 = row 1, column 1; max 9x9 grid
@@ -30,7 +30,7 @@ class GroundTruth:
         col = int(piece_id[2])
         return row, col
 
-    def find_fitting_edges(self):
+    def find_fitting_edges(self) -> Dict[Edge,Edge]:
         """
         Considering that each puzzle can be seen as a 2D grid of puzzle pieces,
         each right edge should be able to be matched to a a left edge and
@@ -78,7 +78,10 @@ class GroundTruth:
         for match in matches:
             all_matches += matches[match]
 
-        return all_matches
+        all_matches_dict = {}
+        for match in all_matches:
+            all_matches_dict[match[0].id] = match[1].id
+        return all_matches_dict
 
 
 class EdgeMatchAlgoEval:
@@ -119,13 +122,19 @@ class EdgeMatchAlgoEval:
 
         fig = go.Figure()
 
-        # Add all traces (one for each row)
         for i, (columns, values) in enumerate(data):
+            row_name = row_names[i]
+            edge_to_highlight = self.gt.fit_edges.get(row_name)
+
+            # Assign color: red if column matches the highlight, blue otherwise
+            colors = ['red' if col == edge_to_highlight else 'blue' for col in columns]
+
             fig.add_trace(go.Bar(
                 x=columns,
                 y=values,
                 visible=(i == 0),
-                name=row_names[i],
+                name=row_name,
+                marker=dict(color=colors),
                 hovertemplate="EdgeID: %{x}<br>Similarity: %{y:.2f}<extra></extra>"
             ))
 
