@@ -1,5 +1,5 @@
 import json
-from typing import Any, Dict
+from typing import Any
 from puzzle_solver.model import Puzzle, PuzzlePiece, Edge, Point
 
 
@@ -14,7 +14,7 @@ def get_edge(raw_edge: dict[str, Any], piece_id: str) -> Edge:  # type: ignore
     return Edge(
         points=[get_point(raw_point) for raw_point in raw_edge["control_points"]],
         id_=f"{piece_id}_{raw_edge['edge_id']}",
-)
+    )
 
 
 def get_piece(raw_piece: dict[str, Any]) -> PuzzlePiece:  # type: ignore

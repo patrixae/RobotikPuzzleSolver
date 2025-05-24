@@ -22,7 +22,12 @@ class EdgeAttributes:
 
 
 class EdgeMatchMatrix:
-    def __init__(self, matcher: Callable[[Edge, Edge], float], edges: list[EdgeAttributes], used_alg: Optional[EdgeMatchingAlgorithm] = None):
+    def __init__(
+        self,
+        matcher: Callable[[Edge, Edge], float],
+        edges: list[EdgeAttributes],
+        used_alg: Optional[EdgeMatchingAlgorithm] = None,
+    ):
         self.index_by_id: dict[str, int] = {}
         self.piece_ids: set[str] = set()
         self.meta_data_by_index: list[EdgeAttributes] = []
@@ -34,7 +39,7 @@ class EdgeMatchMatrix:
         self._compute_edge_matrix(matcher, edges)
 
     def _compute_edge_matrix(
-            self, matcher: Callable[[Edge, Edge], float], edges: list[EdgeAttributes]
+        self, matcher: Callable[[Edge, Edge], float], edges: list[EdgeAttributes]
     ) -> None:
         for i, edge1 in enumerate(edges):
             self.index_by_id[edge1.edge.id] = i
@@ -52,17 +57,19 @@ class EdgeMatchMatrix:
 
 
 def create_edge_match_matrix(
-        edge_matcher: Callable[[Edge, Edge], float], puzzle: Puzzle, used_alg: Optional[EdgeMatchingAlgorithm] = None
+    edge_matcher: Callable[[Edge, Edge], float],
+    puzzle: Puzzle,
+    used_alg: Optional[EdgeMatchingAlgorithm] = None,
 ) -> EdgeMatchMatrix:
     return EdgeMatchMatrix(
         edge_matcher,
         [ea for piece in puzzle for ea in EdgeAttributes.from_piece(piece)],
-        used_alg=used_alg
+        used_alg=used_alg,
     )
 
 
 def create_edge_match_matrices(
-        edge_matcher: Callable[[Edge, Edge], float], puzzle: Puzzle, serialize: bool = False
+    edge_matcher: Callable[[Edge, Edge], float], puzzle: Puzzle, serialize: bool = False
 ) -> tuple[EdgeMatchMatrix, EdgeMatchMatrix]:
     """Returns two EdgeMatchMatrices one for Frame Edges and one for inner ones"""
     inner: list[EdgeAttributes] = []

@@ -1,6 +1,5 @@
-from typing import Iterator, List, Tuple, Optional
 from functools import cached_property
-from typing import Iterator, List, Tuple
+from typing import Iterator, List, Tuple, Optional
 import math
 from enum import Enum, auto
 
@@ -17,9 +16,7 @@ class EdgeType(Enum):
 
 
 class Edge:
-    def __init__(self, points: list[Point], id_: str,
-                 puzzle_piece=None
-                 ):
+    def __init__(self, points: list[Point], id_: str, puzzle_piece=None):
         self.points: list[Point] = points
         self._id: str = id_
         self.type: EdgeType = self._edge_type()
@@ -160,9 +157,9 @@ class Edge:
 
     def get_edge_vertices(self) -> List[Point]:  # toDo: Error Warnung rausnehmen oder umformulieren
         try:
-            direction = int(self.id.split('_')[-1])
-        except (IndexError, ValueError):
-            raise ValueError(f"Ungültige Edge-ID: {self.id}")
+            direction = int(self.id.split("_")[-1])
+        except (IndexError, ValueError) as ex:
+            raise ex
 
         if direction == 0:
             return self.puzzle_piece.get_top_edge_vertices()
@@ -179,7 +176,7 @@ class Edge:
         p1, p2 = self.get_edge_vertices()
         dx = p2.x - p1.x
         dy = p2.y - p1.y
-        return (dx ** 2 + dy ** 2) ** 0.5
+        return (dx**2 + dy**2) ** 0.5
 
     def __iter__(self) -> Iterator[Point]:
         yield from self.points

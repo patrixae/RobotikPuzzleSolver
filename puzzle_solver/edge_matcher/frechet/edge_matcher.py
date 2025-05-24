@@ -27,4 +27,3 @@ class FrechetEdgeMatcher(EdgeMatcher):
         distance: float = frdist(coords1, coords2)
         normalized_similarity: float = 1 / (1 + distance)
         return normalized_similarity
-
