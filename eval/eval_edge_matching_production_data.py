@@ -1,4 +1,5 @@
 import json
+from copy import copy
 from typing import Dict, List, Tuple
 
 import numpy as np
@@ -6,13 +7,12 @@ import pandas as pd
 from matplotlib import pyplot as plt
 from numpy._typing import NDArray
 
-from puzzle_solver.edge_matcher.composite_edge_matcher import CompositeEdgeMatcher, instantiate
+from puzzle_solver.edge_matcher.composite_edge_matcher import instantiate
 from puzzle_solver.edge_matcher.composite_edge_matcher import EdgeMatchingAlgorithm
 from puzzle_solver.edge_matcher.edge_match_matrix import create_edge_match_matrix, EdgeMatchMatrix
-from puzzle_solver.file_parser import get_puzzle as get_parsed_puzzle
-from puzzle_solver.test_data import get_puzzle as get_test_data_puzzle
 import plotly.graph_objects as go
 
+from puzzle_solver.edge_matcher.mock.edge_matcher import MockEdgeMatcher
 from puzzle_solver.model import Edge, Puzzle
 from puzzle_solver.file_parser import get_puzzle as get_parsed_puzzle
 
@@ -74,14 +74,8 @@ class GroundTruth:
             if top in piece_positions:
                 matches["top"].append((piece.top_edge, piece_positions[top].bottom_edge))
 
-        all_matches = []
-        for match in matches:
-            all_matches += matches[match]
-
-        all_matches_dict = {}
-        for match in all_matches:
-            all_matches_dict[match[0].id] = match[1].id
-        return all_matches_dict
+        result = {match[0].id: match[1].id for sublist in matches.values() for match in sublist}
+        return result
 
 
 class EdgeMatchAlgoEval:
@@ -110,35 +104,45 @@ class EdgeMatchAlgoEval:
     def calculate_overall_accuracy(self, emm: EdgeMatchMatrix):
         print(f"Accuracy for {emm.used_alg.value}")
         df = self.get_df_from_emm(emm=emm)
+        top1_count = 0
         top5_count = 0
         top10_count = 0
         total_rows = len(df)
         for row_label, row in df.iterrows():
             sorted_row = row.sort_values(ascending=False)
+            top_1 = sorted_row.head(1).index.tolist()
             top_5 = sorted_row.head(5).index.tolist()
             top_10 = sorted_row.head(10).index.tolist()
-
-            # print(f"Row label: {row_label}")
-            # print(f"Metadata: {self.gt.fit_edges.get(row_label)}")
-            # print(f"Top 5 columns: {top_5}")
-            # print(f"Top 10 columns: {top_10}")
-            # print(f"Is '{self.gt.fit_edges.get(row_label)}' in top 5? {self.gt.fit_edges.get(row_label) in top_5}")
-            # print(f"Is '{self.gt.fit_edges.get(row_label)}' in top 10? {self.gt.fit_edges.get(row_label) in top_10}")
-            # print("---")
+            if self.gt.fit_edges.get(row_label) in top_1:
+                top1_count += 1
             if self.gt.fit_edges.get(row_label) in top_5:
                 top5_count += 1
             if self.gt.fit_edges.get(row_label) in top_10:
                 top10_count += 1
 
+        percent_in_top1 = (top1_count / total_rows) * 100
         percent_in_top5 = (top5_count / total_rows) * 100
         percent_in_top10 = (top10_count / total_rows) * 100
         return {
+            'top1_count': top1_count,
             'top5_count': top5_count,
             'top10_count': top10_count,
             'total_rows': total_rows,
+            'percent_in_top1': percent_in_top1,
             'percent_in_top5': percent_in_top5,
             'percent_in_top10': percent_in_top10
         }
+
+    def get_composite_values(self, emms: List[EdgeMatchMatrix]) -> EdgeMatchMatrix:
+        matrix = emms[0].matrix
+        for emm in emms[1:]:
+            matrix += emm.matrix
+        matrix = matrix / len(emms)
+        composite_emm = copy(emms[0])
+        composite_emm.matrix = matrix
+        composite_emm.used_alg = EdgeMatchingAlgorithm.MOCK
+        self.emms.append(composite_emm)
+        return composite_emm
 
     def plot_interactive_histogram(self, edge_match_matrix: EdgeMatchMatrix):
         """
@@ -228,15 +232,15 @@ if __name__ == '__main__':
     path_to_puzzle_json_other = "../sample_data/sample_01/puzzle-pieces-export.json"
     parsed_puzzle = get_parsed_puzzle(path_to_puzzle_json_other)
     edge_match_algorithms: List[EdgeMatchingAlgorithm] = [
-        EdgeMatchingAlgorithm.FRECHET,
-        EdgeMatchingAlgorithm.HAUSDORFF,
+        #EdgeMatchingAlgorithm.FRECHET,
+        #EdgeMatchingAlgorithm.HAUSDORFF,
         EdgeMatchingAlgorithm.EDGEDISTANCE,
-        EdgeMatchingAlgorithm.NEAREST_NEIGHBOR,
+        #EdgeMatchingAlgorithm.NEAREST_NEIGHBOR,
         # EdgeMatchingAlgorithm.BITMAP,
         # EdgeMatchingAlgorithm.BITMAP_IMAGE,
     ]
     edge_eval: EdgeMatchAlgoEval = EdgeMatchAlgoEval(puzzle=parsed_puzzle, edge_match_algorithms=edge_match_algorithms)
-    # for emm in edge_eval.emms:
-    #    edge_eval.plot_interactive_histogram(emm)
+    composite_emm: EdgeMatchMatrix = edge_eval.get_composite_values(edge_eval.emms)
     for emm in edge_eval.emms:
+        edge_eval.plot_interactive_histogram(emm)
         print(edge_eval.calculate_overall_accuracy(emm))
