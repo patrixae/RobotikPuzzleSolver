@@ -2,7 +2,7 @@ import math
 
 # pylint: disable=R0401
 from puzzle_solver.edge_matcher import EdgeMatcher
-from puzzle_solver.model import Edge
+from puzzle_solver.model import Edge, EdgeType
 from .match_function import MatchFunction, ExponentialMatchFunction
 
 class EdgeDistanceEdgeMatcher(EdgeMatcher):
@@ -14,6 +14,8 @@ class EdgeDistanceEdgeMatcher(EdgeMatcher):
         self.match_function = ExponentialMatchFunction()
 
     def match(self, edge1: Edge, edge2: Edge) -> float:
+        if edge1.type == edge2.type or edge1.type is EdgeType.OUTER or edge2.type is EdgeType.OUTER:
+            return 0
         distance_1 = self.calculate_distance(edge1)
         distance_2 = self.calculate_distance(edge2)
         return self.match_function.calculate_match(distance_1, distance_2, self.distance_diff)
@@ -33,9 +35,9 @@ class EdgeDistanceEdgeMatcher(EdgeMatcher):
         self.distance_diff = abs(longest_distance - shortest_distance)
 
     def calculate_distance(self, edge: Edge) -> float:
-        point_0 = edge.points[0]
-        point_1 = edge.points[-1]
-        distance = math.sqrt((point_0.y - point_1.y) ** 2 + (point_0.x - point_1.x) ** 2)
+        start = edge.get_edge_vertices()[0]
+        end = edge.get_edge_vertices()[1]
+        distance = math.sqrt((start.y - end.y) ** 2 + (start.x - end.x) ** 2)
         return distance
 
     def straight_edge(self) -> Edge:

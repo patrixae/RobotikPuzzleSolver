@@ -17,6 +17,7 @@ class QuadraticMatchFunction(MatchFunction):
 class ExponentialMatchFunction(MatchFunction):
     def calculate_match(self, distance_1: float, distance_2: float, distance_diff: float) -> float:
         gradient = 0.4
+        print(distance_diff)
         zeros_component = math.exp(-1 * gradient * distance_diff)
         distance_component = math.exp(-1 * gradient * abs(distance_1 - distance_2))
         return (distance_component - zeros_component) / (1 - zeros_component)
