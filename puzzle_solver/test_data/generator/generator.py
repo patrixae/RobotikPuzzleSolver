@@ -21,7 +21,21 @@ class Generator:
         edges_h = self.generate_horizontal_edges(corners)
         edges_v = self.generate_vertical_edges(corners)
         pieces = self.generate_puzzle_pieces(edges_h, edges_v)
+        pieces = self.flip_y(pieces)
         return Puzzle(pieces)
+
+    @staticmethod
+    def flip_y(pieces: list[PuzzlePiece]) -> list[PuzzlePiece]:
+        new_pieces: list[PuzzlePiece] = []
+        for piece in pieces:
+            edges = [
+                Edge([Point(point.x, -point.y) for point in edge.points], edge.id)
+                for edge in piece.edges
+            ]
+            edges[1].points = list(reversed(edges[1].points))
+            edges[3].points = list(reversed(edges[3].points))
+            new_pieces.append(PuzzlePiece(edges, piece.id))
+        return new_pieces
 
     def __generate_corner(self, row_nr: int, col_nr: int) -> Point:
         x: float = col_nr * PUZZLE_WIDTH
@@ -84,10 +98,10 @@ class Generator:
         self, edges_h: list[list[Edge]], edges_v: list[list[Edge]]
     ) -> list[PuzzlePiece]:
         return [
-            self.generate_puzzle_pice(i, edges_h, edges_v) for i in range(self.rows * self.cols)
+            self.generate_puzzle_piece(i, edges_h, edges_v) for i in range(self.rows * self.cols)
         ]
 
-    def generate_puzzle_pice(
+    def generate_puzzle_piece(
         self, number: int, edges_h: list[list[Edge]], edges_v: list[list[Edge]]
     ) -> PuzzlePiece:
         """0 indexed starting at 0,0"""

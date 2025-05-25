@@ -1,6 +1,7 @@
 # Non python stuff
 results/
 test_results/
+data/
 
 
 # Byte-compiled / optimized / DLL files
@@ -179,3 +180,4 @@ cython_debug/
 .pypirc
 
 .DS_Store
+.idea/

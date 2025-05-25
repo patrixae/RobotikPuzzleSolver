@@ -1,4 +1,5 @@
 import math
+import math
 from dataclasses import dataclass
 from typing import Iterator, Literal, Optional
 import random
@@ -53,6 +54,9 @@ class PuzzlePiece:
     @property
     def left_edge(self) -> Edge:
         return self.edges[3]
+
+    def get_rotation_in_rad(self) -> float:
+        return math.radians(90 * self._rotation)
 
     def get_rotation_in_rad(self) -> float:
         return math.radians(90 * self._rotation)
@@ -144,6 +148,9 @@ class PuzzlePiece:
 
     def __repr__(self) -> str:
         return str(self)
+
+    def __hash__(self) -> int:
+        return hash(self.id)
 
     def __hash__(self) -> int:
         return hash(self.id)
