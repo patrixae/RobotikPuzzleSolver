@@ -1,7 +1,9 @@
 from dataclasses import dataclass
+from pathlib import Path
+import pickle
 from typing import Callable, cast
-import numpy as np  # type: ignore
-from numpy.typing import NDArray  # type: ignore
+import numpy as np
+from numpy.typing import NDArray
 from puzzle_solver.model import Edge, PuzzlePiece, Puzzle, EdgeType
 from puzzle_solver.model.edge_index import EdgeIndex, to_edge_index
 
@@ -36,6 +38,8 @@ class EdgeMatchMatrix:
             self.piece_ids.add(edge1.piece_id)
             self.meta_data_by_index.append(edge1)
             for j, edge2 in enumerate(edges):
+                if i == j:
+                    continue
                 prob: float = matcher(edge1.edge, edge2.edge)
                 self.matrix[i][j] = prob
 
@@ -54,7 +58,7 @@ def create_edge_match_matrix(
 
 
 def create_edge_match_matrices(
-    edge_matcher: Callable[[Edge, Edge], float], puzzle: Puzzle
+    edge_matcher: Callable[[Edge, Edge], float], puzzle: Puzzle, serialize: bool = False
 ) -> tuple[EdgeMatchMatrix, EdgeMatchMatrix]:
     """Returns two EdgeMatchMatrices one for Frame Edges and one for inner ones"""
     inner: list[EdgeAttributes] = []
@@ -84,4 +88,15 @@ def create_edge_match_matrices(
                 raise TypeError("Piece with more than two frame borders")
         else:  # No frame edges -> all inner
             inner += piece_attributes
-    return (EdgeMatchMatrix(edge_matcher, frame), EdgeMatchMatrix(edge_matcher, inner))
+    edge_match_matrices = (
+        EdgeMatchMatrix(edge_matcher, frame),
+        EdgeMatchMatrix(edge_matcher, inner),
+    )
+    if serialize:
+        # serialize and store the edge match matrix
+        path = Path("data/edge_match_matrices.pkl")
+        path.parent.mkdir(parents=True, exist_ok=True)
+
+        with open(path, "wb") as f:
+            pickle.dump(edge_match_matrices, f)
+    return edge_match_matrices
