@@ -5,6 +5,7 @@ import numpy as np
 import pandas as pd
 from numpy._typing import NDArray
 
+from eval.eval_ground_truth import GroundTruth
 from puzzle_solver.edge_matcher.composite_edge_matcher import instantiate
 from puzzle_solver.edge_matcher.edge_match_algorithm import EdgeMatchingAlgorithm
 from puzzle_solver.edge_matcher.edge_match_matrix import create_edge_match_matrix, EdgeMatchMatrix
@@ -12,7 +13,7 @@ import plotly.graph_objects as go
 
 from puzzle_solver.model import Puzzle
 from puzzle_solver.file_parser import get_puzzle as get_parsed_puzzle
-from eval_ground_truth import GroundTruth
+
 
 
 class EdgeMatchAlgoEval:
