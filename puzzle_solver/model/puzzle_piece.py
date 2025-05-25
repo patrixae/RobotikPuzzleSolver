@@ -61,18 +61,6 @@ class PuzzlePiece:
     def get_edge_ids(self) -> list[str]:
         return [it.id for it in self.edges]
 
-    # def get_top_edge_vertices(self) -> list[Point]:
-    #     return [self.vertices[0], self.vertices[1]]
-    #
-    # def get_right_edge_vertices(self) -> list[Point]:
-    #     return [self.vertices[1], self.vertices[2]]
-    #
-    # def get_bottom_edge_vertices(self) -> list[Point]:
-    #     return [self.vertices[2], self.vertices[3]]
-    #
-    # def get_left_edge_vertices(self) -> list[Point]:
-    #     return [self.vertices[3], self.vertices[0]]
-
     def get_middle_point(self) -> Point:
         if self._middle_point:
             return self._middle_point
