@@ -12,7 +12,7 @@ class EdgeDistanceEdgeMatcher(EdgeMatcher):
 
     def __init__(self, edges: list[Edge]):
         self.compute_distance_diff(edges)
-        self.match_function = ExponentialMatchFunction()
+        self.match_function: MatchFunction = ExponentialMatchFunction()
         self.counter = 0
 
     def match(self, edge1: Edge, edge2: Edge) -> float:
@@ -50,9 +50,6 @@ class EdgeDistanceEdgeMatcher(EdgeMatcher):
             (vertices[0].y - vertices[1].y) ** 2 + (vertices[0].x - vertices[1].x) ** 2
         )
         return distance
-
-    def calculate_hight(self, edge: Edge) -> float:
-        pass
 
     def straight_edge(self) -> Edge:
         raise NotImplementedError

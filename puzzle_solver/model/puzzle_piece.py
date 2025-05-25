@@ -117,16 +117,24 @@ class PuzzlePiece:
         self.edges[3].points = list(reversed(self.edges[3].points))
 
     def get_top_edge_vertices(self) -> list[Point]:
-        return [self.vertices[0], self.vertices[1]]
+        if self.vertices:
+            return [self.vertices[0], self.vertices[1]]
+        return []
 
     def get_right_edge_vertices(self) -> list[Point]:
-        return [self.vertices[1], self.vertices[2]]
+        if self.vertices:
+            return [self.vertices[1], self.vertices[2]]
+        return []
 
     def get_bottom_edge_vertices(self) -> list[Point]:
-        return [self.vertices[2], self.vertices[3]]
+        if self.vertices:
+            return [self.vertices[2], self.vertices[3]]
+        return []
 
     def get_left_edge_vertices(self) -> list[Point]:
-        return [self.vertices[3], self.vertices[0]]
+        if self.vertices:
+            return [self.vertices[3], self.vertices[0]]
+        return []
 
     def __iter__(self) -> Iterator[Edge]:
         yield from self.edges
