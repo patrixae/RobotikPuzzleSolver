@@ -14,8 +14,6 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         """
 
         # Step 1: Create binary masks
-        edge1.normalize()
-        edge2.normalize()
         mask1: NDArray[np.uint8] = self.to_binary_mask(edge1)
         mask2: NDArray[np.uint8] = self.to_binary_mask(edge2)
 
@@ -56,7 +54,6 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         total_pixels = cropped_xor_result.size
         mismatched_pixels = np.count_nonzero(cropped_xor_result)
         score = (mismatched_pixels / total_pixels) ** 6
-        print(edge1.id, edge2.id, score)
         return score
 
     @staticmethod
@@ -87,8 +84,8 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         """
         Extracts a rectangular window from the binary mask image, aligned with the given edge.
         """
-        if edge.hough_vertices is None:
-            raise ValueError(f"Edge {edge.id} has no hough_vertices.")
+        if not edge.hough_vertices:
+            raise ValueError("There are no Hough Vertices set")
         p1, p2 = edge.hough_vertices
 
         pt1 = np.array([p1.x, p1.y], dtype=np.float32)

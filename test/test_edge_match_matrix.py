@@ -6,9 +6,9 @@ from puzzle_solver.edge_matcher.edge_match_matrix import EdgeMatchMatrix
 from puzzle_solver.test_data.generator import Generator
 from puzzle_solver.edge_matcher import (
     CompositeEdgeMatcher,
-    EdgeMatchingAlgorithm,
     create_edge_match_matrices,
 )
+from puzzle_solver.edge_matcher.edge_match_algorithm import EdgeMatchingAlgorithm
 from puzzle_solver.test_data.test_data import get_puzzle
 
 

@@ -164,8 +164,8 @@ class Edge:
         self.points = [Point(p.x, abs(p.y)) for p in self.points]
 
     def get_edge_length(self) -> float:
-        if self.hough_vertices is None or len(self.hough_vertices) != 2:
-            return 0.0
+        if not self.hough_vertices:
+            raise ValueError("There are no Hough Vertices set.")
         p1, p2 = self.hough_vertices
         dx = p2.x - p1.x
         dy = p2.y - p1.y
@@ -182,7 +182,7 @@ class Edge:
         return Edge(
             [p1 - p2 for p1, p2 in zip(self.points, other.points)],
             f"{self.id} - {other.id}",
-            self.piece_id,
+            piece_id=self.piece_id,
         )
 
     def __str__(self) -> str:

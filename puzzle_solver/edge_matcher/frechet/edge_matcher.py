@@ -17,6 +17,7 @@ class FrechetEdgeMatcher(EdgeMatcher):
         :param edge2: Fixation edge to bes matched too.
         :return: float value indicating the similarity between the two edges/their points.
         """
+        # pylint: disable=duplicate-code
         edge1.normalize()
         edge2.normalize()
         if edge1.equidistant_edge is None:

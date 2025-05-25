@@ -6,7 +6,7 @@ from puzzle_solver.model import Point
 
 def create_edge(coordinates, id_="test_edge"):
     points = [Point(x, y) for (x, y) in coordinates]
-    return Edge(points=points, id_=id_)
+    return Edge(points=points, id_=id_, piece_id="p11")
 
 
 class TestFrechetEdgeMatcher(unittest.TestCase):

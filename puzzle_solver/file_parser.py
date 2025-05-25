@@ -19,12 +19,11 @@ def get_hough_points(edge_id: str, hough_vertices: List[Point]) -> List[Point]:
         return [hough_vertices[2], hough_vertices[3]]
     if edge_id == "edge_left":
         return [hough_vertices[3], hough_vertices[0]]
-    return []
+
+    raise ValueError(f"Not a valid edge id {edge_id}")
 
 
-def get_edge(
-    raw_edge: dict[str, Any], piece_id: str, hough_vertices: List[Point]  # type: ignore
-) -> Edge:
+def get_edge(raw_edge: dict[str, Any], piece_id: str, hough_vertices: List[Point]) -> Edge:
     return Edge(
         hough_vertices=get_hough_points(raw_edge["edge_id"], hough_vertices=hough_vertices),
         points=[get_point(raw_point) for raw_point in raw_edge["control_points"]],
