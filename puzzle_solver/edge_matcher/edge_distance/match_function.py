@@ -1,9 +1,11 @@
+from abc import abstractmethod
 import math
 
 
 class MatchFunction:
+    @abstractmethod
     def calculate_match(self, distance_1: float, distance_2: float, distance_diff: float) -> float:
-        return 0
+        pass
 
 
 class LinearMatchFunction(MatchFunction):
