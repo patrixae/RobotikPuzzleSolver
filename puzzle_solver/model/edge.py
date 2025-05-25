@@ -157,7 +157,7 @@ class Edge:
         self.points = [Point(p.x, abs(p.y)) for p in self.points]
 
     def get_edge_length(self) -> float:
-        if self.vertices and len(self.vertices)==2:
+        if self.vertices and len(self.vertices) == 2:
             p1 = self.vertices[0]  # pylint: disable=unsubscriptable-object
             p2 = self.vertices[1]  # pylint: disable=unsubscriptable-object
             dx = p2.x - p1.x
