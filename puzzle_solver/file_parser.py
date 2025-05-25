@@ -20,7 +20,7 @@ def get_edge(raw_edge: dict[str, Any], piece_id: str) -> Edge:  # type: ignore
 def get_piece(raw_piece: dict[str, Any]) -> PuzzlePiece:  # type: ignore
     piece_id = raw_piece["texture_path"][-7:-4]
     return PuzzlePiece(
-        id=piece_id,
+        piece_id=piece_id,
         edges=[get_edge(raw_edge, piece_id) for raw_edge in raw_piece["geometry"]["contour"]],
         middle_point=get_point(raw_piece["geometry"]["centroid"]),
         image_path=raw_piece["texture_path"],

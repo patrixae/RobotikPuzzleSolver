@@ -160,10 +160,13 @@ class Edge:
         return self.vertices
 
     def get_edge_length(self) -> float:
-        p1, p2 = self.get_edge_vertices()
-        dx = p2.x - p1.x
-        dy = p2.y - p1.y
-        return (dx**2 + dy**2) ** 0.5
+        if self.vertices:
+            p1 = self.vertices[0]
+            p2 = self.vertices[1]
+            dx = p2.x - p1.x
+            dy = p2.y - p1.y
+            return (dx**2 + dy**2) ** 0.5
+        return 0.0
 
     def __iter__(self) -> Iterator[Point]:
         yield from self.points

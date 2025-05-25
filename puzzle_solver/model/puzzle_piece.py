@@ -21,15 +21,14 @@ class PuzzlePiece:
     def __init__(
         self,
         edges: list[Edge],
-        id: str,
+        piece_id: str,
         middle_point: Optional[Point] = None,
         image_path: str = "",
         vertices: Optional[list[Point]] = None,
         rotation: Literal[0, 1, 2, 3] = 0,
-
     ):
         self.edges = edges
-        self.id = id
+        self.id = piece_id
         self.image_path = image_path
         self.vertices = vertices
         self._rotation = rotation
