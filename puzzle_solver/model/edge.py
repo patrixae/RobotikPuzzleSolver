@@ -159,7 +159,7 @@ class Edge:
     def get_edge_length(self) -> float:
         if self.vertices is not Optional:
             p1 = self.vertices[0] # pylint: disable=unsubscriptable-object
-            p2 = self.vertices[1] # ignore typing
+            p2 = self.vertices[1] # pylint: disable=unsubscriptable-object
             dx = p2.x - p1.x
             dy = p2.y - p1.y
             return (dx**2 + dy**2) ** 0.5

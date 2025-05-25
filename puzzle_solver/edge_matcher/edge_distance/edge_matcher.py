@@ -45,7 +45,7 @@ class EdgeDistanceEdgeMatcher(EdgeMatcher):
         print(self.distance_diff)
 
     def calculate_distance(self, edge: Edge) -> float:
-        vertices = edge.get_edge_vertices()
+        vertices = edge.vertices
         distance = math.sqrt(
             (vertices[0].y - vertices[1].y) ** 2 + (vertices[0].x - vertices[1].x) ** 2
         )
