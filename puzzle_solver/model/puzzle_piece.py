@@ -21,14 +21,14 @@ class PuzzlePiece:
     def __init__(
         self,
         edges: list[Edge],
-        id: str,
+        middle_point: Optional[Point] = None,
         image_path: str = "",
         vertices: Optional[list[Point]] = None,
         rotation: Literal[0, 1, 2, 3] = 0,
-        middle_point: Optional[Point] = None,
+        _id: str,
     ):
         self.edges = edges
-        self._id = id
+        self._id = _id
         self.image_path = image_path
         self.vertices = vertices
         self._rotation = rotation
@@ -141,13 +141,10 @@ class PuzzlePiece:
         yield from self.edges
 
     def __str__(self) -> str:
-        return self.id
+        return self._id
 
     def __repr__(self) -> str:
         return str(self)
 
     def __hash__(self) -> int:
-        return hash(self.id)
-
-    def __hash__(self) -> int:
-        return hash(self.id)
+        return hash(self._id)

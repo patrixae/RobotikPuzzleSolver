@@ -17,13 +17,13 @@ class EdgeType(Enum):
 
 
 class Edge:
-    def __init__(self, points: list[Point], id_: str, vertices: List[Point]):
+    def __init__(self, points: list[Point], id_: str):
         self.points: list[Point] = points
         self._id: str = id_
         self.type: EdgeType = self._edge_type()
         self.mask: Optional[NDArray[np.uint8]] = None
         self.equidistant_edge: Optional[Edge] = None
-        self.vertices = vertices
+        self.vertices: list[Point] = None
 
     def _edge_type(self) -> EdgeType:
         """Determine type based on deviation from line"""
