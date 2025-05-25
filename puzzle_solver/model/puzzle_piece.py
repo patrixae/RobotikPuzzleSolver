@@ -17,7 +17,7 @@ class PuzzlePiece:
     _rotation: Literal[0, 1, 2, 3] = 0
     _middle_point: Point | None = None
 
-    # pylint: disable=too-many-arguments
+    # pylint: disable=too-many-positional-arguments
     def __init__(
         self,
         edges: list[Edge],

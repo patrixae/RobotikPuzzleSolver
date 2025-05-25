@@ -23,7 +23,7 @@ class Edge:
         self.type: EdgeType = self._edge_type()
         self.mask: Optional[NDArray[np.uint8]] = None
         self.equidistant_edge: Optional[Edge] = None
-        self.vertices: list[Point] = None
+        self.vertices: Optional[list[Point]] = None
 
     def _edge_type(self) -> EdgeType:
         """Determine type based on deviation from line"""
@@ -160,7 +160,7 @@ class Edge:
         return self.vertices
 
     def get_edge_length(self) -> float:
-        if self.vertices:
+        if self.vertices is list:
             p1 = self.vertices[0]
             p2 = self.vertices[1]
             dx = p2.x - p1.x
