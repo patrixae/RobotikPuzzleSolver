@@ -25,6 +25,7 @@ class EdgeMatchingAlgorithm(Enum):
     EDGEDISTANCE = "EDGEDISTANCE"
 
 
+# pylint: disable=too-many-return-statements
 def instantiate(alg: EdgeMatchingAlgorithm, puzzle: Puzzle) -> EdgeMatcher:
     """Returns the corresponding EdgeMatcher"""
     match EdgeMatchingAlgorithm(alg):

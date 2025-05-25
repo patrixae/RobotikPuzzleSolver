@@ -1,5 +1,5 @@
 import json
-from typing import Any, Dict, List
+from typing import Any, List
 from puzzle_solver.model import Puzzle, PuzzlePiece, Edge, Point
 
 
@@ -19,24 +19,32 @@ def get_hough_points(edge_id: str, hough_vertices: List[Point]) -> List[Point]:
         return [hough_vertices[2], hough_vertices[3]]
     if edge_id == "edge_left":
         return [hough_vertices[3], hough_vertices[0]]
+    return []
 
 
-def get_edge(raw_edge: dict[str, Any], piece_id, hough_vertices: List[Point]) -> Edge:  # type: ignore
+def get_edge(
+    raw_edge: dict[str, Any], piece_id: str, hough_vertices: List[Point]  # type: ignore
+) -> Edge:
     return Edge(
         hough_vertices=get_hough_points(raw_edge["edge_id"], hough_vertices=hough_vertices),
         points=[get_point(raw_point) for raw_point in raw_edge["control_points"]],
         id_=f"{piece_id}_{raw_edge['edge_id']}",
-        piece_id=piece_id
+        piece_id=piece_id,
     )
 
 
 def get_piece(raw_piece: dict[str, Any]) -> PuzzlePiece:  # type: ignore
     # Todo: Wont work with more then 2 identifiers
     piece_id = raw_piece["texture_path"].split("/")[-1][:-4]
-    hough_vertices = [Point(x=vertex["x"], y=vertex["y"]) for vertex in raw_piece["geometry"]["vertices"]]
+    hough_vertices = [
+        Point(x=vertex["x"], y=vertex["y"]) for vertex in raw_piece["geometry"]["vertices"]
+    ]
     return PuzzlePiece(
         id=piece_id,
-        edges=[get_edge(raw_edge, piece_id, hough_vertices) for raw_edge in raw_piece["geometry"]["contour"]],
+        edges=[
+            get_edge(raw_edge, piece_id, hough_vertices)
+            for raw_edge in raw_piece["geometry"]["contour"]
+        ],
         vertices=hough_vertices,
         _middle_point=get_point(raw_piece["geometry"]["centroid"]),
         image_path=raw_piece["texture_path"],

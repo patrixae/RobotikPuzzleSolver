@@ -2,6 +2,7 @@ from typing import Tuple, List
 
 from frechetdist import frdist
 
+# pylint: disable=duplicate-code
 # pylint: disable=R0401
 from puzzle_solver.edge_matcher import EdgeMatcher
 from puzzle_solver.model import Edge
@@ -27,4 +28,3 @@ class FrechetEdgeMatcher(EdgeMatcher):
         distance: float = frdist(coords1, coords2)
         normalized_similarity: float = 1 / (1 + distance)
         return normalized_similarity
-

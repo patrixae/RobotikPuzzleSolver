@@ -74,7 +74,9 @@ def main() -> None:
 
     edge_matcher = CompositeEdgeMatcher(args.edge_matcher, puzzle)
     piece_matcher = PieceMatcherImpl(edge_matcher)
-    BottomUpSolver(piece_matcher, puzzle, Edge([], "straight"))  # todo give straight edge to solver
+    BottomUpSolver(
+        piece_matcher, puzzle, Edge([], "straight", "straight_piece_id")
+    )  # todo give straight edge to solver
 
 
 if __name__ == "__main__":

@@ -3,6 +3,8 @@ import numpy as np
 
 # pylint: disable=R0401
 # pylint: disable=no-member
+# pylint: disable=duplicate-code
+
 from puzzle_solver.edge_matcher import EdgeMatcher
 from puzzle_solver.model import Edge
 

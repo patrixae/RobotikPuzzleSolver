@@ -1,12 +1,9 @@
-from typing import Tuple
-
 import cv2
 import numpy as np
 from numpy.typing import NDArray  # type: ignore
 
 from puzzle_solver.edge_matcher import EdgeMatcher
-from puzzle_solver.file_parser import get_puzzle
-from puzzle_solver.model import Edge, Point
+from puzzle_solver.model import Edge
 
 
 class ImageBitmapEdgeMatcher(EdgeMatcher):
@@ -22,7 +19,6 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         mask1: NDArray[np.uint8] = self.to_binary_mask(edge1)
         mask2: NDArray[np.uint8] = self.to_binary_mask(edge2)
 
-
         # Step 2: Extract edge windows
         length1: float = edge1.get_edge_length()
         length2: float = edge2.get_edge_length()
@@ -31,10 +27,10 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         height2: float = self.determine_window_height(edge2)
         window_height: int = int(max(height1, height2)) + 50
 
-        extracted_mask1= self.extract_edge_window_from_mask(
+        extracted_mask1 = self.extract_edge_window_from_mask(
             mask1, edge1, window_width, window_height
         )
-        extracted_mask2= self.extract_edge_window_from_mask(
+        extracted_mask2 = self.extract_edge_window_from_mask(
             mask2, edge2, window_width, window_height
         )
 
@@ -60,7 +56,7 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         total_pixels = cropped_xor_result.size
         mismatched_pixels = np.count_nonzero(cropped_xor_result)
         score = (mismatched_pixels / total_pixels) ** 6
-        print(edge1.id , edge2.id,  score)
+        print(edge1.id, edge2.id, score)
         return score
 
     @staticmethod
@@ -87,10 +83,12 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         edge: Edge,
         window_width: int,
         window_height: int,
-    ) -> Tuple[NDArray[np.uint8]]:  # Rückgabe auch uint8
+    ) -> NDArray[np.uint8]:  # Rückgabe auch uint8
         """
         Extracts a rectangular window from the binary mask image, aligned with the given edge.
         """
+        if edge.hough_vertices is None:
+            raise ValueError(f"Edge {edge.id} has no hough_vertices.")
         p1, p2 = edge.hough_vertices
 
         pt1 = np.array([p1.x, p1.y], dtype=np.float32)
@@ -131,7 +129,7 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
             mask, m, output_size, flags=cv2.INTER_NEAREST  # pylint: disable=no-member
         )
 
-        return warped # type: ignore
+        return warped  # type: ignore
 
     @staticmethod
     def crop_center_window(
@@ -159,6 +157,6 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         """
         Determines the required height of the window to capture the full curvature of the edge.
         """
-        max_y = max([p.y for p in edge.get_points()])
+        max_y = max([p.y for p in edge.get_points()])  # pylint: disable=consider-using-generator
         padding = 0
         return max_y * 2 + padding

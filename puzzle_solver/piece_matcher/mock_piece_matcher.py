@@ -18,7 +18,7 @@ class MockPieceMatcher(PieceMatcher):
         self.straight_edge_probabilities = compute_straight_edge_probabilities(edges)
 
     def get_straight_edge(self) -> Edge:
-        e = StraightEdge([], "straight")
+        e = StraightEdge([], "straight", piece_id="generated")
         e.type = EdgeType.OUTER
         return e
 
