@@ -1,5 +1,4 @@
 import math
-import math
 from dataclasses import dataclass
 from typing import Iterator, Literal, Optional
 import random
@@ -12,12 +11,13 @@ from .point import Point
 @dataclass
 class PuzzlePiece:
     edges: list[Edge]
-    id: str
     image_path: str = ""
     vertices: list[Point] | None = None
+    _id: str
     _rotation: Literal[0, 1, 2, 3] = 0
     _middle_point: Point | None = None
 
+    # pylint: disable=too-many-arguments
     def __init__(
         self,
         edges: list[Edge],
@@ -28,7 +28,7 @@ class PuzzlePiece:
         middle_point: Optional[Point] = None,
     ):
         self.edges = edges
-        self.id = id
+        self._id = id
         self.image_path = image_path
         self.vertices = vertices
         self._rotation = rotation
