@@ -38,7 +38,7 @@ def instantiate(alg: EdgeMatchingAlgorithm, puzzle: Puzzle) -> EdgeMatcher:
         case EdgeMatchingAlgorithm.NEAREST_NEIGHBOR:
             return MaxPointDistanceEdgeMatcher()
         case EdgeMatchingAlgorithm.EDGEDISTANCE:
-            return EdgeDistanceEdgeMatcher(puzzle)
+            return EdgeDistanceEdgeMatcher(puzzle.get_edges())
         case _:
             raise ValueError(f"Unknown instantiation type {alg}")
 
