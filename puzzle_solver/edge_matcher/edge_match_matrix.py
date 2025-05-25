@@ -1,11 +1,10 @@
 from dataclasses import dataclass
 from pathlib import Path
 import pickle
-from typing import Callable, cast, Optional
+from typing import Callable, cast
 import numpy as np
 from numpy.typing import NDArray
 
-from puzzle_solver.edge_matcher.edge_match_algorithm import EdgeMatchingAlgorithm
 from puzzle_solver.model import Edge, PuzzlePiece, Puzzle, EdgeType
 from puzzle_solver.model.edge_index import EdgeIndex, to_edge_index
 
@@ -26,7 +25,7 @@ class EdgeMatchMatrix:
         self,
         matcher: Callable[[Edge, Edge], float],
         edges: list[EdgeAttributes],
-        used_alg: Optional[EdgeMatchingAlgorithm] = None,
+        name: str = "Unnamed EdgeMatchMatrix",
     ):
         self.index_by_id: dict[str, int] = {}
         self.piece_ids: set[str] = set()
@@ -35,7 +34,7 @@ class EdgeMatchMatrix:
             NDArray[np.float32],
             np.zeros((len(edges), len(edges)), dtype=np.float32),
         )
-        self.used_alg: Optional[EdgeMatchingAlgorithm] = used_alg
+        self.name: str = name
         self._compute_edge_matrix(matcher, edges)
 
     def _compute_edge_matrix(
@@ -59,12 +58,12 @@ class EdgeMatchMatrix:
 def create_edge_match_matrix(
     edge_matcher: Callable[[Edge, Edge], float],
     puzzle: Puzzle,
-    used_alg: Optional[EdgeMatchingAlgorithm] = None,
+    name: str = "Unnamed EdgeMatchMatrix",
 ) -> EdgeMatchMatrix:
     return EdgeMatchMatrix(
         edge_matcher,
         [ea for piece in puzzle for ea in EdgeAttributes.from_piece(piece)],
-        used_alg=used_alg,
+        name=name,
     )
 
 
