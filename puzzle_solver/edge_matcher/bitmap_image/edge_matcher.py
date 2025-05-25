@@ -16,8 +16,6 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         """
 
         # Step 1: Create binary masks
-        edge1.normalize()
-        edge2.normalize()
         mask1: NDArray[np.uint8] = self.to_binary_mask(edge1)
         mask2: NDArray[np.uint8] = self.to_binary_mask(edge2)
         # cv2.imwrite(f'{edge1.id}.png', mask1)

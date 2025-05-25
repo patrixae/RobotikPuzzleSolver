@@ -63,7 +63,6 @@ class BitmapEdgeMatcher(EdgeMatcher):
         """
         if edge.mask is not None:
             return edge.mask
-        edge.normalize()
         points: List[Tuple[float, float]] = edge.get_edge_coordinates()
         xs, ys = zip(*points)
         # Closes the Polygon
