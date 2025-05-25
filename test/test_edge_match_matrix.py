@@ -1,8 +1,14 @@
 import pickle
+from pathlib import Path
 from typing import Tuple
 import unittest
 import random
-from puzzle_solver.edge_matcher.edge_match_matrix import EdgeMatchMatrix
+
+import numpy as np
+
+from puzzle_solver.edge_matcher.edge_distance.edge_matcher import EdgeDistanceEdgeMatcher
+from puzzle_solver.edge_matcher.edge_match_matrix import EdgeMatchMatrix, create_edge_match_matrix
+from puzzle_solver.model import Puzzle
 from puzzle_solver.test_data.generator import Generator
 from puzzle_solver.edge_matcher import (
     CompositeEdgeMatcher,
@@ -36,6 +42,18 @@ class TestEdgeMatchMatrix(unittest.TestCase):
         for ds in test_dims:
             with self.subTest(dim_x=ds[0], dim_y=ds[1]):
                 check_size(self, *ds)
+
+    def test_optimized_emm(self):
+        # This file contains the EdgeMatchMatrix before the method to create it
+        # was optimized to make use of its symmetry and supplied edge types.
+        # Calculations obviously need to be performed on same puzzle/edge data
+        with open("data/edge_match_matrix.pkl", "rb") as f:
+            original_emm: EdgeMatchMatrix = pickle.load(f)
+        with open("data/puzzle.pkl", "rb") as t:
+            puzzle: Puzzle = pickle.load(t)
+        em = EdgeDistanceEdgeMatcher(puzzle=puzzle)
+        new_emm: EdgeMatchMatrix = create_edge_match_matrix(edge_matcher=em.match, puzzle=puzzle)
+        self.assertTrue(np.array_equal(original_emm.matrix, new_emm.matrix))
 
     def test_serialization(self):
         puzzle = get_puzzle(5, 5, 42)
