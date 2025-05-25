@@ -1,6 +1,7 @@
 import os
 import matplotlib.pyplot as plot
 
+from puzzle_solver.edge_matcher.edge_match_matrix import EdgeMatchMatrix
 from puzzle_solver.model import PuzzlePiece
 from puzzle_solver.piece_placer import PlacedPiece
 
@@ -35,3 +36,35 @@ def plot_placed_puzzle(placed_pieces: dict[str, PlacedPiece], pieces: list[Puzzl
 
     save_plot(fig, filename)
     plot.close(fig)
+
+def plot_edge_match_heat_map(edge_match_matrix: EdgeMatchMatrix, file_name: str):
+    fig, ax = plot.subplots()
+    matrix: list[list[float]] = edge_match_matrix.matrix.tolist()  # type: ignore
+    ax.imshow(matrix)
+
+    # Show all ticks and label them with the respective list entries
+    labels = [edge_match_matrix.meta_data_by_index[i].edge.id for i in range(len(matrix))]
+    ax.set_xticks(
+        range(len(matrix)),
+        labels=labels,
+        rotation=90,
+        ha="right",
+        rotation_mode="anchor",
+        fontsize=2,
+    )
+    ax.set_yticks(range(len(matrix)), labels=labels, fontsize=2)
+
+    # Loop over data dimensions and create text annotations.
+    for i, row in enumerate(matrix):
+        for j, value in enumerate(row):
+            ax.text(
+                j,
+                i,
+                f".{round(float(value)*10)}",
+                ha="center",
+                va="center",
+                color="w",
+                fontsize=1,
+            )
+    fig.tight_layout()
+    save_plot(fig, f"heatmap-{file_name}", dpi=1000)
