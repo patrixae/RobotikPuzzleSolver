@@ -3,8 +3,9 @@ import math
 # pylint: disable=R0401
 from puzzle_solver.edge_matcher import EdgeMatcher
 from puzzle_solver.model import Edge
-from .match_function import MatchFunction, ExponentialMatchFunction
 from puzzle_solver.model import EdgeType
+from .match_function import MatchFunction, ExponentialMatchFunction
+
 
 
 class EdgeDistanceEdgeMatcher(EdgeMatcher):

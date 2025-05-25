@@ -58,9 +58,6 @@ class PuzzlePiece:
     def get_rotation_in_rad(self) -> float:
         return math.radians(90 * self._rotation)
 
-    def get_rotation_in_rad(self) -> float:
-        return math.radians(90 * self._rotation)
-
     def rotate_random_amount(self) -> None:
         self.rotate_n_times(random.randint(0, 3))
 
