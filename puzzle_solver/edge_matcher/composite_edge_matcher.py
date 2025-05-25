@@ -1,6 +1,6 @@
 import logging
-from enum import Enum
 
+from puzzle_solver.edge_matcher.edge_match_algorithm import EdgeMatchingAlgorithm
 from puzzle_solver.model import Edge
 from puzzle_solver.model.puzzle import Puzzle
 from .bitmap.edge_matcher import BitmapEdgeMatcher
@@ -11,18 +11,6 @@ from .euclidean.edge_matcher import MaxPointDistanceEdgeMatcher
 from .edge_distance.edge_matcher import EdgeDistanceEdgeMatcher
 from .mock.edge_matcher import MockEdgeMatcher
 from .edge_matcher import EdgeMatcher
-
-
-class EdgeMatchingAlgorithm(Enum):
-    """Enum containing the available Algorithms"""
-
-    MOCK = "MOCK"
-    NEAREST_NEIGHBOR = "NEAREST_NEIGHBOR"
-    BITMAP = "BITMAP"
-    BITMAP_IMAGE = "BITMAP_IMAGE"
-    HAUSDORFF = "HAUSDORFF"
-    FRECHET = "FRECHET"
-    EDGEDISTANCE = "EDGEDISTANCE"
 
 
 def instantiate(alg: EdgeMatchingAlgorithm, puzzle: Puzzle) -> EdgeMatcher:

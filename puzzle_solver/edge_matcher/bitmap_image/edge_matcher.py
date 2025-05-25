@@ -4,7 +4,7 @@ import cv2
 import numpy as np
 from numpy.typing import NDArray  # type: ignore
 
-from puzzle_solver.edge_matcher import EdgeMatcher
+from puzzle_solver.edge_matcher.edge_matcher import EdgeMatcher
 from puzzle_solver.model import Edge, Point
 
 

@@ -5,7 +5,7 @@ from typing import Callable, cast, Optional
 import numpy as np
 from numpy.typing import NDArray
 
-from puzzle_solver.edge_matcher import EdgeMatchingAlgorithm
+from puzzle_solver.edge_matcher.edge_match_algorithm import EdgeMatchingAlgorithm
 from puzzle_solver.model import Edge, PuzzlePiece, Puzzle, EdgeType
 from puzzle_solver.model.edge_index import EdgeIndex, to_edge_index
 

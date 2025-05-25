@@ -6,7 +6,7 @@ import pandas as pd
 from numpy._typing import NDArray
 
 from puzzle_solver.edge_matcher.composite_edge_matcher import instantiate
-from puzzle_solver.edge_matcher.composite_edge_matcher import EdgeMatchingAlgorithm
+from puzzle_solver.edge_matcher.edge_match_algorithm import EdgeMatchingAlgorithm
 from puzzle_solver.edge_matcher.edge_match_matrix import create_edge_match_matrix, EdgeMatchMatrix
 import plotly.graph_objects as go
 
