@@ -7,7 +7,6 @@ from puzzle_solver.model import EdgeType
 from .match_function import MatchFunction, ExponentialMatchFunction
 
 
-
 class EdgeDistanceEdgeMatcher(EdgeMatcher):
     distance_diff = 0.0
 
