@@ -156,13 +156,10 @@ class Edge:
         """Moves every point above the x axis"""
         self.points = [Point(p.x, abs(p.y)) for p in self.points]
 
-    def get_edge_vertices(self) -> List[Point]:  # toDo: Error Warnung rausnehmen oder umformulieren
-        return self.vertices
-
     def get_edge_length(self) -> float:
-        if self.vertices is list:
-            p1 = self.vertices[0]
-            p2 = self.vertices[1]
+        if self.vertices is not Optional:
+            p1 = self.vertices[0] # pylint: disable=unsubscriptable-object
+            p2 = self.vertices[1] # ignore typing
             dx = p2.x - p1.x
             dy = p2.y - p1.y
             return (dx**2 + dy**2) ** 0.5
