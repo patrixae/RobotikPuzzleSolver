@@ -34,12 +34,12 @@ class EdgeMatchAlgoEval:
         for edge_match_algorithm in self.edge_match_algorithms:
             edge_matcher = instantiate(alg=edge_match_algorithm, puzzle=self.puzzle)
             emm: EdgeMatchMatrix = create_edge_match_matrix(edge_matcher=edge_matcher.match, puzzle=self.puzzle,
-                                                            used_alg=edge_match_algorithm)
+                                                            name=edge_match_algorithm.name)
             emms.append(emm)
         return emms
 
     def calculate_overall_accuracy(self, emm: EdgeMatchMatrix) -> Dict[str, float]:
-        print(f"Accuracy for {emm.used_alg.value}")
+        print(f"Accuracy for {emm.name}")
         df = self.get_df_from_emm(emm=emm)
         top1_count = 0
         top5_count = 0
@@ -78,7 +78,7 @@ class EdgeMatchAlgoEval:
         matrix: NDArray[np.float64] = matrix / len(emms)
         composite_emm: EdgeMatchMatrix = copy(emms[0])
         composite_emm.matrix = matrix
-        composite_emm.used_alg = EdgeMatchingAlgorithm.MOCK
+        composite_emm.name = EdgeMatchingAlgorithm.MOCK.name
         self.emms.append(composite_emm)
         return composite_emm
 
@@ -155,7 +155,7 @@ class EdgeMatchAlgoEval:
                 y=1.15,
                 yanchor="top"
             )],
-            title=f'Histogram for {edge_match_matrix.used_alg.value}',
+            title=f'Histogram for {edge_match_matrix.name}',
             xaxis_title='EdgeID',
             yaxis_title='Similarity',
             height=500,

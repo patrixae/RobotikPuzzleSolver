@@ -26,7 +26,7 @@ class EdgeMatchMatrix:
         self,
         matcher: Callable[[Edge, Edge], float],
         edges: list[EdgeAttributes],
-        used_alg: Optional[EdgeMatchingAlgorithm] = None,
+        name: str = "Unnamed EdgeMatchMatrix",
     ):
         self.index_by_id: dict[str, int] = {}
         self.piece_ids: set[str] = set()
@@ -35,7 +35,7 @@ class EdgeMatchMatrix:
             NDArray[np.float32],
             np.zeros((len(edges), len(edges)), dtype=np.float32),
         )
-        self.used_alg: Optional[EdgeMatchingAlgorithm] = used_alg
+        self.name: str = name
         self._compute_edge_matrix(matcher, edges)
 
     def _compute_edge_matrix(
@@ -59,12 +59,12 @@ class EdgeMatchMatrix:
 def create_edge_match_matrix(
     edge_matcher: Callable[[Edge, Edge], float],
     puzzle: Puzzle,
-    used_alg: Optional[EdgeMatchingAlgorithm] = None,
+    name: str = "Unnamed EdgeMatchMatrix",
 ) -> EdgeMatchMatrix:
     return EdgeMatchMatrix(
         edge_matcher,
         [ea for piece in puzzle for ea in EdgeAttributes.from_piece(piece)],
-        used_alg=used_alg,
+        name=name,
     )
 
 
