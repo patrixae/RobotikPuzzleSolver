@@ -44,17 +44,17 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
             extracted_mask2.shape[1] // 2,
             extracted_mask2.shape[0] // 2,
         )
-        rotation_matrix = cv2.getRotationMatrix2D(rot_center, 180, 1.0)  # pylint: disable=no-member
-        rotated_mask2 = cv2.warpAffine(  # pylint: disable=no-member
+        rotation_matrix = cv2.getRotationMatrix2D(rot_center, 180, 1.0)
+        rotated_mask2 = cv2.warpAffine(
             extracted_mask2,
             rotation_matrix,
             (extracted_mask2.shape[1], extracted_mask2.shape[0]),
-            flags=cv2.INTER_NEAREST,  # pylint: disable=no-member
+            flags=cv2.INTER_NEAREST,
             borderValue=(0, 0, 0),
         )
         # cv2.imwrite(f'{edge2.id}_rot.png', rotated_mask2)
         # Step 4: XOR comparison
-        xor_result = cv2.bitwise_xor(extracted_mask1, rotated_mask2)  # pylint: disable=no-member
+        xor_result = cv2.bitwise_xor(extracted_mask1, rotated_mask2)
         # cv2.imwrite(f'xor.png', xor_result)
         # Step 5: Calculate score from a cropped center window
         cropped_xor_result = self.crop_center_window(xor_result)  # type: ignore
@@ -73,12 +73,10 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
             raise ValueError("Edge is not associated with a PuzzlePiece.")
         # Temporary debugging fix for image path
         image_path = f"../sample_data/sample_01/images/{edge.piece_id}.png"
-        img = cv2.imread(image_path, cv2.IMREAD_UNCHANGED)  # pylint: disable=no-member
+        img = cv2.imread(image_path, cv2.IMREAD_UNCHANGED)
 
-        gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)  # pylint: disable=no-member
-        _, mask = cv2.threshold(  # pylint: disable=no-member
-            gray, 41, 255, cv2.THRESH_BINARY  # pylint: disable=no-member
-        )
+        gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+        _, mask = cv2.threshold(gray, 41, 255, cv2.THRESH_BINARY)
 
         return mask  # type: ignore
 
@@ -129,20 +127,14 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
             dtype=np.float32,
         )
 
-        m = cv2.getPerspectiveTransform(src_quad, dst_quad)  # pylint: disable=no-member
-        warped = cv2.warpPerspective(  # pylint: disable=no-member
-            mask, m, output_size, flags=cv2.INTER_NEAREST  # pylint: disable=no-member
-        )
+        m = cv2.getPerspectiveTransform(src_quad, dst_quad)
+        warped = cv2.warpPerspective(mask, m, output_size, flags=cv2.INTER_NEAREST)
 
         start_transformed_arr = np.array([[pt1]], dtype=np.float32)
         end_transformed_arr = np.array([[pt2_scaled]], dtype=np.float32)
 
-        start_transformed = cv2.perspectiveTransform(  # pylint: disable=no-member
-            start_transformed_arr, m
-        )[0][0]
-        end_transformed = cv2.perspectiveTransform(  # pylint: disable=no-member
-            end_transformed_arr, m
-        )[0][0]
+        start_transformed = cv2.perspectiveTransform(start_transformed_arr, m)[0][0]
+        end_transformed = cv2.perspectiveTransform(end_transformed_arr, m)[0][0]
 
         start_point = Point(float(start_transformed[0]), float(start_transformed[1]))
         end_point = Point(float(end_transformed[0]), float(end_transformed[1]))
