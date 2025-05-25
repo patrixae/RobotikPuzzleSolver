@@ -10,7 +10,7 @@ from puzzle_solver.edge_matcher.composite_edge_matcher import EdgeMatchingAlgori
 from puzzle_solver.edge_matcher.edge_match_matrix import create_edge_match_matrix, EdgeMatchMatrix
 import plotly.graph_objects as go
 
-from puzzle_solver.model import Edge, Puzzle
+from puzzle_solver.model import Edge, Puzzle, EdgeType
 from puzzle_solver.file_parser import get_puzzle as get_parsed_puzzle
 
 
@@ -18,6 +18,7 @@ class GroundTruth:
     def __init__(self, puzzle: Puzzle):
         self.puzzle: Puzzle = puzzle
         self.fit_edges: Dict[Edge, Edge] = self.find_fitting_edges()
+        self.outer_edges_amount: int = 0
 
     def _parse_piece_id(self, piece_id):
         # Assumes format like p11 = row 1, column 1; max 9x9 grid
@@ -72,6 +73,7 @@ class GroundTruth:
                 matches["top"].append((piece.top_edge, piece_positions[top].bottom_edge))
 
         result = {match[0].id: match[1].id for sublist in matches.values() for match in sublist}
+        self.outer_edges_amount = len(self.puzzle.get_edges()) - len(result)
         return result
 
 
@@ -104,7 +106,8 @@ class EdgeMatchAlgoEval:
         top1_count = 0
         top5_count = 0
         top10_count = 0
-        total_rows = len(df)
+
+        total_rows = len(df) - self.gt.outer_edges_amount
         for row_label, row in df.iterrows():
             sorted_row = row.sort_values(ascending=False)
             top_1 = sorted_row.head(1).index.tolist()
@@ -228,6 +231,7 @@ class EdgeMatchAlgoEval:
 if __name__ == '__main__':
     path_to_puzzle_json_other = "../sample_data/sample_01/puzzle-pieces-export.json"
     parsed_puzzle = get_parsed_puzzle(path_to_puzzle_json_other)
+    GroundTruth(parsed_puzzle)
     edge_match_algorithms: List[EdgeMatchingAlgorithm] = [
         # EdgeMatchingAlgorithm.FRECHET,
         # EdgeMatchingAlgorithm.HAUSDORFF,
