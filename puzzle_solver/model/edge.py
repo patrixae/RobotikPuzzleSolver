@@ -1,5 +1,5 @@
+from typing import Iterator, List, Tuple, Optional
 from functools import cached_property
-from typing import Iterator, List, Tuple
 import math
 from enum import Enum, auto
 
@@ -16,10 +16,20 @@ class EdgeType(Enum):
 
 
 class Edge:
-    def __init__(self, points: list[Point], id_: str):
+    def __init__(
+        self,
+        points: list[Point],
+        id_: str,
+        piece_id: str,
+        hough_vertices: Optional[List[Point]] = None,
+    ):
         self.points: list[Point] = points
         self._id: str = id_
         self.type: EdgeType = self._edge_type()
+        self.mask: Optional[NDArray[np.uint8]] = None
+        self.piece_id: str = piece_id
+        self.hough_vertices: Optional[List[Point]] = hough_vertices
+        self.equidistant_edge: Optional[Edge] = None
 
     def _edge_type(self) -> EdgeType:
         """Determine type based on deviation from line"""
@@ -112,8 +122,9 @@ class Edge:
             interpolated_points.append(Point(float(interp[0]), float(interp[1])))
 
         return Edge(
-            interpolated_points,
-            self.id,
+            points=interpolated_points,
+            id_="interpolated_" + self.id,
+            piece_id=self.piece_id,
         )
 
     def normalize(self) -> None:
@@ -152,6 +163,14 @@ class Edge:
         """Moves every point above the x axis"""
         self.points = [Point(p.x, abs(p.y)) for p in self.points]
 
+    def get_edge_length(self) -> float:
+        if not self.hough_vertices:
+            raise ValueError("There are no Hough Vertices set.")
+        p1, p2 = self.hough_vertices
+        dx = p2.x - p1.x
+        dy = p2.y - p1.y
+        return (dx**2 + dy**2) ** 0.5
+
     def __iter__(self) -> Iterator[Point]:
         yield from self.points
 
@@ -163,6 +182,7 @@ class Edge:
         return Edge(
             [p1 - p2 for p1, p2 in zip(self.points, other.points)],
             f"{self.id} - {other.id}",
+            piece_id=self.piece_id,
         )
 
     def __str__(self) -> str:

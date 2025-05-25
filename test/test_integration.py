@@ -2,7 +2,7 @@ import random
 import unittest
 from puzzle_solver.edge_matcher.edge_match_matrix import create_edge_match_matrices
 from puzzle_solver.piece_matcher.mock_piece_matcher import MockPieceMatcher
-from puzzle_solver.edge_matcher.composite_edge_matcher import EdgeMatchingAlgorithm
+from puzzle_solver.edge_matcher.edge_match_algorithm import EdgeMatchingAlgorithm
 from puzzle_solver.edge_matcher.composite_edge_matcher import CompositeEdgeMatcher
 from puzzle_solver.solver import backtracking
 from test.solver.assert_puzzle_solved import assert_puzzle_solved

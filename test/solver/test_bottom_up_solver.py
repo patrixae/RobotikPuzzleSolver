@@ -3,7 +3,7 @@ import unittest
 
 from test.solver.assert_puzzle_solved import assert_puzzle_solved
 from puzzle_solver.edge_matcher.composite_edge_matcher import CompositeEdgeMatcher
-from puzzle_solver.edge_matcher.composite_edge_matcher import EdgeMatchingAlgorithm
+from puzzle_solver.edge_matcher.edge_match_algorithm import EdgeMatchingAlgorithm
 from puzzle_solver.model.puzzle import Puzzle
 from puzzle_solver.piece_matcher.piece_matcher import PieceMatcher
 from puzzle_solver.test_data import get_puzzle

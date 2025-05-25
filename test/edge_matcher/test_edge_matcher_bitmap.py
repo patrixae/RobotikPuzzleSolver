@@ -6,7 +6,7 @@ from puzzle_solver.model import Edge, Point
 
 def create_edge(coords, id_: str) -> Edge:
     points = [Point(x, y) for (x, y) in coords]
-    return Edge(points, id_)
+    return Edge(points, id_, piece_id="p11")
 
 
 def check_similarity(testcase: unittest.TestCase, edge1: Edge, edge2: Edge, expected_similarity: float):

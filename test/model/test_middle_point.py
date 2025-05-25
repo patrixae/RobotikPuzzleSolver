@@ -8,8 +8,8 @@ from puzzle_solver.model import PuzzlePiece, Edge, Point
 
 
 def check_middle_point(corners: list[Point], expected_x: Union[float, int], expected_y: Union[float, int]):
-    edges = [Edge([corners[i], corners[(i + 1) % len(corners)]], str(i)) for i in range(len(corners))]
-    puzzle_piece = PuzzlePiece(edges, "1")
+    edges = [Edge([corners[i], corners[(i + 1) % len(corners)]], str(i), piece_id="p11") for i in range(len(corners))]
+    puzzle_piece = PuzzlePiece(edges=edges, id="1", vertices=[])
     puzzle_piece.rotate_point_lists()
     new_point = puzzle_piece.get_middle_point()
 

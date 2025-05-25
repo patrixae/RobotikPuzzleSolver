@@ -4,7 +4,7 @@ import unittest
 from eval.util import plot_edge_match_heat_map
 from puzzle_solver.edge_matcher.edge_match_matrix import create_edge_match_matrix, create_edge_match_matrices
 from puzzle_solver.file_parser import get_sample_1
-from puzzle_solver.edge_matcher.composite_edge_matcher import EdgeMatchingAlgorithm
+from puzzle_solver.edge_matcher.edge_match_algorithm import EdgeMatchingAlgorithm
 from puzzle_solver.edge_matcher.composite_edge_matcher import CompositeEdgeMatcher
 from puzzle_solver.test_data.test_data import get_puzzle
 
