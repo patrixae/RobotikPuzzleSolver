@@ -1,9 +1,10 @@
 from typing import Tuple, List
-from numpy.typing import NDArray  # type: ignore
+
 import cv2
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.backends.backend_agg import FigureCanvasAgg as FigureCanvas
+from numpy.typing import NDArray  # type: ignore
 
 # pylint: disable=R0401
 from puzzle_solver.edge_matcher import EdgeMatcher
@@ -44,10 +45,6 @@ class BitmapEdgeMatcher(EdgeMatcher):
         xor_mask: NDArray[np.uint8] = cv2.bitwise_xor(  # pylint: disable=no-member
             mask1, mask2
         ).astype(np.uint8)
-        plt.figure(figsize=(4, 4))
-        plt.imshow(xor_mask, cmap="gray", interpolation="nearest")
-        plt.axis("off")
-        plt.close()
         similarity_score = self.calculate_similarity_score(mask1, mask2, xor_mask)
         return similarity_score
 
