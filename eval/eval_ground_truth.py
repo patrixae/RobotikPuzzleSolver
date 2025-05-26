@@ -65,9 +65,3 @@ class GroundTruth:
         result = {match[0].id: match[1].id for sublist in matches.values() for match in sublist}
         self.outer_edges_amount = len(self.puzzle.get_edges()) - len(result)
         return result
-
-if __name__ == '__main__':
-    path_to_puzzle_json_other = "../sample_data/sample_01/puzzle-pieces-export.json"
-    puzzle = get_puzzle(path_to_puzzle_json_other)
-    gt = GroundTruth(puzzle=puzzle)
-    gt
