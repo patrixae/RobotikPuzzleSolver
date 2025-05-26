@@ -12,23 +12,31 @@ class LinearPiecePlacer:
         self.result: dict[str, tuple[Point, float]] = {}
 
     @staticmethod
-    def _formulate_point_to_point_constraint(a: Point, b: Point) -> tuple[np.ndarray, float]:
+    def _formulate_point_to_point_constraint(a: Point, b: Point) -> tuple[np.ndarray, np.ndarray, float]:
         """
         Generates a constraint to minimize the distance between two corners. It must be placed at 
-        the right offset in the global constraint matrix. The constraint is formulated as a linear equation.
+        the right offset in the global constraint matrix in the same row. The constraint is formulated as a linear equation.
 
         These constraints derive from the manhattan distance between the two points and a linearlized
         rotation matrix. 
 
+        Args:
+            a: The first point (corner of the first piece)
+            b: The second point (corner of the second piece)
+
         Returns:
-            constraint: The constraint vector for the edge to edge constraint (must be inserted in the constraint matrix)
+            a_constraint: The constraint vector for the first point (must be inserted in the constraint matrix)
+            b_constraint: The constraint vector for the second point (must be inserted in the constraint matrix)
             epsilon: The epsilon value for the constraint (must be inserted in the epsilon vector)
 
         """
-        constraint = np.array([
+        a_constraint = np.array([
             1,                  # A_x
             1,                  # A_y
             a.x - a.y,          # A_angle  
+        ])
+
+        b_constraint = np.array([
             -1,                 # B_x 
             -1,                 # B_y
             b.y - b.x,          # B_angle
@@ -36,90 +44,216 @@ class LinearPiecePlacer:
 
         epsilon = -a.x - b.x - a.y - b.y # epsilon
 
+        return a_constraint, b_constraint, epsilon
+
+    @staticmethod
+    def _formulate_point_to_horizontal_axis_constraint(a: Point) -> tuple[np.ndarray, float]:
+        """
+        Generates a constraint to minimize the distance between a point and the horizontal axis (y=0).
+        It must be placed at the right offset in the global constraint matrix. The constraint is formulated as a linear equation.
+
+        Returns:
+            constraint: The constraint vector for the point to horizontal axis constraint (must be inserted in the constraint matrix)
+            epsilon: The epsilon value for the constraint (must be inserted in the epsilon vector)
+        """
+        constraint = np.array([
+            0,                  # A_x
+            1,                  # A_y
+            a.x,                # A_angle
+        ])
+
+        epsilon = -a.y  # epsilon
+
+        return constraint, epsilon
+    
+    @staticmethod
+    def _formulate_point_to_vertical_axis_constraint(a: Point) -> tuple[np.ndarray, float]:
+        """
+        Generates a constraint to minimize the distance between a point and the vertical axis (x=0).
+        It must be placed at the right offset in the global constraint matrix. The constraint is formulated as a linear equation.
+
+        Returns:
+            constraint: The constraint vector for the point to vertical axis constraint (must be inserted in the constraint matrix)
+            epsilon: The epsilon value for the constraint (must be inserted in the epsilon vector)
+        """
+        constraint = np.array([
+            1,                  # A_x
+            0,                  # A_y
+            -a.y,               # A_angle
+        ])
+
+        epsilon = -a.x
+
         return constraint, epsilon
 
     def generate_piece_positions(self, solved_puzzle: list[list[PuzzlePiece]]) -> dict[str, PlacedPiece]:
-        self.vertical_pieces_count = len(solved_puzzle)
-        self.horizontal_pieces_count = len(solved_puzzle[0])
+        self.puzzle_row_count = len(solved_puzzle)
+        self.puzzle_column_count = len(solved_puzzle[0])
 
         constraints = self._init_constraint_matrix()
         epsilons = np.zeros(constraints.shape[0])
+        current_constraint_row = -1
 
-        # for placing the constraints at the right position in the matrix
-        def _insert_constraint(constraint, epsilon, last_constraint_number):
-            last_constraint_number += 1 # move to current constraint
-            constraint_matrix_index = last_constraint_number * 3  # calculates offset for stride 3
+        # get the index of a piece in the constraint matrix
+        def index_of_piece_at(row_index: int, column_index: int) -> int:
+            return row_index * len(solved_puzzle[0]) + column_index 
 
-            epsilons[last_constraint_number] = epsilon
-            constraints[last_constraint_number, constraint_matrix_index:constraint_matrix_index+6] = constraint
-            
-            return last_constraint_number
+        # move to the next row in the constraint matrix
+        def next_constraint():
+            last_constraint_number += 1
+
+        # place the constraint vector in the current row at the right offset
+        def insert_piece_constraint(piece_index, constraint):
+            constraint_matrix_offset = piece_index * 3 # each piece has 3 parameters (x, y, angle)
+            constraints[current_constraint_row, constraint_matrix_offset:constraint_matrix_offset+len(constraint)] = constraint
         
+        # insert the epsilon value for the current constraint
+        def set_constraint_epsilon(epsilon):
+            epsilons[current_constraint_row] = epsilon
 
-        # to fill the constraint matrix and epsilon vector
-        last_constraint_number = -1
 
         # step through rows and add horizontal constraints
-        for row in range(self.vertical_pieces_count - 1):
-            for i in range(1, self.horizontal_pieces_count - 1):
+        for row in range(self.puzzle_row_count):
+            for i in range(self.puzzle_column_count - 1):
 
                 # neighboring pieces (horizontal)
-                piece_a = solved_puzzle[row][i]
-                piece_b = solved_puzzle[row][i + 1]
+                left_piece = solved_puzzle[row][i]
+                right_piece = solved_puzzle[row][i + 1]
 
-                # get the edge pairs
-                edge_a = piece_a.right_edge
-                edge_b = piece_b.left_edge
+                # get the edge pairs (left edge is facing right, and vice versa)
+                left_edge = left_piece.right_edge
+                right_edge = right_piece.left_edge
 
-                # extract corners
-                a_upper_corner = edge_a.points[0]
-                a_lower_corner = edge_a.points[1]
-                b_upper_corner = edge_b.points[0]
-                b_lower_corner = edge_b.points[1]
+                # extract corners (to connect upper left-right and lower left-right)
+                left_upper_corner = left_edge.points[0]
+                left_lower_corner = left_edge.points[1]
+                right_upper_corner = right_edge.points[0]
+                right_lower_corner = right_edge.points[1]
                 
-                # formulate the constraint for the first edge pair
-                constraint_1, epsilon_1 = LinearPiecePlacer._formulate_point_to_point_constraint(a_upper_corner, b_upper_corner)
-                constraint_2, epsilon_2 = LinearPiecePlacer._formulate_point_to_point_constraint(a_lower_corner, b_lower_corner)
+                # connect left and right of the upper and lower corners
+                constraint_left_upper, constraint_right_upper, epsilon_upper = LinearPiecePlacer._formulate_point_to_point_constraint(left_upper_corner, right_upper_corner)
+                constraint_left_lower, constraint_right_lower, epsilon_lower = LinearPiecePlacer._formulate_point_to_point_constraint(left_lower_corner, right_lower_corner)
 
-                # insert constraint for upper corner
-                last_constraint_number = _insert_constraint(constraint_1, epsilon_1, last_constraint_number)
-                last_constraint_number = _insert_constraint(constraint_2, epsilon_2, last_constraint_number)
+                # we need to insert the constraints at the right position in the constraint matrix
+                left_piece_index = index_of_piece_at(row, i)
+                right_piece_index = index_of_piece_at(row, i + 1)
+
+                # insert constraint for upper corners
+                next_constraint()
+                insert_piece_constraint(left_piece_index, constraint_left_upper)
+                insert_piece_constraint(right_piece_index, constraint_right_upper)
+                set_constraint_epsilon(epsilon_upper)
+
+                # insert constraint for lower corners
+                next_constraint()
+                insert_piece_constraint(left_piece_index, constraint_left_lower)
+                insert_piece_constraint(right_piece_index, constraint_right_lower)
+                set_constraint_epsilon(epsilon_lower)
 
 
         # step through columns and add vertical constraints
-        for column in range(self.horizontal_pieces_count - 1):
-            for i in range(1, self.vertical_pieces_count - 1):
+        for column in range(self.puzzle_column_count):
+            for i in range(self.puzzle_row_count - 1):
 
                 # neighboring pieces (vertical)
-                piece_a = solved_puzzle[i][column]
-                piece_b = solved_puzzle[i + 1][column]
+                upper_piece = solved_puzzle[i][column]
+                lower_piece = solved_puzzle[i + 1][column]
 
-                # get the edge pairs
-                edge_a = piece_a.bottom_edge
-                edge_b = piece_b.top_edge
+                # get the edge pairs (upper edge is facing down, and vice versa)
+                upper_edge = upper_piece.lower_edge
+                lower_edge = lower_piece.upper_edge
 
-                # extract corners
-                a_upper_corner = edge_a.points[0]
-                a_lower_corner = edge_a.points[1]
-                b_upper_corner = edge_b.points[0]
-                b_lower_corner = edge_b.points[1]
+                # extract corners (to connect left upper-lower and right upper-lower)
+                upper_left_corner = upper_edge.points[0]
+                upper_right_corner = upper_edge.points[1]
+                lower_left_corner = lower_edge.points[0]
+                lower_right_corner = lower_edge.points[1]
 
-                # formulate the constraint for the first edge pair
-                constraint_1, epsilon_1 = LinearPiecePlacer._formulate_point_to_point_constraint(a_upper_corner, b_upper_corner)
-                constraint_2, epsilon_2 = LinearPiecePlacer._formulate_point_to_point_constraint(a_lower_corner, b_lower_corner)
+                # connect upper and lower of the left and right corners
+                constraint_upper_left, constraint_lower_left, epsilon_left = LinearPiecePlacer._formulate_point_to_point_constraint(upper_left_corner, lower_left_corner)
+                constraint_upper_right, constraint_lower_right, epsilon_right = LinearPiecePlacer._formulate_point_to_point_constraint(upper_right_corner, lower_right_corner)
 
-                # insert constraint for upper corner
-                last_constraint_number = _insert_constraint(constraint_1, epsilon_1, last_constraint_number)
-                last_constraint_number = _insert_constraint(constraint_2, epsilon_2, last_constraint_number)
+                # we need to insert the constraints at the right position in the constraint matrix
+                upper_piece_index = index_of_piece_at(i, column)
+                lower_piece_index = index_of_piece_at(i + 1, column)
+
+                # insert constraint for left corners
+                next_constraint()
+                insert_piece_constraint(upper_piece_index, constraint_upper_left)
+                insert_piece_constraint(lower_piece_index, constraint_lower_left)
+                set_constraint_epsilon(epsilon_left)
+
+                # insert constraint for right corners
+                next_constraint()
+                insert_piece_constraint(upper_piece_index, constraint_upper_right)
+                insert_piece_constraint(lower_piece_index, constraint_lower_right)
+                set_constraint_epsilon(epsilon_right)
+
+
+        # add constraints to left edge of the puzzle to minimize distance to the vertical axis
+        for row in range(self.puzzle_row_count):
+            piece = solved_puzzle[row][0]
+            edge = piece.left_edge
+
+            upper_corner = edge.points[0]
+            lower_corner = edge.points[1]
+
+            # formulate the constraint for the left edge (to minimize distance to vertical axis (x=0))
+            constraint_upper_corner, epsilon_upper_corner = LinearPiecePlacer._formulate_point_to_vertical_axis_constraint(lower_corner)
+            constraint_lower_corner, epsilon_lower_corner = LinearPiecePlacer._formulate_point_to_vertical_axis_constraint(upper_corner)
+            
+            # insert constraint for left edge
+            piece_index = index_of_piece_at(row, 0)
+
+            # constraint for upper corner
+            next_constraint()
+            insert_piece_constraint(piece_index, constraint_upper_corner)
+            set_constraint_epsilon(epsilon_upper_corner)
+
+            # constraint for lower corner
+            next_constraint()
+            insert_piece_constraint(piece_index, constraint_lower_corner)
+            set_constraint_epsilon(epsilon_lower_corner)
+
+        # add constraints to lower edge of the puzzle to minimize distance to the horizontal axis
+        for column in range(self.puzzle_column_count):
+            piece = solved_puzzle[0][column]
+            edge = piece.bottom_edge
+
+            left_corner = edge.points[0]
+            right_corner = edge.points[1]
+
+            # formulate constraints for the bottom edge (to minimize distance to horizontal axis (y=0))
+            constraint_left_corner, epsilon_left_corner = LinearPiecePlacer._formulate_point_to_horizontal_axis_constraint(left_corner)
+            constraint_right_corner, epsilon_right_corner = LinearPiecePlacer._formulate_point_to_horizontal_axis_constraint(right_corner)
+
+            # insert constraint for bottom edge
+            piece_index = index_of_piece_at(0, column)
+
+            # constraint of left corner
+            next_constraint()
+            insert_piece_constraint(piece_index, constraint_left_corner)
+            set_constraint_epsilon(epsilon_left_corner)
+
+            # constraint for right corner
+            next_constraint()
+            insert_piece_constraint(piece_index, constraint_right_corner)
+            set_constraint_epsilon(epsilon_right_corner)
 
         # after all constraints have been added, we can solve
         v, *_ = np.linalg.lstsq(constraints, epsilons, rcond=None)
+        
         # iterate over our result vector and snatch everything we need
-        for i, piece in enumerate(self.unsorted_pieces):
-            x = v[i * 3]
-            y = v[i * 3 + 1]
-            angle = v[i * 3 + 2]
-            self.result[piece.id] = (Point(x, y), angle)
+        for row in range(self.puzzle_row_count):
+            for column in range(self.puzzle_column_count):
+                piece = solved_puzzle[row][column]
+
+                piece_index = index_of_piece_at(row, column) * 3
+                x = v[piece_index]
+                y = v[piece_index + 1]
+                angle = v[piece_index + 2]
+
+                self.result[piece.id] = PlacedPiece(x, y, angle)
             
         return self.result
                 
@@ -129,9 +263,16 @@ class LinearPiecePlacer:
         param_count = len(self.unsorted_pieces) * 3 # x, y, angle
 
         # height of the matrix (= number of constraints)
-        constraint_count = 4 * (self.vertical_pieces_count - 1) * (self.horizontal_pieces_count - 1) # distances between pieces
-        constraint_count += 1 # distance to the origin of lower left piece
+        # constraint_count = 4 * (self.puzzle_row_count - 1) * (self.puzzle_column_count - 1) # distances between pieces
+        # constraint_count += 1 # distance to the origin of lower left piece
         # add more here
+        
+        # constraints for spaces between pieces (vertical and horizontal)
+        constraint_count = 2 * (self.puzzle_row_count - 1) * self.puzzle_column_count + \
+                          2 * (self.puzzle_column_count - 1) * self.puzzle_row_count
+        
+        # constraints for the left and bottom edges of the puzzle to align with x and y axis
+        constraint_count += self.puzzle_row_count * 2 + self.puzzle_column_count * 2
 
         # build empty matrix
         constraint_matrix = np.zeros((constraint_count, param_count))

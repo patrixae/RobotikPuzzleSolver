@@ -19,6 +19,7 @@ Additionally following (non python) packages are needed for `pygraphviz (package
 - `libc-dev`
 - `graphviz`
 - `graphviz-dev`
+- `python3.12-dev`
 
 ## Formatter
 
