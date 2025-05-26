@@ -1,10 +1,10 @@
 from copy import deepcopy
 from functools import cached_property
-from math import isqrt
 from typing import List, Tuple
 from puzzle_solver.model import Puzzle, PuzzlePiece, Edge
 from puzzle_solver.model.edge import EdgeType
 from puzzle_solver.piece_matcher import PieceContext, PieceMatcher
+from puzzle_solver.solver.auxiliary.dimensions import calculate_dimensions
 from puzzle_solver.solver.backtracking import backtracking
 from puzzle_solver.solver.backtracking.base_solver import BaseSolver
 from puzzle_solver.solver.exceptions import NoSolutionError
@@ -35,10 +35,7 @@ class FrameSolver(BaseSolver):
     @cached_property
     def possible_dimensions(self) -> List[Tuple[int, int]]:
         """calculate dimensions of puzzle"""
-        n = len(self.puzzle)
-        fp = self.piece_matcher.edge_count
-        h = ((fp + 4) + isqrt((fp + 4) ** 2 - 16 * n)) // 4
-        w = n // h
+        w, h = calculate_dimensions(self.puzzle)
         return [(w, h), (h, w)]
 
     @cached_property

@@ -1,9 +1,10 @@
 import logging
-from enum import Enum
 
+from puzzle_solver.edge_matcher.edge_match_algorithm import EdgeMatchingAlgorithm
 from puzzle_solver.model import Edge
 from puzzle_solver.model.puzzle import Puzzle
 from .bitmap.edge_matcher import BitmapEdgeMatcher
+from .bitmap_image.edge_matcher import ImageBitmapEdgeMatcher
 from .frechet.edge_matcher import FrechetEdgeMatcher
 from .hausdorff.edge_matcher import HausdorffEdgeMatcher
 from .euclidean.edge_matcher import MaxPointDistanceEdgeMatcher
@@ -12,25 +13,17 @@ from .mock.edge_matcher import MockEdgeMatcher
 from .edge_matcher import EdgeMatcher
 
 
-class EdgeMatchingAlgorithm(Enum):
-    """Enum containing the available Algorithms"""
-
-    MOCK = "MOCK"
-    NEAREST_NEIGHBOR = "NEAREST_NEIGHBOR"
-    BITMAP = "BITMAP"
-    HAUSDORFF = "HAUSDORFF"
-    FRECHET = "FRECHET"
-    EDGEDISTANCE = "EDGEDISTANCE"
-
-
 def instantiate(alg: EdgeMatchingAlgorithm, puzzle: Puzzle) -> EdgeMatcher:
     """Returns the corresponding EdgeMatcher"""
+    # pylint: disable=too-many-return-statements
     match EdgeMatchingAlgorithm(alg):
         case EdgeMatchingAlgorithm.MOCK:
             logging.warning("Mock EdgeMatcher used")
             return MockEdgeMatcher()
         case EdgeMatchingAlgorithm.BITMAP:
             return BitmapEdgeMatcher()
+        case EdgeMatchingAlgorithm.BITMAP_IMAGE:
+            return ImageBitmapEdgeMatcher()
         case EdgeMatchingAlgorithm.FRECHET:
             return FrechetEdgeMatcher()
         case EdgeMatchingAlgorithm.HAUSDORFF:

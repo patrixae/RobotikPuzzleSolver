@@ -4,6 +4,7 @@ import pickle
 from typing import Callable, cast
 import numpy as np
 from numpy.typing import NDArray
+
 from puzzle_solver.model import Edge, PuzzlePiece, Puzzle, EdgeType
 from puzzle_solver.model.edge_index import EdgeIndex, to_edge_index
 
@@ -20,7 +21,12 @@ class EdgeAttributes:
 
 
 class EdgeMatchMatrix:
-    def __init__(self, matcher: Callable[[Edge, Edge], float], edges: list[EdgeAttributes]):
+    def __init__(
+        self,
+        matcher: Callable[[Edge, Edge], float],
+        edges: list[EdgeAttributes],
+        name: str = "Unnamed EdgeMatchMatrix",
+    ):
         self.index_by_id: dict[str, int] = {}
         self.piece_ids: set[str] = set()
         self.meta_data_by_index: list[EdgeAttributes] = []
@@ -28,20 +34,31 @@ class EdgeMatchMatrix:
             NDArray[np.float32],
             np.zeros((len(edges), len(edges)), dtype=np.float32),
         )
+        self.name: str = name
         self._compute_edge_matrix(matcher, edges)
 
     def _compute_edge_matrix(
         self, matcher: Callable[[Edge, Edge], float], edges: list[EdgeAttributes]
     ) -> None:
+        last_print: float = 0
+        total_calculations = len(edges) * (len(edges) - 1) / 2
+        calculations = 0
+        print("Calculating edge matrix")
         for i, edge1 in enumerate(edges):
             self.index_by_id[edge1.edge.id] = i
             self.piece_ids.add(edge1.piece_id)
             self.meta_data_by_index.append(edge1)
-            for j, edge2 in enumerate(edges):
-                if i == j:
-                    continue
+            for j in range(i + 1, len(edges)):
+                edge2 = edges[j]
                 prob: float = matcher(edge1.edge, edge2.edge)
                 self.matrix[i][j] = prob
+                self.matrix[j][i] = prob
+                calculations += 1
+                progress = (calculations / total_calculations) * 100
+                if progress - last_print >= 5:
+                    last_print = progress // 5 * 5
+                    print(f"Calculating edge matrix {last_print:.0f}%")
+        print("Done calculating edge matrix")
 
     @property
     def piece_count(self) -> int:
@@ -49,11 +66,14 @@ class EdgeMatchMatrix:
 
 
 def create_edge_match_matrix(
-    edge_matcher: Callable[[Edge, Edge], float], puzzle: Puzzle
+    edge_matcher: Callable[[Edge, Edge], float],
+    puzzle: Puzzle,
+    name: str = "Unnamed EdgeMatchMatrix",
 ) -> EdgeMatchMatrix:
     return EdgeMatchMatrix(
         edge_matcher,
         [ea for piece in puzzle for ea in EdgeAttributes.from_piece(piece)],
+        name=name,
     )
 
 

@@ -1,10 +1,11 @@
 import math
 from dataclasses import dataclass
-from typing import Iterator, Literal
+from dataclasses import field
+from typing import Iterator, Literal, Optional
 import random
 
 from puzzle_solver.model.edge_index import EdgeIndex, to_edge_index
-from .edge import Edge
+from .edge import Edge, EdgeType
 from .point import Point
 
 
@@ -12,6 +13,7 @@ from .point import Point
 class PuzzlePiece:
     edges: list[Edge]
     id: str
+    vertices: list[Point] = field(default_factory=list)
     image_path: str = ""
     _rotation: Literal[0, 1, 2, 3] = 0
     _middle_point: Point | None = None
@@ -32,11 +34,20 @@ class PuzzlePiece:
     def left_edge(self) -> Edge:
         return self.edges[3]
 
+    @property
+    def is_frame(self) -> bool:
+        return any(edge.type == EdgeType.OUTER for edge in self)
+
     def get_rotation_in_rad(self) -> float:
         return math.radians(90 * self._rotation)
 
-    def rotate_random_amount(self) -> None:
-        self.rotate_n_times(random.randint(0, 3))
+    def rotate_random_amount(self, rand: Optional[random.Random]) -> None:
+        amount: int
+        if rand:
+            amount = rand.randint(0, 3)
+        else:
+            amount = random.randint(0, 3)
+        self.rotate_n_times(amount)
 
     def rotate_n_times(self, num: int) -> None:
         for _ in range(num):
