@@ -1,6 +1,5 @@
 from typing import Dict, List
 
-from puzzle_solver.file_parser import get_puzzle
 from puzzle_solver.model import Puzzle, Edge
 
 
