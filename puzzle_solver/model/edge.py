@@ -25,6 +25,9 @@ class Edge:
 
     def _edge_type(self) -> EdgeType:
         """Determine type based on deviation from line with adaptive tolerance"""
+        if len(self.points) < 2:
+            return EdgeType.OUTER
+
         start = self.points[0]
         end = self.points[-1]
 
@@ -42,11 +45,11 @@ class Edge:
 
         for p in self.points[1:-1]:  # Skip endpoints
             # Calculate perpendicular distance from line
-            numerator = abs(dy * p.x - dx * p.y + end.x * start.y - end.y * start.x)
-            denominator = straight_length
-            deviation = numerator / denominator if denominator > 0 else 0
-            max_deviation = max(max_deviation, deviation)
-            total_deviation += dy * (p.x - start.x) - dx * (p.y - start.y)  # Signed deviation
+            signed_deviation = (dy * (p.x - start.x) - dx * (p.y - start.y)) / straight_length
+
+            abs_deviation = abs(signed_deviation)
+            max_deviation = max(max_deviation, abs_deviation)
+            total_deviation += signed_deviation
 
         # Adaptive tolerance based on edge length (5% of length)
         tolerance = straight_length * 0.05
@@ -54,7 +57,7 @@ class Edge:
         # Classification logic
         if max_deviation < tolerance:
             return EdgeType.OUTER
-        elif total_deviation > 0:
+        if total_deviation > 0:
             return EdgeType.MALE
         else:
             return EdgeType.FEMALE
