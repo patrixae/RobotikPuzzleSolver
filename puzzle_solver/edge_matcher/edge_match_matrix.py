@@ -1,3 +1,4 @@
+# mypy: disable-error-code=assignment,index,dict-item
 from dataclasses import dataclass
 from pathlib import Path
 import pickle
@@ -5,6 +6,7 @@ from typing import Callable, cast, Dict, Union, List
 import numpy as np
 import pandas as pd
 from numpy.typing import NDArray
+from pandas import Series
 
 from puzzle_solver.model import Edge, PuzzlePiece, Puzzle, EdgeType
 from puzzle_solver.model.edge_index import EdgeIndex, to_edge_index
@@ -40,27 +42,24 @@ class EdgeMatchMatrix:
         self.matrix_view: pd.DataFrame = self.get_matrix_as_df()
 
     def _compute_edge_matrix(
-            self, matcher: Callable[[Edge, Edge], float], edges: list[EdgeAttributes]
+        self, matcher: Callable[[Edge, Edge], float], edges: list[EdgeAttributes]
     ) -> None:
         for i, edge1 in enumerate(edges):
             self.index_by_id[edge1.edge.id] = i
             self.piece_ids.add(edge1.piece_id)
             self.meta_data_by_index.append(edge1)
             for j, edge2 in enumerate(edges):
-                if i == j:
+                if (i == j) or (self.matrix[j][i] != 0):
                     continue
-                elif self.matrix[j][i] != 0:
-                    continue
-                else:
-                    prob: float = matcher(edge1.edge, edge2.edge)
-                    self.matrix[i][j] = prob
-                    self.matrix[j][i] = prob
+                prob: float = matcher(edge1.edge, edge2.edge)
+                self.matrix[i][j] = prob
+                self.matrix[j][i] = prob
 
     def get_matrix_as_df(self) -> pd.DataFrame:
-        name_by_index = {v: k for k, v in self.index_by_id.items()}
+        name_by_index: dict[int, str] = {v: k for k, v in self.index_by_id.items()}
         df = pd.DataFrame(self.matrix)
-        df.index = [name_by_index[i] for i in df.index]
-        df.columns = [name_by_index[i] for i in df.columns]
+        df.index = pd.Index([name_by_index[i] for i in df.index])
+        df.columns = pd.Index([name_by_index[i] for i in df.columns])
         return df
 
     def get_all_scores_for_edge(self, edge: Edge) -> pd.DataFrame:
@@ -69,7 +68,7 @@ class EdgeMatchMatrix:
         :param edge: The Edge to be matched.
         :return:
         """
-        return self.matrix_view.loc[[edge.id]]
+        return self.matrix_view.loc[[edge.id]] #type: ignore
 
     def get_highest_score_for_edge(self, edge: Edge) -> Dict[str, Union[str, int, float]]:
         """
@@ -77,10 +76,12 @@ class EdgeMatchMatrix:
         :param edge: The Edge to be matched.
         :return:
         """
-        best_match: pd.Series[float] = cast(pd.Series[float], self.matrix_view.loc[edge.id])
+        best_match: Series[float] = cast(Series, self.matrix_view.loc[edge.id])
         return {"edge_id": best_match.idxmax(), "similarity_score": best_match.max()}
 
-    def get_top_k_scores_for_edge(self, edge: Edge, k: int = 5) -> List[Dict[str, Union[str, float]]]:
+    def get_top_k_scores_for_edge(
+        self, edge: Edge, k: int = 5
+    ) -> List[Dict[str, Union[str, float]]]:
         """
         Returns the top k edge ids and their similarity scores for the supplied edge.
         :param edge: The Edge to be matched.
@@ -92,7 +93,10 @@ class EdgeMatchMatrix:
 
         top_matches = scores.nlargest(k)
 
-        return [{"edge_id": edge_id, "similarity_score": score} for edge_id, score in top_matches.items()]
+        return [
+            {"edge_id": edge_id, "similarity_score": score}
+            for edge_id, score in top_matches.items()
+        ]
 
     def get_specific_edge_pair_score(self, edge1: Edge, edge2: Edge) -> float:
         """
@@ -105,8 +109,9 @@ class EdgeMatchMatrix:
 
     def normalize_rows(self) -> None:
         """
-        Normalizes the similarity_score of each row/edge so that the sum of all columns is equal to one.
-        Not really a softmax but the columns in a row divided by the sum of each row.
+        Normalizes the similarity_score of each row/edge so that the sum of
+        all columns is equal to one. Not really a softmax but the columns
+         in a row divided by the sum of each row.
         Short Example:
         0 | 10  40  70
         Summed row:
@@ -116,7 +121,7 @@ class EdgeMatchMatrix:
         :return:
         """
 
-        row_sums: pd.Series[float] = self.matrix_view.sum(axis=1)
+        row_sums: pd.Series = self.matrix_view.sum(axis=1)
         self.matrix_view = self.matrix_view.div(row_sums, axis=0)
 
     def remove_edges(self, edge_ids: List[str]) -> None:
@@ -146,7 +151,7 @@ def create_edge_match_matrix(
 
 
 def create_edge_match_matrices(
-        edge_matcher: Callable[[Edge, Edge], float], puzzle: Puzzle, serialize: bool = False
+    edge_matcher: Callable[[Edge, Edge], float], puzzle: Puzzle, serialize: bool = False
 ) -> tuple[EdgeMatchMatrix, EdgeMatchMatrix]:
     """Returns two EdgeMatchMatrices one for Frame Edges and one for inner ones"""
     inner: list[EdgeAttributes] = []
