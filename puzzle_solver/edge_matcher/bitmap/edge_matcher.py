@@ -10,8 +10,6 @@ from numpy.typing import NDArray  # type: ignore
 from puzzle_solver.edge_matcher import EdgeMatcher
 from puzzle_solver.model import Edge
 
-DEBUG: bool = False
-
 
 class BitmapEdgeMatcher(EdgeMatcher):
 
@@ -49,11 +47,6 @@ class BitmapEdgeMatcher(EdgeMatcher):
         xor_mask: NDArray[np.uint8] = cv2.bitwise_xor(  # pylint: disable=no-member
             mask1, mask2
         ).astype(np.uint8)
-        if DEBUG:
-            plt.figure(figsize=(4, 4))
-            plt.imshow(xor_mask, cmap="gray", interpolation="nearest")
-            plt.axis("off")
-            plt.close()
         similarity_score = self.calculate_similarity_score(mask1, mask2, xor_mask)
         return similarity_score
 
