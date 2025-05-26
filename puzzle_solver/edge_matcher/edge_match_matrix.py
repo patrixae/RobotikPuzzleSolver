@@ -40,15 +40,25 @@ class EdgeMatchMatrix:
     def _compute_edge_matrix(
         self, matcher: Callable[[Edge, Edge], float], edges: list[EdgeAttributes]
     ) -> None:
+        last_print: float = 0
+        total_calculations = len(edges) * (len(edges) - 1) / 2
+        calculations = 0
+        print("Calculating edge matrix")
         for i, edge1 in enumerate(edges):
             self.index_by_id[edge1.edge.id] = i
             self.piece_ids.add(edge1.piece_id)
             self.meta_data_by_index.append(edge1)
-            for j, edge2 in enumerate(edges):
-                if i == j:
-                    continue
+            for j in range(i + 1, len(edges)):
+                edge2 = edges[j]
                 prob: float = matcher(edge1.edge, edge2.edge)
                 self.matrix[i][j] = prob
+                self.matrix[j][i] = prob
+                calculations += 1
+                progress = (calculations / total_calculations) * 100
+                if progress - last_print >= 5:
+                    last_print = progress // 5 * 5
+                    print(f"Calculating edge matrix {last_print:.0f}%")
+        print("Done calculating edge matrix")
 
     @property
     def piece_count(self) -> int:
