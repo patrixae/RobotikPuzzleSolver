@@ -14,7 +14,7 @@ RUN . /opt/ros/${ROS_DISTRO}/setup.sh \
   && apt-get install -y python3-pip \
   && rosdep install --from-paths src --ignore-src --rosdistro ${ROS_DISTRO} -y \
   && rm -rf /var/lib/apt/lists/*
-RUN pip install --break-system-packages frechetdist==0.6
+RUN pip install --break-system-packages frechetdist==0.6 torch==2.7.0
 
 # build overlay source
 COPY resource/ /ros2/src/resource
