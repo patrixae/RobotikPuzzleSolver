@@ -1,21 +1,24 @@
-import math
+# mypy: disable-error-code="assignment"
 import numpy as np
-from typing import Dict, List, Tuple, Optional, TypedDict, cast
+from numpy.typing import NDArray
+from typing import Dict, List, Tuple, Optional, TypedDict, cast, Any
 from puzzle_solver.model import Edge
 from puzzle_solver.model.edge import EdgeType
 from ..edge_matcher import EdgeMatcher
 
+
 class DistanceResult(TypedDict):
-    distances: np.ndarray
+    distances: NDArray[np.float64]
     max_distance: float
-    closest_indices: np.ndarray
+    closest_indices: NDArray[np.int_]
+
 
 class MaxPointDistanceEdgeMatcher(EdgeMatcher):
     def __init__(self, edges: Optional[List[Edge]] = None) -> None:
-        self.array_cache: Dict[str, np.ndarray[Tuple[int, int], np.dtype[np.float64]]] = {}
-        self.distance_cache: Dict[str, DistanceResult] = {} 
-        self._last_comparison = None 
-        self._last_match_data = None 
+        self.array_cache: Dict[str, NDArray[np.float64]] = {}
+        self.distance_cache: Dict[str, DistanceResult] = {}
+        self._last_comparison: Dict[str, Any] = {}
+        self._last_match_data = None
 
         if edges is not None:
             self.interpolation_point_count = Edge.get_interpolating_point_count(edges)
@@ -28,14 +31,17 @@ class MaxPointDistanceEdgeMatcher(EdgeMatcher):
             self.interpolation_point_count = 30
             self.decay_factor = 0.5  # Default decay factor
 
-    def _create_cache_key(self, points1: np.ndarray, points2: np.ndarray) -> str:
+    def _create_cache_key(self, points1: NDArray[np.float64], points2: NDArray[np.float64]) -> str:
         """Create a stable cache key using array content hash"""
         hash1 = hash(points1.tobytes())
         hash2 = hash(points2.tobytes())
         return f"{hash1}_{hash2}"
 
-    def _get_distance(self, points1: np.ndarray[Tuple[int, int], np.dtype[np.float64]], 
-                     points2: np.ndarray[Tuple[int, int], np.dtype[np.float64]]) -> DistanceResult:
+    def _get_distance(
+        self,
+        points1: NDArray[np.float64],
+        points2: NDArray[np.float64],
+    ) -> DistanceResult:
         """Calculate or retrieve cached distances between point arrays"""
         # unique cache key
         cache_key = self._create_cache_key(points1, points2)
@@ -46,9 +52,9 @@ class MaxPointDistanceEdgeMatcher(EdgeMatcher):
             closest_indices = np.zeros(len(points1), dtype=int)
 
             for i, p1 in enumerate(points1):
+                p1_point = cast(NDArray[np.float64], p1)
                 euclidean_distances = np.sqrt(
-                    (p1[0] - points2[:, 0]) ** 2 + (p1[1] - points2[:, 1]) ** 2
-                )
+                    (p1_point[0] - points2[:, 0]) ** 2 + (p1_point[1] - points2[:, 1]) ** 2)
                 closest_idx = np.argmin(euclidean_distances)
                 distances[i] = euclidean_distances[closest_idx]
                 closest_indices[i] = closest_idx
@@ -95,7 +101,7 @@ class MaxPointDistanceEdgeMatcher(EdgeMatcher):
             return 1.0
 
         try:
-            reference_distance = max(np.median(distances),0.1)
+            reference_distance = max(np.median(distances), 0.1)
             decay = 0.5 / reference_distance
             # Constrain decay factor
             return min(max(decay, 0.1), 5.0)
@@ -127,7 +133,7 @@ class MaxPointDistanceEdgeMatcher(EdgeMatcher):
 
         max_distance = np.max(distances)
         mean_distance = np.mean(distances)
-        median_distance = np.median(distances) 
+        median_distance = np.median(distances)
 
         self._last_comparison.update(
             {
@@ -144,7 +150,7 @@ class MaxPointDistanceEdgeMatcher(EdgeMatcher):
 
         # Calculate similarity score
         similarity = np.exp(-effective_decay * combined_distance)
-        
+
         return similarity
 
     def match(self, edge1: Edge, edge2: Edge) -> float:
@@ -153,54 +159,57 @@ class MaxPointDistanceEdgeMatcher(EdgeMatcher):
         comparison_data = getattr(self, "_last_comparison", None)
         self._last_match_data = comparison_data
         return similarity
-    
-    def match_with_data(self, edge1: Edge, edge2: Edge) -> tuple[float, Optional[Dict]]:
+
+    def match_with_data(self, edge1: Edge, edge2: Edge) -> tuple[float, Optional[Dict[str, Any]]]:
         """Version of match that returns both similarity and comparison data"""
         similarity = self.match(edge1, edge2)
         return similarity, self._last_match_data
-    
-    def _prepare_edges_for_comparison(
-        self, edge1: Edge, edge2: Edge
-    ) -> Tuple[Optional[np.ndarray[Tuple[int, int], np.dtype[np.float64]]], 
-               Optional[np.ndarray[Tuple[int, int], np.dtype[np.float64]]], bool]:
+
+    def _prepare_edges_for_comparison(self, edge1: Edge, edge2: Edge) -> Tuple[
+        NDArray[np.float64],
+        NDArray[np.float64],
+        bool,
+    ]:
         if edge1.type == EdgeType.MALE and edge2.type == EdgeType.FEMALE:
             male_edge, female_edge = edge1, edge2
         elif edge2.type == EdgeType.MALE and edge1.type == EdgeType.FEMALE:
             male_edge, female_edge = edge2, edge1
         else:
-            return None, None, False
+            return np.array([]), np.array([]), False
         male_points_raw = self._get_edge_array(male_edge)
         female_points_raw = self._get_edge_array(female_edge)
-        
+
         female_flipped = np.flipud(female_points_raw)
 
         male_points = self._normalize_for_matching(male_points_raw)
         female_normal = self._normalize_for_matching(female_points_raw)
         female_flipped_norm = self._normalize_for_matching(female_flipped)
-        
+
         # Test both orientations and pick the better one
         result_normal = self._get_distance(male_points, female_normal)
         result_flipped = self._get_distance(male_points, female_flipped_norm)
-        
+
         mean_normal = np.mean(result_normal["distances"])
         mean_flipped = np.mean(result_flipped["distances"])
-        
+
         if mean_normal < mean_flipped:
             female_points = female_normal
         else:
             female_points = female_flipped_norm
 
-
         return male_points, female_points, True
 
-    def _normalize_for_matching(self, points: np.ndarray[Tuple[int, int], np.dtype[np.float64]]
-    ) -> np.ndarray[Tuple[int, int], np.dtype[np.float64]]:
+        
+
+    def _normalize_for_matching(
+        self, points: NDArray[np.float64]
+    ) -> NDArray[np.float64]:
         """Normalize edge for comparison with rotation"""
         if len(points) < 2:
             return points
 
         # Convert to numpy array
-        points = np.array(points)
+        points =  np.array(points, dtype=np.float64)
 
         # Translate to origin
         translated = points - points[0]
@@ -210,11 +219,12 @@ class MaxPointDistanceEdgeMatcher(EdgeMatcher):
         dy = translated[-1, 1]
         angle = np.arctan2(dy, dx)
         rotation_matrix = np.array(
-            [[np.cos(angle), -np.sin(angle)], [np.sin(angle), np.cos(angle)]]
+            [[np.cos(angle), -np.sin(angle)], [np.sin(angle), np.cos(angle)]], 
+            dtype=np.float64
         )
-        rotated = translated @ rotation_matrix
+        rotated = np.dot(translated, rotation_matrix).astype(np.float64)
 
-        normalized = cast(np.ndarray[Tuple[int, int], np.dtype[np.float64]], rotated)
+        normalized = rotated
         # Ensure upward bulge
         middle_idx = len(normalized) // 2
         avg_y = np.mean(normalized[middle_idx - 2 : middle_idx + 2, 1])
@@ -222,7 +232,7 @@ class MaxPointDistanceEdgeMatcher(EdgeMatcher):
             normalized[:, 1] *= -1  # Flip Y-axis
         return normalized
 
-    def _get_edge_array(self, edge: Edge) -> np.ndarray[Tuple[int, int], np.dtype[np.float64]]:
+    def _get_edge_array(self, edge: Edge) -> NDArray[np.float64]:
         """Get or create array for an edge"""
         # Create a unique cache key using the full edge ID
         if edge.id not in self.array_cache:

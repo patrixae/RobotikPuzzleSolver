@@ -39,7 +39,7 @@ class FrameSolver(BaseSolver):
     @cached_property
     def possible_dimensions(self) -> List[Tuple[int, int]]:
         """calculate dimensions of puzzle"""
-        w,h = calculate_dimensions(self.puzzle)
+        w, h = calculate_dimensions(self.puzzle)
         return [(w, h), (h, w)]
 
     @cached_property
