@@ -1,159 +1,186 @@
-import json
-from typing import Dict
+from copy import copy
+from typing import Dict, List
 
 import numpy as np
 import pandas as pd
-from matplotlib import pyplot as plt
 from numpy._typing import NDArray
 
-from puzzle_solver.edge_matcher.composite_edge_matcher import CompositeEdgeMatcher
-from puzzle_solver.edge_matcher.composite_edge_matcher import EdgeMatchingAlgorithm
-from puzzle_solver.edge_matcher.edge_match_matrix import create_edge_match_matrix
-from puzzle_solver.file_parser import get_puzzle as get_parsed_puzzle
-from puzzle_solver.test_data import get_puzzle as get_test_data_puzzle
+from eval.eval_ground_truth import GroundTruth
+from puzzle_solver.edge_matcher.composite_edge_matcher import instantiate
+from puzzle_solver.edge_matcher.edge_match_algorithm import EdgeMatchingAlgorithm
+from puzzle_solver.edge_matcher.edge_match_matrix import create_edge_match_matrix, EdgeMatchMatrix
 import plotly.graph_objects as go
 
-from puzzle_solver.model import Edge, Puzzle
+from puzzle_solver.model import Puzzle
 from puzzle_solver.file_parser import get_puzzle as get_parsed_puzzle
 
 
-def convert_to_df(matrix: NDArray, index_by_id: Dict[str, int]) -> pd.DataFrame:
-    name_by_index = {v: k for k, v in index_by_id.items()}
-    df = pd.DataFrame(matrix)
-    df.index = [name_by_index[i] for i in df.index]
-    df.columns = [name_by_index[i] for i in df.columns]
-    return df
 
+class EdgeMatchAlgoEval:
+    def __init__(self, puzzle: Puzzle, edge_match_algorithms: List[EdgeMatchingAlgorithm]):
+        self.gt: GroundTruth = GroundTruth(puzzle=puzzle)
+        self.edge_match_algorithms: List[EdgeMatchingAlgorithm] = edge_match_algorithms
+        self.puzzle: Puzzle = puzzle
+        self.emms: List[EdgeMatchMatrix] = self.get_emms()
 
-def generate_new_edge_match_matrix_from_puzzle(puzzle: Puzzle) -> pd.DataFrame:
-    edge_matcher = CompositeEdgeMatcher([EdgeMatchingAlgorithm.EUCLIDEAN], puzzle)
-    edge_match_matrix = create_edge_match_matrix(edge_matcher.match, puzzle)
-    matrix = edge_match_matrix.matrix
-    index_by_id = edge_match_matrix.index_by_id
-    return convert_to_df(matrix, index_by_id)
+    def get_df_from_emm(self, emm: EdgeMatchMatrix) -> pd.DataFrame:
+        name_by_index = {v: k for k, v in emm.index_by_id.items()}
+        df = pd.DataFrame(emm.matrix)
+        df.index = [name_by_index[i] for i in df.index]
+        df.columns = [name_by_index[i] for i in df.columns]
+        return df
 
+    def get_emms(self) -> List[EdgeMatchMatrix]:
+        emms: List[EdgeMatchMatrix] = []
+        for edge_match_algorithm in self.edge_match_algorithms:
+            edge_matcher = instantiate(alg=edge_match_algorithm, puzzle=self.puzzle)
+            emm: EdgeMatchMatrix = create_edge_match_matrix(edge_matcher=edge_matcher.match, puzzle=self.puzzle,
+                                                            name=edge_match_algorithm.name)
+            emms.append(emm)
+        return emms
 
-def load_edge_match_matrix(path_to_matrix_4csv: str = "", path_to_index_by_id: str = "") -> pd.DataFrame:
-    path_to_matrix_csv = "../sample_data/bitmap_edge_match_matrix/edge_match_matrix_matrix.csv"
-    path_to_index_by_id = '../sample_data/bitmap_edge_match_matrix/index_by_id.json'
+    def calculate_overall_accuracy(self, emm: EdgeMatchMatrix) -> Dict[str, float]:
+        print(f"Accuracy for {emm.name}")
+        df = self.get_df_from_emm(emm=emm)
+        top1_count = 0
+        top5_count = 0
+        top10_count = 0
 
-    with open(path_to_index_by_id, 'r') as file:
-        text_data = file.read()
-    matrix = np.loadtxt(path_to_matrix_csv, delimiter=',')
-    index_by_id = json.loads(text_data)
-    return convert_to_df(matrix, index_by_id)
+        total_rows = len(df) - self.gt.outer_edges_amount
+        for row_label, row in df.iterrows():
+            sorted_row = row.sort_values(ascending=False)
+            top_1 = sorted_row.head(1).index.tolist()
+            top_5 = sorted_row.head(5).index.tolist()
+            top_10 = sorted_row.head(10).index.tolist()
+            if self.gt.fit_edges.get(row_label) in top_1:
+                top1_count += 1
+            if self.gt.fit_edges.get(row_label) in top_5:
+                top5_count += 1
+            if self.gt.fit_edges.get(row_label) in top_10:
+                top10_count += 1
 
+        percent_in_top1 = (top1_count / (total_rows-self.gt.outer_edges_amount)) * 100
+        percent_in_top5 = (top5_count / (total_rows-self.gt.outer_edges_amount)) * 100
+        percent_in_top10 = (top10_count / (total_rows-self.gt.outer_edges_amount)) * 100
+        return {
+            'top1_count': top1_count,
+            'top5_count': top5_count,
+            'top10_count': top10_count,
+            'total_rows': total_rows,
+            'percent_in_top1': percent_in_top1,
+            'percent_in_top5': percent_in_top5,
+            'percent_in_top10': percent_in_top10
+        }
 
-def visualise_edge_match(edge1: Edge, edge2: Edge) -> None:
-    """
-    Visualizes the comparison between two edges by plotting their point sets.
-    :param edge1: The first edge to visualize.
-    :param edge2: The second edge to visualize.
-    :return:
-    """
-    # edge1.normalize()
-    # edge2.normalize()
-    x1, y1 = zip(*edge1.get_edge_coordinates())
-    x2, y2 = zip(*edge2.get_edge_coordinates())
+    def get_composite_values(self, emms: List[EdgeMatchMatrix]) -> EdgeMatchMatrix:
+        matrix = emms[0].matrix
+        for emm in emms[1:]:
+            matrix += emm.matrix
+        matrix: NDArray[np.float64] = matrix / len(emms)
+        composite_emm: EdgeMatchMatrix = copy(emms[0])
+        composite_emm.matrix = matrix
+        composite_emm.name = EdgeMatchingAlgorithm.MOCK.name
+        self.emms.append(composite_emm)
+        return composite_emm
 
-    plt.figure(figsize=(6, 6))
-    plt.title(f"Comparison Edges {edge1.id} and {edge2.id}")
-    plt.scatter(x1, y1, c="blue", label="Set 1")
-    plt.scatter(x2, y2, c="red", label="Set 2")
-    plt.legend()
-    plt.gca().invert_yaxis()
-    plt.grid(True)
-    plt.savefig(f"ComparisonEdges{edge1.id}and{edge2.id}.png")
+    def plot_interactive_histogram(self, edge_match_matrix: EdgeMatchMatrix):
+        """
+        Plots an interactive histogram for each row of the given DataFrame using Plotly.
+        Dropdown allows selection of rows. Bars are annotated and have custom hover info.
+        """
+        df = self.get_df_from_emm(emm=edge_match_matrix)
+        data = []
+        row_names = []
+        for idx, row in df.iterrows():
+            sorted_row = row.sort_values(ascending=False)
+            row_names.append(idx)
+            data.append((sorted_row.index.tolist(), sorted_row.values.tolist()))
 
+        fig = go.Figure()
 
-def plot_interactive_histogram(ddf):
-    """
-    Plots an interactive histogram for each row of the given DataFrame using Plotly.
-    Dropdown allows selection of rows. Bars are annotated and have custom hover info.
-    """
-    data = []
-    row_names = []
-    for idx, row in ddf.iterrows():
-        sorted_row = row.sort_values(ascending=False)
-        row_names.append(idx)
-        data.append((sorted_row.index.tolist(), sorted_row.values.tolist()))
+        for i, (columns, values) in enumerate(data):
+            row_name = row_names[i]
+            edge_to_highlight = self.gt.fit_edges.get(row_name)
 
-    fig = go.Figure()
+            # Assign color: red if column matches the highlight, blue otherwise
+            colors = ['red' if col == edge_to_highlight else 'blue' for col in columns]
 
-    # Add all traces (one for each row)
-    for i, (columns, values) in enumerate(data):
-        fig.add_trace(go.Bar(
-            x=columns,
-            y=values,
-            visible=(i == 0),
-            name=row_names[i],
-            hovertemplate="EdgeID: %{x}<br>Similarity: %{y:.2f}<extra></extra>"
-        ))
-
-    # Precompute annotation sets for each row
-    annotations_by_row = []
-    for _, (columns, values) in enumerate(data):
-        annotations = []
-        for j, (x, y) in enumerate(zip(columns, values)):
-            annotations.append(dict(
-                x=j,
-                y=y + 0.02 if j % 2 == 0 else y - 0.02,
-                text=f'{y:.2f}',
-                showarrow=False,
-                font=dict(size=10),
-                yanchor='bottom' if j % 2 == 0 else 'top'
+            fig.add_trace(go.Bar(
+                x=columns,
+                y=values,
+                visible=(i == 0),
+                name=row_name,
+                marker=dict(color=colors),
+                hovertemplate="EdgeID: %{x}<br>Similarity: %{y:.2f}<extra></extra>"
             ))
-        annotations_by_row.append(annotations)
 
-    # Create dropdown buttons
-    dropdown_buttons = []
-    for i, name in enumerate(row_names):
-        visible = [j == i for j in range(len(row_names))]
+        # Precompute annotation sets for each row
+        annotations_by_row = []
+        for _, (columns, values) in enumerate(data):
+            annotations = []
+            for j, (x, y) in enumerate(zip(columns, values)):
+                annotations.append(dict(
+                    x=j,
+                    y=y + 0.02 if j % 2 == 0 else y - 0.02,
+                    text=f'{y:.2f}',
+                    showarrow=False,
+                    font=dict(size=10),
+                    yanchor='bottom' if j % 2 == 0 else 'top'
+                ))
+            annotations_by_row.append(annotations)
 
-        dropdown_buttons.append(dict(
-            label=name,
-            method='update',
-            args=[
-                {'visible': visible},
-                {
-                    'annotations': annotations_by_row[i],
-                    'title': f'Histogram for {name}'
-                }
-            ]
-        ))
+        # Create dropdown buttons
+        dropdown_buttons = []
+        for i, name in enumerate(row_names):
+            visible = [j == i for j in range(len(row_names))]
 
-    # Final layout update
-    fig.update_layout(
-        updatemenus=[dict(
-            active=0,
-            buttons=dropdown_buttons,
-            x=0.5,
-            xanchor="center",
-            y=1.15,
-            yanchor="top"
-        )],
-        title=f'Histogram for {row_names[0]}',
-        xaxis_title='EdgeID',
-        yaxis_title='Similarity',
-        height=500,
-        margin=dict(t=100),
-        annotations=annotations_by_row[0]
-    )
+            dropdown_buttons.append(dict(
+                label=name,
+                method='update',
+                args=[
+                    {'visible': visible},
+                    {
+                        'annotations': annotations_by_row[i],
+                        'title': f'Histogram for {name}'
+                    }
+                ]
+            ))
 
-    fig.show()
+        # Final layout update
+        fig.update_layout(
+            updatemenus=[dict(
+                active=0,
+                buttons=dropdown_buttons,
+                x=0.5,
+                xanchor="center",
+                y=1.15,
+                yanchor="top"
+            )],
+            title=f'Histogram for {edge_match_matrix.name}',
+            xaxis_title='EdgeID',
+            yaxis_title='Similarity',
+            height=500,
+            margin=dict(t=100),
+            annotations=annotations_by_row[0]
+        )
+
+        fig.show()
+
 
 if __name__ == '__main__':
-
-    path_to_puzzle_json = "../sample_data/sample_01/data.json"
-    path_to_puzzle_json_other = "C:/Users/lamba/Documents/SMT 3/Robotik/loesung/sample_data/sample_01/data.json"
-    # parsed_puzzle = get_parsed_puzzle(path_to_puzzle_json)
+    path_to_puzzle_json_other = "../sample_data/sample_01/puzzle-pieces-export.json"
     parsed_puzzle = get_parsed_puzzle(path_to_puzzle_json_other)
-
-    # generated_puzzle = get_test_data_puzzle(3, 3, 42)
-    #generated_df = generate_new_edge_match_matrix_from_puzzle(parsed_puzzle)
-    # plot_interactive_histogram(generated_df)
-    # visualise_edge_match() # Während dem debuggen kann man so die edge matches visualisieren.
-    #productive_data = load_edge_match_matrix()
-    productive_data = generate_new_edge_match_matrix_from_puzzle(parsed_puzzle)
-
-    plot_interactive_histogram(productive_data)
+    GroundTruth(parsed_puzzle)
+    edge_match_algorithms: List[EdgeMatchingAlgorithm] = [
+        # EdgeMatchingAlgorithm.FRECHET,
+        # EdgeMatchingAlgorithm.HAUSDORFF,
+        EdgeMatchingAlgorithm.EDGEDISTANCE,
+        # EdgeMatchingAlgorithm.NEAREST_NEIGHBOR,
+        # EdgeMatchingAlgorithm.BITMAP,
+        # EdgeMatchingAlgorithm.BITMAP_IMAGE,
+    ]
+    edge_eval: EdgeMatchAlgoEval = EdgeMatchAlgoEval(puzzle=parsed_puzzle, edge_match_algorithms=edge_match_algorithms)
+    composite_emm: EdgeMatchMatrix = edge_eval.get_composite_values(edge_eval.emms)
+    for emm in edge_eval.emms:
+        edge_eval.plot_interactive_histogram(emm)
+        print(edge_eval.calculate_overall_accuracy(emm))

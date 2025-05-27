@@ -15,9 +15,9 @@ class TestMaxPointDistanceEdgeMatcher:
         female_points = [Point(0, 0), Point(1, -1), Point(2, 0), Point(3, -1), Point(4, 0), Point(5, 0)]
         
         # Create edges with appropriate IDs
-        self.straight_edge = Edge([], "straight")
-        self.male_edge = Edge(male_points, "male")
-        self.female_edge = Edge(female_points, "female")
+        self.straight_edge = Edge([], "straight", piece_id="p11")
+        self.male_edge = Edge(male_points, "male", piece_id="p11")
+        self.female_edge = Edge(female_points, "female", piece_id="p11")
         
         # Ensure correct edge types
         self.straight_edge.type = EdgeType.OUTER

@@ -1,9 +1,10 @@
 from typing import Tuple, List
-from numpy.typing import NDArray  # type: ignore
+
 import cv2
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.backends.backend_agg import FigureCanvasAgg as FigureCanvas
+from numpy.typing import NDArray  # type: ignore
 
 # pylint: disable=R0401
 from puzzle_solver.edge_matcher import EdgeMatcher
@@ -17,7 +18,7 @@ class BitmapEdgeMatcher(EdgeMatcher):
 
     @staticmethod
     def calculate_similarity_score(
-            mask1: NDArray[np.uint8], mask2: NDArray[np.uint8], xor_mask: NDArray[np.uint8]
+        mask1: NDArray[np.uint8], mask2: NDArray[np.uint8], xor_mask: NDArray[np.uint8]
     ) -> float:
         """
         Compute the Intersection-over-Union (IoU) between two binary masks.
@@ -44,10 +45,6 @@ class BitmapEdgeMatcher(EdgeMatcher):
         xor_mask: NDArray[np.uint8] = cv2.bitwise_xor(  # pylint: disable=no-member
             mask1, mask2
         ).astype(np.uint8)
-        plt.figure(figsize=(4, 4))
-        plt.imshow(xor_mask, cmap="gray", interpolation="nearest")
-        plt.axis("off")
-        plt.close()
         similarity_score = self.calculate_similarity_score(mask1, mask2, xor_mask)
         return similarity_score
 
@@ -63,7 +60,6 @@ class BitmapEdgeMatcher(EdgeMatcher):
         """
         if edge.mask is not None:
             return edge.mask
-        edge.normalize()
         points: List[Tuple[float, float]] = edge.get_edge_coordinates()
         xs, ys = zip(*points)
         # Closes the Polygon
@@ -89,7 +85,7 @@ class BitmapEdgeMatcher(EdgeMatcher):
         # Convert to grayscale and binary mask
         gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)  # pylint: disable=no-member
         _, mask = cv2.threshold(gray, 20, 255, cv2.THRESH_BINARY_INV)  # pylint: disable=no-member
-        edge.mask = mask
+        edge.mask = mask.astype(np.uint8, copy=False)
         return mask.astype(np.uint8, copy=False)
 
     def straight_edge(self) -> Edge:

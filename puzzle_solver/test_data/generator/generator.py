@@ -29,7 +29,9 @@ class Generator:
         new_pieces: list[PuzzlePiece] = []
         for piece in pieces:
             edges = [
-                Edge([Point(point.x, -point.y) for point in edge.points], edge.id)
+                Edge(
+                    [Point(point.x, -point.y) for point in edge.points], edge.id, piece_id=piece.id
+                )
                 for edge in piece.edges
             ]
             edges[1].points = list(reversed(edges[1].points))
@@ -117,7 +119,7 @@ class Generator:
             edge.id = str(self.current_edge_id)
             self.current_edge_id += 1
 
-        return PuzzlePiece(result_edges, str(number))
+        return PuzzlePiece(edges=result_edges, id=str(number), vertices=[])
 
 
 def random_boolean() -> bool:
