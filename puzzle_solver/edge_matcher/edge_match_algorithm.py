@@ -5,7 +5,7 @@ class EdgeMatchingAlgorithm(Enum):
     """Enum containing the available Algorithms"""
 
     MOCK = "MOCK"
-    NEAREST_NEIGHBOR = "NEAREST_NEIGHBOR"
+    EUCLIDEAN = "EUCLIDEAN"
     BITMAP = "BITMAP"
     BITMAP_IMAGE = "BITMAP_IMAGE"
     HAUSDORFF = "HAUSDORFF"
