@@ -1,6 +1,6 @@
 import random
 import unittest
-from eval.eval_backtracking import plot_tree
+from eval.util import plot_tree
 from puzzle_solver.edge_matcher.edge_match_matrix import create_edge_match_matrices
 from puzzle_solver.piece_matcher.mock_piece_matcher import MockPieceMatcher
 from puzzle_solver.edge_matcher.edge_match_algorithm import EdgeMatchingAlgorithm

@@ -22,4 +22,5 @@ class Solver:
     def solve(self) -> list[list[PuzzlePiece]]:
         FrameSolver(self.frame_piece_matcher, self.puzzle, self.ctx, self.straight_edge).solve()
         InnerSolver(self.inner_piece_matcher, self.puzzle, self.ctx, self.straight_edge).solve()
+
         return self.ctx.to_list()

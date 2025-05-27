@@ -3,6 +3,7 @@ from functools import cached_property
 import math
 from enum import Enum, auto
 
+from matplotlib import pyplot as plt
 import numpy as np
 from numpy.typing import NDArray
 from .point import Point
@@ -30,6 +31,12 @@ class Edge:
         self.piece_id: str = piece_id
         self.hough_vertices: Optional[List[Point]] = hough_vertices
         self.equidistant_edge: Optional[Edge] = None
+
+    def draw_points(self) -> None:
+        points_x = [point.x for point in self.points]
+        points_y = [point.y for point in self.points]
+        plt.scatter(points_x, points_y)  # type: ignore
+        plt.show()  # type: ignore
 
     def _edge_type(self) -> EdgeType:
         """Determine type based on deviation from line with adaptive tolerance"""
@@ -122,7 +129,7 @@ class Edge:
         """Interpolating the edge to have a given amount of equidistant points"""
         target_distances = np.linspace(0, self.total_length, count)
 
-        interpolated_points = []
+        interpolated_points: List[Point] = []
         j = 0
         for d in target_distances:
             # find which segment the interpolated point lies within

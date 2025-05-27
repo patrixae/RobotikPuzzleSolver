@@ -1,9 +1,12 @@
 import os
 import matplotlib.pyplot as plot
+import networkx as nx
+from uuid import uuid4
 
 from puzzle_solver.edge_matcher.edge_match_matrix import EdgeMatchMatrix
 from puzzle_solver.model import PuzzlePiece
 from puzzle_solver.piece_placer import PlacedPiece
+from puzzle_solver.solver.backtracking import backtracking
 
 
 def save_plot(fig, filename: str, dpi: int = 100):
@@ -68,3 +71,42 @@ def plot_edge_match_heat_map(edge_match_matrix: EdgeMatchMatrix, file_name: str)
             )
     fig.tight_layout()
     save_plot(fig, f"heatmap-{file_name}", dpi=1000)
+
+def plot_tree(root: backtracking.Node, filename: str = "backtracking-tree-graph"):
+    def add_nodes_edges(
+        graph: nx.DiGraph,
+        node: backtracking.Node | None,
+        edge_labels: dict[tuple[str, str], str],
+    ):
+        if node is None:
+            return
+        node_label = f"{node.piece_id}-{node.depth}-{node.parent.piece_id if node.parent else "root"}"
+        graph.add_node(node_label, probability=node.probability)
+        for child in node.children:
+            if child is not None:
+                child_label = f"{child.piece_id}-{child.depth}-{node.piece_id}"
+                graph.add_node(child_label, probability=child.probability)
+                graph.add_edge(node_label, child_label)
+                edge_labels[(node_label, child_label)] = f"{child.probability:.2f}"
+                add_nodes_edges(graph, child, edge_labels)
+
+    edge_labels: dict[tuple[str, str], str] = {}
+    graph = nx.DiGraph()
+    add_nodes_edges(graph, root, edge_labels)
+    fig, ax = plot.subplots(figsize=(40, 32))
+    pos: Any = nx.nx_agraph.graphviz_layout(
+        graph, prog="dot", args="-Gnodesep=4 -Granksep=4"
+    )
+    nx.draw(
+        graph,
+        pos,
+        with_labels=True,
+        node_color="lightblue",
+        edge_color="gray",
+        arrows=True,
+        ax=ax,
+    )
+    nx.draw_networkx_edge_labels(graph, pos, edge_labels=edge_labels, ax=ax)
+    plot.title("Backtracking tree")
+    save_plot(fig, filename, 300)
+    plot.close(fig)
