@@ -1,7 +1,7 @@
 # mypy: disable-error-code="assignment"
+from typing import Dict, List, Tuple, Optional, TypedDict, cast, Any
 import numpy as np
 from numpy.typing import NDArray
-from typing import Dict, List, Tuple, Optional, TypedDict, cast, Any
 from puzzle_solver.model import Edge
 from puzzle_solver.model.edge import EdgeType
 from ..edge_matcher import EdgeMatcher
@@ -54,7 +54,8 @@ class MaxPointDistanceEdgeMatcher(EdgeMatcher):
             for i, p1 in enumerate(points1):
                 p1_point = cast(NDArray[np.float64], p1)
                 euclidean_distances = np.sqrt(
-                    (p1_point[0] - points2[:, 0]) ** 2 + (p1_point[1] - points2[:, 1]) ** 2)
+                    (p1_point[0] - points2[:, 0]) ** 2 + (p1_point[1] - points2[:, 1]) ** 2
+                )
                 closest_idx = np.argmin(euclidean_distances)
                 distances[i] = euclidean_distances[closest_idx]
                 closest_indices[i] = closest_idx
@@ -105,7 +106,7 @@ class MaxPointDistanceEdgeMatcher(EdgeMatcher):
             decay = 0.5 / reference_distance
             # Constrain decay factor
             return min(max(decay, 0.1), 5.0)
-        except:
+        except (ValueError, TypeError):
             return 1.0
 
     def calc_similarity_score(self, edge_from: Edge, edge_to: Edge) -> float:
@@ -199,17 +200,13 @@ class MaxPointDistanceEdgeMatcher(EdgeMatcher):
 
         return male_points, female_points, True
 
-        
-
-    def _normalize_for_matching(
-        self, points: NDArray[np.float64]
-    ) -> NDArray[np.float64]:
+    def _normalize_for_matching(self, points: NDArray[np.float64]) -> NDArray[np.float64]:
         """Normalize edge for comparison with rotation"""
         if len(points) < 2:
             return points
 
         # Convert to numpy array
-        points =  np.array(points, dtype=np.float64)
+        points = np.array(points, dtype=np.float64)
 
         # Translate to origin
         translated = points - points[0]
@@ -219,8 +216,7 @@ class MaxPointDistanceEdgeMatcher(EdgeMatcher):
         dy = translated[-1, 1]
         angle = np.arctan2(dy, dx)
         rotation_matrix = np.array(
-            [[np.cos(angle), -np.sin(angle)], [np.sin(angle), np.cos(angle)]], 
-            dtype=np.float64
+            [[np.cos(angle), -np.sin(angle)], [np.sin(angle), np.cos(angle)]], dtype=np.float64
         )
         rotated = np.dot(translated, rotation_matrix).astype(np.float64)
 

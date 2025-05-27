@@ -74,11 +74,10 @@ class Edge:
             return EdgeType.OUTER
         if total_deviation > 0:
             return EdgeType.MALE
-        else:
-            return EdgeType.FEMALE
+        return EdgeType.FEMALE
 
     @staticmethod
-    def are_edges_compatible(edge1, edge2):
+    def are_edges_compatible(edge1: "Edge", edge2: "Edge") -> bool:
         """Check if two edges can potentially match"""
         return (
             edge1.type != edge2.type
