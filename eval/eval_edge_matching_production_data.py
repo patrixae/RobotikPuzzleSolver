@@ -59,9 +59,9 @@ class EdgeMatchAlgoEval:
             if self.gt.fit_edges.get(row_label) in top_10:
                 top10_count += 1
 
-        percent_in_top1 = (top1_count / (total_rows-self.gt.outer_edges_amount)) * 100
-        percent_in_top5 = (top5_count / (total_rows-self.gt.outer_edges_amount)) * 100
-        percent_in_top10 = (top10_count / (total_rows-self.gt.outer_edges_amount)) * 100
+        percent_in_top1 = (top1_count / total_rows) * 100
+        percent_in_top5 = (top5_count / total_rows) * 100
+        percent_in_top10 = (top10_count / total_rows) * 100
         return {
             'top1_count': top1_count,
             'top5_count': top5_count,
@@ -174,13 +174,13 @@ if __name__ == '__main__':
     edge_match_algorithms: List[EdgeMatchingAlgorithm] = [
         # EdgeMatchingAlgorithm.FRECHET,
         # EdgeMatchingAlgorithm.HAUSDORFF,
-        EdgeMatchingAlgorithm.EDGEDISTANCE,
+        # EdgeMatchingAlgorithm.EDGEDISTANCE,
         # EdgeMatchingAlgorithm.NEAREST_NEIGHBOR,
         # EdgeMatchingAlgorithm.BITMAP,
-        # EdgeMatchingAlgorithm.BITMAP_IMAGE,
+        EdgeMatchingAlgorithm.BITMAP_IMAGE,
     ]
     edge_eval: EdgeMatchAlgoEval = EdgeMatchAlgoEval(puzzle=parsed_puzzle, edge_match_algorithms=edge_match_algorithms)
-    composite_emm: EdgeMatchMatrix = edge_eval.get_composite_values(edge_eval.emms)
+    #composite_emm: EdgeMatchMatrix = edge_eval.get_composite_values(edge_eval.emms)
     for emm in edge_eval.emms:
         edge_eval.plot_interactive_histogram(emm)
         print(edge_eval.calculate_overall_accuracy(emm))
