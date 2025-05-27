@@ -3,6 +3,7 @@ import math
 # pylint: disable=R0401
 from puzzle_solver.edge_matcher import EdgeMatcher
 from puzzle_solver.model import Edge
+from puzzle_solver.model.edge import EdgeType
 from puzzle_solver.model.puzzle import Puzzle
 
 
@@ -17,6 +18,13 @@ class EdgeDistanceEdgeMatcher(EdgeMatcher):
         distance_1 = self.calculate_distance(edge1)
         distance_2 = self.calculate_distance(edge2)
         edge_match = 0.0
+
+        if EdgeType.OUTER in (edge2.type, edge1.type):
+            return 0
+
+        if edge1.type == edge2.type:
+            return 0
+
         match self.match_function:
             case 0:
                 edge_match = self.linear_match_function(distance_1, distance_2)

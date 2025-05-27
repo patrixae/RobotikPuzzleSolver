@@ -1,5 +1,9 @@
+# pylint: disable=duplicate-code
+
 from copy import deepcopy
 from functools import cached_property
+from math import isqrt
+import os
 from typing import List, Tuple
 from puzzle_solver.model import Puzzle, PuzzlePiece, Edge
 from puzzle_solver.model.edge import EdgeType
@@ -35,7 +39,7 @@ class FrameSolver(BaseSolver):
     @cached_property
     def possible_dimensions(self) -> List[Tuple[int, int]]:
         """calculate dimensions of puzzle"""
-        w, h = calculate_dimensions(self.puzzle)
+        w,h = calculate_dimensions(self.puzzle)
         return [(w, h), (h, w)]
 
     @cached_property
@@ -50,7 +54,7 @@ class FrameSolver(BaseSolver):
         if not self.determined_dimensions:
             if self.piece_is_corner(self.puzzle.get_piece(node.piece_id)):
                 for w, h in self.possible_dimensions:
-                    if node.coord.x == w - 1 or node.coord.y == h - 1:
+                    if node.x == w - 1 or node.y == h - 1:
                         self.determined_dimensions = (w, h)
                         return
                 raise NoSolutionError
@@ -64,10 +68,10 @@ class FrameSolver(BaseSolver):
 
         w, h = self.determined_dimensions
         should_be_corner = (
-            (node.coord.x == 0 and node.coord.y == 0)
-            or (node.coord.x == w - 1 and node.coord.y == 0)
-            or (node.coord.x == w - 1 and node.coord.y == h - 1)
-            or (node.coord.x == 0 and node.coord.y == h - 1)
+            (node.x == 0 and node.y == 0)
+            or (node.x == w - 1 and node.y == 0)
+            or (node.x == w - 1 and node.y == h - 1)
+            or (node.x == 0 and node.y == h - 1)
         )
 
         if should_be_corner:
@@ -81,14 +85,14 @@ class FrameSolver(BaseSolver):
 
         def backtrack_dim(node: backtracking.Node) -> None:
             """backtrack to first corner placed, compute dim"""
-            if node.coord.y:  # first time we hit y = 0 we are at the bottom right corner
+            if node.y:  # first time we hit y = 0 we are at the bottom right corner
                 if not node.parent:
                     raise NoSolutionError
                 backtrack_dim(node.parent)
             self.determined_dimensions = None
             self.try_compute_dimensions(node)
 
-        if node.coord.y:
+        if node.y:
             backtrack_dim(node)
         else:
             self.determined_dimensions = None
@@ -98,6 +102,7 @@ class FrameSolver(BaseSolver):
         node = backtracking.find_best(self.root)  # type: ignore
         if not node:
             raise NoSolutionError
+        self.x, self.y = node.x, node.y
         self.backtrack_dimension(node)
         self.update_ctx(node)
         return node
@@ -105,9 +110,12 @@ class FrameSolver(BaseSolver):
     def update_ctx(self, node: backtracking.Node) -> None:
         """Update context with node"""
         self.__side = self.get_sides_from_dimension(node)
-        piece = deepcopy(self.puzzle.get_piece(node.piece_id))
-        piece.rotate_n_times(node.orientation)
-        self.ctx.set_piece_at(piece, node.coord.x, node.coord.y)
+        self.ctx.clear()
+        self.update_ctx_recursive(node)
+        if os.getenv("SOLVER_DEBUG", None):
+            # Set env var `SOLVER_DEBUG=1` to show context
+            self.ctx.pretty_print_2d()
+            self.ctx.draw()
 
     def next_context(self) -> PieceContext:
         """Use context to receive PieceContext for the PieceMatcher for the next piece"""
@@ -123,7 +131,7 @@ class FrameSolver(BaseSolver):
     def rotate_first_piece(self, piece: PuzzlePiece) -> None:
         while (
             piece.bottom_edge.type is not EdgeType.OUTER
-            and piece.left_edge.type is not EdgeType.OUTER
+            or piece.left_edge.type is not EdgeType.OUTER
         ):
             piece.rotate_edges()
 
@@ -133,12 +141,19 @@ class FrameSolver(BaseSolver):
 
     def solve(self) -> list[list[PuzzlePiece]]:
         """First solving iteration, place first piece and call solver_iterative()"""
-        first_piece = self.corner_pieces.pop(0)
+        first_piece = deepcopy(self.corner_pieces.pop(0))
         self.rotate_first_piece(first_piece)  # Rotate until bottom and left are OUTER
         self.ctx.add_piece_at(first_piece, self.x, self.y)
-
-        first_piece_attr = backtracking.PieceAttributes(first_piece.id, 0, 0, self.x, self.y)
-        self.root = backtracking.Node(None, 0, first_piece_attr)
+        self.root = backtracking.Node(
+            parent=None,
+            depth=0,
+            piece_id=first_piece.id,
+            probability=0,
+            orientation=first_piece.rotation,
+            x=self.x,
+            y=self.y,
+        )
 
         self.solve_iterative(self.root)
+        self.ctx.lock_frame()
         return self.ctx.to_list()

@@ -54,13 +54,13 @@ def get_puzzle(file: str) -> Puzzle:
     with open(file, encoding="utf-8") as f:
         raw = json.load(f)
 
-    pieces: list[PuzzlePiece] = []
-    for raw_piece in raw:
-        pieces.append(get_piece(raw_piece))
-        pieces[-1].rotate_point_lists()
+        pieces: list[PuzzlePiece] = []
+        for raw_piece in raw:
+            pieces.append(get_piece(raw_piece))
+            pieces[-1].rotate_point_lists()
 
-    return Puzzle(pieces)
+        return Puzzle(pieces)
 
 
 def get_sample_1() -> Puzzle:
-    return get_puzzle("sample_data/sample_01/puzzle-pieces-export.json")
+    return get_puzzle("sample_data/sample_01/data.json")
