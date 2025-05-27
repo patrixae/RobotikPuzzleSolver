@@ -14,3 +14,7 @@ class PieceMatcherImpl(PieceMatcher):
     @property
     def edge_count(self) -> int:
         raise NotImplementedError
+
+    @property
+    def piece_count(self) -> int:
+        raise NotImplementedError

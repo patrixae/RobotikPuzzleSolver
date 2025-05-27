@@ -19,6 +19,10 @@ class PuzzlePiece:
     _middle_point: Point | None = None
 
     @property
+    def rotation(self) -> int:
+        return self._rotation
+
+    @property
     def top_edge(self) -> Edge:
         return self.edges[0]
 

@@ -120,3 +120,10 @@ def create_edge_match_matrices(
         with open(path, "wb") as f:
             pickle.dump(edge_match_matrices, f)
     return edge_match_matrices
+
+
+def print_edge_match_matrix(edge_match_matrix: EdgeMatchMatrix) -> None:
+    for row in edge_match_matrix.matrix:
+        s_row = sorted(row, reverse=True)
+        top_probs = [round(float(x), 3) for x in s_row[:5]]
+        print(top_probs)

@@ -1,3 +1,3 @@
 class NoSolutionError(Exception):
-    def __init__(self) -> None:
-        super().__init__("No solution found")
+    def __init__(self, message: str = "No solution found") -> None:
+        super().__init__(message)

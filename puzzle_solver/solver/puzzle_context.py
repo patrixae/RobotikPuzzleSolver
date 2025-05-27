@@ -1,6 +1,12 @@
+# pylint: disable=no-member
+
 import math
 from typing import Optional, cast
+from pathlib import Path
 from tabulate import tabulate
+import matplotlib.pyplot as plt
+import cv2
+
 from puzzle_solver.model.puzzle_piece import PuzzlePiece
 from puzzle_solver.piece_matcher.piece_context import PieceContext
 
@@ -25,6 +31,42 @@ class PuzzleContext:
         self.context: list[list[Optional[PuzzlePiece]]] = [
             [None for _ in range(self.max_side_length)] for _ in range(self.max_side_length)
         ]
+        plt.ion()  # type: ignore
+        self.fig, self.axs = plt.subplots(
+            self.max_side_length, self.max_side_length
+        )  # type: ignore
+        plt.show()  # type: ignore
+        self.images = []  # type: ignore
+        self.frame_locked = False
+        self.frame_bounds: tuple[int, int, int, int] = (0, 0, 0, 0)
+
+    def lock_frame(self) -> None:
+        # calc frame boundaries
+        coords = [
+            (x, y) for y, row in enumerate(self.context) for x, p in enumerate(row) if p is not None
+        ]
+        min_x = min(x for x, _ in coords)
+        max_x = max(x for x, _ in coords)
+        min_y = min(y for _, y in coords)
+        max_y = max(y for _, y in coords)
+
+        self.frame_bounds = (min_x, max_x, min_y, max_y)
+        self.frame_locked = True
+
+    def clear(self) -> None:
+        if not self.frame_locked:
+            self.context = [
+                [None for _ in range(self.max_side_length)] for _ in range(self.max_side_length)
+            ]
+            return
+
+        # If the frame is locked only clear the inside
+        min_x, max_x, min_y, max_y = self.frame_bounds
+        for y in range(min_y, max_y + 1):
+            for x in range(min_x, max_x + 1):
+                if x == min_x or x == max_x or y == min_y or y == max_y:
+                    continue
+                self.context[y][x] = None
 
     def contained_pieces(self) -> set[str]:
         return {p.id for row in self.context for p in row if p}
@@ -78,3 +120,38 @@ class PuzzleContext:
             [cast(PuzzlePiece, self.context[y][x]) for x in range(max_x + 1)]
             for y in range(max_y + 1)
         ]
+
+    def pretty_print_2d(self) -> None:
+        s = [[str(e) for e in row] for row in self.context]
+        lens = [max(map(len, col)) for col in zip(*s)]
+        fmt = "\t".join(f"{{:{w}}}" for w in lens)
+        table = [fmt.format(*row) for row in s]
+        print("\n".join(table))
+
+    def draw(self) -> None:
+        for im in self.images:  # type: ignore
+            im.remove()  # type: ignore
+        self.images = []
+
+        for x, row in enumerate(self.context):
+            for y, piece in enumerate(row):
+                if not piece or not piece.image_path:
+                    continue
+
+                path = (
+                    Path(__file__).parent
+                    / Path("../../sample_data/sample_01/images/")
+                    / Path(piece.image_path).name
+                )
+
+                img = cv2.imread(path, cv2.IMREAD_UNCHANGED)  # type: ignore
+                img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)  # type: ignore
+
+                for _ in range(piece.rotation):
+                    img = cv2.rotate(img, cv2.ROTATE_90_CLOCKWISE)  # type: ignore
+
+                self.images.append(
+                    self.axs[self.max_side_length - 1 - x][y].imshow(img)
+                )  # type: ignore
+        self.fig.canvas.draw()  # type: ignore
+        self.fig.canvas.flush_events()  # type: ignore

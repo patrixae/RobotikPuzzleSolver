@@ -10,5 +10,5 @@ class PieceMatcher(ABC):
 
     @property
     @abstractmethod
-    def edge_count(self) -> int:
+    def piece_count(self) -> int:
         """return piece count"""
