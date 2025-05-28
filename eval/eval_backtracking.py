@@ -17,6 +17,7 @@ def piece_matcher_get_next_piece(node: backtracking.Node) -> list[backtracking.N
 
     return [get_node(get_rand_result(), node) for _ in range(3)]
 
+
 class TestBacktracking(unittest.TestCase):
     def test_backtracking(self):
         pieces = 50  # How many pieces must be matched

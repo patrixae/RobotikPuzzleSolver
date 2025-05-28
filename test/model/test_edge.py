@@ -4,13 +4,25 @@ from puzzle_solver.model.edge import Edge
 from puzzle_solver.model.point import Point
 
 
-
 class TestEdge(unittest.TestCase):
 
     def test_interpolating_point_count_short_edge_segment(self):
-        points1 = [Point(0, 0), Point(2, 0), Point(4, 0), Point(6, 0)] # point count of 4
-        points2 = [Point(0, 0), Point(3, 0), Point(4, 0), Point(10, 0)] # point count of 11
-        edges = [Edge(points1, "t1", piece_id="p11"), Edge(points2, "t2", piece_id="p11")]
+        points1 = [
+            Point(0, 0),
+            Point(2, 0),
+            Point(4, 0),
+            Point(6, 0),
+        ]  # point count of 4
+        points2 = [
+            Point(0, 0),
+            Point(3, 0),
+            Point(4, 0),
+            Point(10, 0),
+        ]  # point count of 11
+        edges = [
+            Edge(points1, "t1", piece_id="p11"),
+            Edge(points2, "t2", piece_id="p11"),
+        ]
         expected = 11
         result = Edge.get_interpolating_point_count(edges)
         self.assertEqual(result, expected)

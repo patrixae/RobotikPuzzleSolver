@@ -1,4 +1,5 @@
 from copy import copy
+from pathlib import Path
 from typing import Dict, List
 
 import numpy as np
@@ -8,16 +9,20 @@ from numpy._typing import NDArray
 from eval.eval_ground_truth import GroundTruth
 from puzzle_solver.edge_matcher.composite_edge_matcher import instantiate
 from puzzle_solver.edge_matcher.edge_match_algorithm import EdgeMatchingAlgorithm
-from puzzle_solver.edge_matcher.edge_match_matrix import create_edge_match_matrix, EdgeMatchMatrix
+from puzzle_solver.edge_matcher.edge_match_matrix import (
+    create_edge_match_matrix,
+    EdgeMatchMatrix,
+)
 import plotly.graph_objects as go
 
 from puzzle_solver.model import Puzzle
 from puzzle_solver.file_parser import get_puzzle as get_parsed_puzzle
 
 
-
 class EdgeMatchAlgoEval:
-    def __init__(self, puzzle: Puzzle, edge_match_algorithms: List[EdgeMatchingAlgorithm]):
+    def __init__(
+        self, puzzle: Puzzle, edge_match_algorithms: List[EdgeMatchingAlgorithm]
+    ):
         self.gt: GroundTruth = GroundTruth(puzzle=puzzle)
         self.edge_match_algorithms: List[EdgeMatchingAlgorithm] = edge_match_algorithms
         self.puzzle: Puzzle = puzzle
@@ -34,8 +39,11 @@ class EdgeMatchAlgoEval:
         emms: List[EdgeMatchMatrix] = []
         for edge_match_algorithm in self.edge_match_algorithms:
             edge_matcher = instantiate(alg=edge_match_algorithm, puzzle=self.puzzle)
-            emm: EdgeMatchMatrix = create_edge_match_matrix(edge_matcher=edge_matcher.match, puzzle=self.puzzle,
-                                                            name=edge_match_algorithm.name)
+            emm: EdgeMatchMatrix = create_edge_match_matrix(
+                edge_matcher=edge_matcher.match,
+                puzzle=self.puzzle,
+                name=edge_match_algorithm.name,
+            )
             emms.append(emm)
         return emms
 
@@ -59,17 +67,19 @@ class EdgeMatchAlgoEval:
             if self.gt.fit_edges.get(row_label) in top_10:
                 top10_count += 1
 
-        percent_in_top1 = (top1_count / (total_rows-self.gt.outer_edges_amount)) * 100
-        percent_in_top5 = (top5_count / (total_rows-self.gt.outer_edges_amount)) * 100
-        percent_in_top10 = (top10_count / (total_rows-self.gt.outer_edges_amount)) * 100
+        percent_in_top1 = (top1_count / (total_rows - self.gt.outer_edges_amount)) * 100
+        percent_in_top5 = (top5_count / (total_rows - self.gt.outer_edges_amount)) * 100
+        percent_in_top10 = (
+            top10_count / (total_rows - self.gt.outer_edges_amount)
+        ) * 100
         return {
-            'top1_count': top1_count,
-            'top5_count': top5_count,
-            'top10_count': top10_count,
-            'total_rows': total_rows,
-            'percent_in_top1': percent_in_top1,
-            'percent_in_top5': percent_in_top5,
-            'percent_in_top10': percent_in_top10
+            "top1_count": top1_count,
+            "top5_count": top5_count,
+            "top10_count": top10_count,
+            "total_rows": total_rows,
+            "percent_in_top1": percent_in_top1,
+            "percent_in_top5": percent_in_top5,
+            "percent_in_top10": percent_in_top10,
         }
 
     def get_composite_values(self, emms: List[EdgeMatchMatrix]) -> EdgeMatchMatrix:
@@ -103,30 +113,34 @@ class EdgeMatchAlgoEval:
             edge_to_highlight = self.gt.fit_edges.get(row_name)
 
             # Assign color: red if column matches the highlight, blue otherwise
-            colors = ['red' if col == edge_to_highlight else 'blue' for col in columns]
+            colors = ["red" if col == edge_to_highlight else "blue" for col in columns]
 
-            fig.add_trace(go.Bar(
-                x=columns,
-                y=values,
-                visible=(i == 0),
-                name=row_name,
-                marker=dict(color=colors),
-                hovertemplate="EdgeID: %{x}<br>Similarity: %{y:.2f}<extra></extra>"
-            ))
+            fig.add_trace(
+                go.Bar(
+                    x=columns,
+                    y=values,
+                    visible=(i == 0),
+                    name=row_name,
+                    marker=dict(color=colors),
+                    hovertemplate="EdgeID: %{x}<br>Similarity: %{y:.2f}<extra></extra>",
+                )
+            )
 
         # Precompute annotation sets for each row
         annotations_by_row = []
         for _, (columns, values) in enumerate(data):
             annotations = []
             for j, (x, y) in enumerate(zip(columns, values)):
-                annotations.append(dict(
-                    x=j,
-                    y=y + 0.02 if j % 2 == 0 else y - 0.02,
-                    text=f'{y:.2f}',
-                    showarrow=False,
-                    font=dict(size=10),
-                    yanchor='bottom' if j % 2 == 0 else 'top'
-                ))
+                annotations.append(
+                    dict(
+                        x=j,
+                        y=y + 0.02 if j % 2 == 0 else y - 0.02,
+                        text=f"{y:.2f}",
+                        showarrow=False,
+                        font=dict(size=10),
+                        yanchor="bottom" if j % 2 == 0 else "top",
+                    )
+                )
             annotations_by_row.append(annotations)
 
         # Create dropdown buttons
@@ -134,41 +148,44 @@ class EdgeMatchAlgoEval:
         for i, name in enumerate(row_names):
             visible = [j == i for j in range(len(row_names))]
 
-            dropdown_buttons.append(dict(
-                label=name,
-                method='update',
-                args=[
-                    {'visible': visible},
-                    {
-                        'annotations': annotations_by_row[i],
-                        'title': f'Histogram for {name}'
-                    }
-                ]
-            ))
+            dropdown_buttons.append(
+                dict(
+                    label=name,
+                    method="update",
+                    args=[
+                        {"visible": visible},
+                        {
+                            "annotations": annotations_by_row[i],
+                            "title": f"Histogram for {name}",
+                        },
+                    ],
+                )
+            )
 
         # Final layout update
         fig.update_layout(
-            updatemenus=[dict(
-                active=0,
-                buttons=dropdown_buttons,
-                x=0.5,
-                xanchor="center",
-                y=1.15,
-                yanchor="top"
-            )],
-            title=f'Histogram for {edge_match_matrix.name}',
-            xaxis_title='EdgeID',
-            yaxis_title='Similarity',
+            updatemenus=[
+                dict(
+                    active=0,
+                    buttons=dropdown_buttons,
+                    x=0.5,
+                    xanchor="center",
+                    y=1.15,
+                    yanchor="top",
+                )
+            ],
+            title=f"Histogram for {edge_match_matrix.name}",
+            xaxis_title="EdgeID",
+            yaxis_title="Similarity",
             height=500,
             margin=dict(t=100),
-            annotations=annotations_by_row[0]
+            annotations=annotations_by_row[0],
         )
 
         fig.show()
 
-
-if __name__ == '__main__':
-    path_to_puzzle_json_other = "../sample_data/sample_01/puzzle-pieces-export.json"
+if __name__ == "__main__":
+    path_to_puzzle_json_other = f"{Path(__file__).parent}/../sample_data/sample_01/data.json"
     parsed_puzzle = get_parsed_puzzle(path_to_puzzle_json_other)
     GroundTruth(parsed_puzzle)
     edge_match_algorithms: List[EdgeMatchingAlgorithm] = [
@@ -179,7 +196,9 @@ if __name__ == '__main__':
         # EdgeMatchingAlgorithm.BITMAP,
         # EdgeMatchingAlgorithm.BITMAP_IMAGE,
     ]
-    edge_eval: EdgeMatchAlgoEval = EdgeMatchAlgoEval(puzzle=parsed_puzzle, edge_match_algorithms=edge_match_algorithms)
+    edge_eval: EdgeMatchAlgoEval = EdgeMatchAlgoEval(
+        puzzle=parsed_puzzle, edge_match_algorithms=edge_match_algorithms
+    )
     composite_emm: EdgeMatchMatrix = edge_eval.get_composite_values(edge_eval.emms)
     for emm in edge_eval.emms:
         edge_eval.plot_interactive_histogram(emm)

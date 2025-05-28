@@ -2,7 +2,6 @@
 
 from copy import deepcopy
 from functools import cached_property
-from math import isqrt
 import os
 from typing import List, Tuple
 from puzzle_solver.model import Puzzle, PuzzlePiece, Edge
@@ -39,7 +38,7 @@ class FrameSolver(BaseSolver):
     @cached_property
     def possible_dimensions(self) -> List[Tuple[int, int]]:
         """calculate dimensions of puzzle"""
-        w,h = calculate_dimensions(self.puzzle)
+        w, h = calculate_dimensions(self.puzzle)
         return [(w, h), (h, w)]
 
     @cached_property

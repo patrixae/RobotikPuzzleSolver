@@ -47,7 +47,11 @@ class GradientSolver:
         )
 
     def plt(
-        self, name: str, positions: Tensor, piece_by_index: list[str], distance_error: Tensor
+        self,
+        name: str,
+        positions: Tensor,
+        piece_by_index: list[str],
+        distance_error: Tensor,
     ) -> None:
         plt.clf()
         self.plt_positions(positions, piece_by_index)
@@ -72,7 +76,9 @@ class GradientSolver:
                     else f"#0000ff{int((v/max_val) * 255):02x}"
                 )
                 plt.plot(
-                    [positions[i][0], positions[j][0]], [positions[i][1], positions[j][1]], c=color
+                    [positions[i][0], positions[j][0]],
+                    [positions[i][1], positions[j][1]],
+                    c=color,
                 )
 
     def plt_gradients(self, positions: Tensor) -> None:
@@ -80,7 +86,12 @@ class GradientSolver:
         poses = positions.detach().numpy()
         for pos, grad in zip(poses, grads):
             plt.arrow(
-                pos[0], pos[1], grad[0] * 0.05, grad[1] * 0.05, head_width=0.05, color="green"
+                pos[0],
+                pos[1],
+                grad[0] * 0.05,
+                grad[1] * 0.05,
+                head_width=0.05,
+                color="green",
             )
 
     def get_initial_positions(self, piece_count: int, influence: Tensor) -> Tensor:
@@ -163,7 +174,8 @@ class GradientSolver:
 
         return torch.where(
             torch.logical_and(
-                torch.logical_not(torch.eye(positions.shape[0], dtype=torch.bool)), distances < 1
+                torch.logical_not(torch.eye(positions.shape[0], dtype=torch.bool)),
+                distances < 1,
             ),
             repulsion,
             attraction,

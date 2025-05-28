@@ -1,3 +1,4 @@
+from pathlib import Path
 import cv2
 import numpy as np
 from numpy.typing import NDArray  # type: ignore
@@ -64,7 +65,9 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         if edge.piece_id is None:
             raise ValueError("Edge is not associated with a PuzzlePiece.")
         # Temporary debugging fix for image path
-        image_path = f"../sample_data/sample_01/images/{edge.piece_id}.png"
+        image_path = (
+            f"{Path(__file__).parent}/../../../sample_data/sample_01/images/{edge.piece_id}.png"
+        )
         img = cv2.imread(image_path, cv2.IMREAD_UNCHANGED)  # pylint: disable=no-member
 
         gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)  # pylint: disable=no-member
