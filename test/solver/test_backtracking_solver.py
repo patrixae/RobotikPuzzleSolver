@@ -25,7 +25,9 @@ class TestBacktrackingSolver(unittest.TestCase):
 
     def solve(self, puzzle: Puzzle) -> list[list[PuzzlePiece]]:
         normalized_puzzle = puzzle.get_normalize()
-        edge_matcher = CompositeEdgeMatcher([EdgeMatchingAlgorithm.MOCK], normalized_puzzle)
+        edge_matcher = CompositeEdgeMatcher(
+            [EdgeMatchingAlgorithm.MOCK], normalized_puzzle
+        )
         frame_matrix, inner_matrix = create_edge_match_matrices(
             edge_matcher.match, normalized_puzzle
         )

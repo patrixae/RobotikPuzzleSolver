@@ -17,10 +17,12 @@ def save_plot(fig, filename: str, dpi: int = 100):
     print(f"File written: {path}")
 
 
-def plot_placed_puzzle(placed_pieces: dict[str, PlacedPiece], pieces: list[PuzzlePiece], filename: str):
+def plot_placed_puzzle(
+    placed_pieces: dict[str, PlacedPiece], pieces: list[PuzzlePiece], filename: str
+):
     fig, ax = plot.subplots(figsize=(16, 12))
 
-    for (id, placed_piece) in placed_pieces.items():
+    for id, placed_piece in placed_pieces.items():
         piece = [x for x in pieces if x.id == id][0]
         middle_point = piece.get_middle_point()
         x_shift = placed_piece.x - middle_point.x
@@ -33,12 +35,13 @@ def plot_placed_puzzle(placed_pieces: dict[str, PlacedPiece], pieces: list[Puzzl
             x_list.extend([i + x_shift for i in x])
             y_list.extend([i + y_shift for i in y])
         ax.scatter(x_list, y_list, s=5)
-    #ax.invert_yaxis()
+    # ax.invert_yaxis()
     ax.grid(True)
-    ax.set_aspect('equal', adjustable='box')
+    ax.set_aspect("equal", adjustable="box")
 
     save_plot(fig, filename)
     plot.close(fig)
+
 
 def plot_edge_match_heat_map(edge_match_matrix: EdgeMatchMatrix, file_name: str):
     fig, ax = plot.subplots()
@@ -46,7 +49,9 @@ def plot_edge_match_heat_map(edge_match_matrix: EdgeMatchMatrix, file_name: str)
     ax.imshow(matrix)
 
     # Show all ticks and label them with the respective list entries
-    labels = [edge_match_matrix.meta_data_by_index[i].edge.id for i in range(len(matrix))]
+    labels = [
+        edge_match_matrix.meta_data_by_index[i].edge.id for i in range(len(matrix))
+    ]
     ax.set_xticks(
         range(len(matrix)),
         labels=labels,
@@ -71,6 +76,7 @@ def plot_edge_match_heat_map(edge_match_matrix: EdgeMatchMatrix, file_name: str)
             )
     fig.tight_layout()
     save_plot(fig, f"heatmap-{file_name}", dpi=1000)
+
 
 def plot_tree(root: backtracking.Node, filename: str = "backtracking-tree-graph"):
     def add_nodes_edges(
