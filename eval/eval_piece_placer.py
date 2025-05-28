@@ -17,5 +17,7 @@ class TestEvalPiecePlacer(unittest.TestCase):
             for j in range(9):
                 solved_puzzle[-1].append(puzzle_pieces[i * 9 + j])
 
-        placed_pieces = PiecePlacer(puzzle_pieces, 0.25).generate_piece_positions(solved_puzzle)
-        plot_placed_puzzle(placed_pieces, puzzle_pieces,"piece-placer-eval")
+        placed_pieces = PiecePlacer(puzzle_pieces, 0.25).generate_piece_positions(
+            solved_puzzle
+        )
+        plot_placed_puzzle(placed_pieces, puzzle_pieces, "piece-placer-eval")
