@@ -38,29 +38,41 @@ class GroundTruth:
             "right": [],
             "bottom": [],
             "left": [],
-            "top": []
+            "top": [],
         }
         for (row, col), piece in piece_positions.items():
             # Right neighbor
             right = (row, col + 1)
             if right in piece_positions:
-                matches["right"].append((piece.right_edge, piece_positions[right].left_edge))
+                matches["right"].append(
+                    (piece.right_edge, piece_positions[right].left_edge)
+                )
 
             # Bottom neighbor
             bottom = (row + 1, col)
             if bottom in piece_positions:
-                matches["bottom"].append((piece.bottom_edge, piece_positions[bottom].top_edge))
+                matches["bottom"].append(
+                    (piece.bottom_edge, piece_positions[bottom].top_edge)
+                )
 
             # Left neighbor
             left = (row, col - 1)
             if left in piece_positions:
-                matches["left"].append((piece.left_edge, piece_positions[left].right_edge))
+                matches["left"].append(
+                    (piece.left_edge, piece_positions[left].right_edge)
+                )
 
             # Top neighbor
             top = (row - 1, col)
             if top in piece_positions:
-                matches["top"].append((piece.top_edge, piece_positions[top].bottom_edge))
+                matches["top"].append(
+                    (piece.top_edge, piece_positions[top].bottom_edge)
+                )
 
-        result = {match[0].id: match[1].id for sublist in matches.values() for match in sublist}
+        result = {
+            match[0].id: match[1].id
+            for sublist in matches.values()
+            for match in sublist
+        }
         self.outer_edges_amount = len(self.puzzle.get_edges()) - len(result)
         return result

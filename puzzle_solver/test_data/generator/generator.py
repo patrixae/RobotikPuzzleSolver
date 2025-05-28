@@ -30,7 +30,9 @@ class Generator:
         for piece in pieces:
             edges = [
                 Edge(
-                    [Point(point.x, -point.y) for point in edge.points], edge.id, piece_id=piece.id
+                    [Point(point.x, -point.y) for point in edge.points],
+                    edge.id,
+                    piece_id=piece.id,
                 )
                 for edge in piece.edges
             ]

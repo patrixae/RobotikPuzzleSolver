@@ -127,7 +127,10 @@ class Edge:
                 j += 1
             if j >= len(self.ndarray_points) - 1:
                 interpolated_points.append(
-                    Point(float(self.ndarray_points[-1][0]), float(self.ndarray_points[-1][1]))
+                    Point(
+                        float(self.ndarray_points[-1][0]),
+                        float(self.ndarray_points[-1][1]),
+                    )
                 )
                 continue
 
