@@ -24,12 +24,14 @@ def get_hough_points(edge_id: str, hough_vertices: List[Point]) -> List[Point]:
 
 
 def get_edge(raw_edge: dict[str, Any], piece_id: str, hough_vertices: List[Point]) -> Edge:
-    return Edge(
+    edge = Edge(
         hough_vertices=get_hough_points(raw_edge["edge_id"], hough_vertices=hough_vertices),
         points=[get_point(raw_point) for raw_point in raw_edge["control_points"]],
         id_=f"{piece_id}_{raw_edge['edge_id']}",
         piece_id=piece_id,
     )
+    edge.normalize()
+    return edge
 
 
 def get_piece(raw_piece: dict[str, Any]) -> PuzzlePiece:  # type: ignore
