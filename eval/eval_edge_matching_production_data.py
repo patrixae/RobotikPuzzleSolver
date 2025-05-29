@@ -67,11 +67,9 @@ class EdgeMatchAlgoEval:
             if self.gt.fit_edges.get(row_label) in top_10:
                 top10_count += 1
 
-        percent_in_top1 = (top1_count / (total_rows - self.gt.outer_edges_amount)) * 100
-        percent_in_top5 = (top5_count / (total_rows - self.gt.outer_edges_amount)) * 100
-        percent_in_top10 = (
-            top10_count / (total_rows - self.gt.outer_edges_amount)
-        ) * 100
+        percent_in_top1 = (top1_count / total_rows) * 100
+        percent_in_top5 = (top5_count / total_rows) * 100
+        percent_in_top10 = (top10_count / total_rows) * 100
         return {
             "top1_count": top1_count,
             "top5_count": top5_count,
