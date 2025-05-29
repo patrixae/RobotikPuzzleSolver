@@ -1,6 +1,13 @@
 from puzzle_solver.model import PuzzlePiece
 
 
+def assert_sample1(solved_puzzle: list[list[PuzzlePiece]]):
+    ground_truth = []
+    for i in range(7):
+        ground_truth.append([ 11 * j +i for j in range(5)])
+    
+    assert(ground_truth, solved_puzzle)
+
 def assert_puzzle_solved(solved_puzzle: list[list[PuzzlePiece]], rows: int, cols: int):
     solved = False
     template = get_template(rows, cols)

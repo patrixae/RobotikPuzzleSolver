@@ -1,3 +1,4 @@
+import os
 from copy import deepcopy
 from abc import abstractmethod, ABC
 from puzzle_solver.model import Puzzle
@@ -39,6 +40,10 @@ class BaseSolver(ABC):
     def update_ctx(self, node: backtracking.Node) -> None:
         self.ctx.clear()
         self.update_ctx_recursive(node)
+        if os.getenv("SOLVER_DEBUG", None):
+            # Set env var `SOLVER_DEBUG=1` to show context
+            self.ctx.pretty_print_2d()
+            self.ctx.draw()
 
     def is_in_bounds(self) -> bool:
         return (self.x < self.ctx.max_side_length) and (self.y < self.ctx.max_side_length)
