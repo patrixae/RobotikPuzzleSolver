@@ -63,4 +63,4 @@ def get_puzzle(file: str) -> Puzzle:
 
 
 def get_sample_1() -> Puzzle:
-    return get_puzzle("sample_data/sample_01/puzzle-pieces-export.json")
+    return get_puzzle("sample_data/sample_01/data.json")
