@@ -35,6 +35,11 @@ class PuzzleContext:
         self.fig, self.axs = plt.subplots(
             self.max_side_length, self.max_side_length
         )  # type: ignore
+        self.fig.subplots_adjust(left=0, right=0.5, top=0.7, bottom=0, wspace=0, hspace=0)
+
+        for axs in self.axs:
+            for axe in axs:
+                axe.axis("off")
         plt.show()  # type: ignore
         self.images = []  # type: ignore
         self.frame_locked = False
@@ -155,3 +160,9 @@ class PuzzleContext:
                 )  # type: ignore
         self.fig.canvas.draw()  # type: ignore
         self.fig.canvas.flush_events()  # type: ignore
+
+    def store_image(self) -> None:
+        path = Path(__file__).parent / Path("../../test_results/context_solved_puzzle_vis.png")
+        path.parent.mkdir(exist_ok=True)
+        self.fig.savefig(path, dpi=1400, bbox_inches="tight", pad_inches=0)
+        print(f"File saved: {path}")

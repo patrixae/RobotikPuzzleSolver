@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from pathlib import Path
 import pickle
+import os
 from typing import Callable, cast
 import numpy as np
 from numpy.typing import NDArray
@@ -70,19 +71,36 @@ def create_edge_match_matrix(
     puzzle: Puzzle,
     name: str = "Unnamed EdgeMatchMatrix",
 ) -> EdgeMatchMatrix:
-    return EdgeMatchMatrix(
+    path = Path(__file__).parent / Path("../../data/edge_match_matrix.pkl")
+    if os.getenv("MATRIX_CACHE") and path.exists():
+        with open(path, "rb") as f:
+            return pickle.load(f)
+
+    matrix = EdgeMatchMatrix(
         edge_matcher,
         [ea for piece in puzzle for ea in EdgeAttributes.from_piece(piece)],
         name=name,
     )
+    if os.getenv("MATRIX_CACHE"):
+        path.parent.mkdir(parents=True, exist_ok=True)
+
+        with open(path, "wb") as f:
+            pickle.dump(matrix, f)
+
+    return matrix
 
 
 def create_edge_match_matrices(
-    edge_matcher: Callable[[Edge, Edge], float], puzzle: Puzzle, serialize: bool = False
+    edge_matcher: Callable[[Edge, Edge], float], puzzle: Puzzle
 ) -> tuple[EdgeMatchMatrix, EdgeMatchMatrix]:
     """Returns two EdgeMatchMatrices one for Frame Edges and one for inner ones"""
     inner: list[EdgeAttributes] = []
     frame: list[EdgeAttributes] = []
+    path = Path(__file__).parent / Path("../../data/edge_match_matrices.pkl")
+
+    if os.getenv("MATRIX_CACHE") and path.exists():
+        with open(path, "rb") as f:
+            return pickle.load(f)
 
     frame_pieces: int = 0
     for piece in puzzle:
@@ -112,13 +130,14 @@ def create_edge_match_matrices(
         EdgeMatchMatrix(edge_matcher, frame),
         EdgeMatchMatrix(edge_matcher, inner),
     )
-    if serialize:
+
+    if os.getenv("MATRIX_CACHE"):
         # serialize and store the edge match matrix
-        path = Path("data/edge_match_matrices.pkl")
         path.parent.mkdir(parents=True, exist_ok=True)
 
         with open(path, "wb") as f:
             pickle.dump(edge_match_matrices, f)
+
     return edge_match_matrices
 
 

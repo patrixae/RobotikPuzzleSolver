@@ -1,3 +1,4 @@
+import os
 import pickle
 from typing import Tuple
 import unittest
@@ -38,11 +39,13 @@ class TestEdgeMatchMatrix(unittest.TestCase):
                 check_size(self, *ds)
 
     def test_serialization(self):
+        os.environ["MATRIX_CACHE"] = "1"
         puzzle = get_puzzle(5, 5, 42)
         edge_matcher = CompositeEdgeMatcher([EdgeMatchingAlgorithm.MOCK], puzzle)
-        frame, inner = create_edge_match_matrices(edge_matcher.match, puzzle, True)
+        frame, inner = create_edge_match_matrices(edge_matcher.match, puzzle)
         with open("data/edge_match_matrices.pkl", "rb") as f:
             result: Tuple[EdgeMatchMatrix, EdgeMatchMatrix] = pickle.load(f)
         serialized_frame, serialized_inner = result
         self.assertListEqual(frame.matrix.tolist(), serialized_frame.matrix.tolist())
         self.assertListEqual(inner.matrix.tolist(), serialized_inner.matrix.tolist())
+        os.environ["MATRIX_CACHE"] = ""
