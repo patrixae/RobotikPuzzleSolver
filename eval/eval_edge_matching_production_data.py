@@ -19,10 +19,9 @@ from puzzle_solver.model import Puzzle
 from puzzle_solver.file_parser import get_puzzle as get_parsed_puzzle
 
 
+
 class EdgeMatchAlgoEval:
-    def __init__(
-        self, puzzle: Puzzle, edge_match_algorithms: List[EdgeMatchingAlgorithm]
-    ):
+    def __init__(self, puzzle: Puzzle, edge_match_algorithms: List[EdgeMatchingAlgorithm]):
         self.gt: GroundTruth = GroundTruth(puzzle=puzzle)
         self.edge_match_algorithms: List[EdgeMatchingAlgorithm] = edge_match_algorithms
         self.puzzle: Puzzle = puzzle
@@ -39,11 +38,8 @@ class EdgeMatchAlgoEval:
         emms: List[EdgeMatchMatrix] = []
         for edge_match_algorithm in self.edge_match_algorithms:
             edge_matcher = instantiate(alg=edge_match_algorithm, puzzle=self.puzzle)
-            emm: EdgeMatchMatrix = create_edge_match_matrix(
-                edge_matcher=edge_matcher.match,
-                puzzle=self.puzzle,
-                name=edge_match_algorithm.name,
-            )
+            emm: EdgeMatchMatrix = create_edge_match_matrix(edge_matcher=edge_matcher.match, puzzle=self.puzzle,
+                                                            name=edge_match_algorithm.name)
             emms.append(emm)
         return emms
 
@@ -77,7 +73,7 @@ class EdgeMatchAlgoEval:
             "total_rows": total_rows,
             "percent_in_top1": percent_in_top1,
             "percent_in_top5": percent_in_top5,
-            "percent_in_top10": percent_in_top10,
+            "percent_in_top10": percent_in_top10
         }
 
     def get_composite_values(self, emms: List[EdgeMatchMatrix]) -> EdgeMatchMatrix:
@@ -197,7 +193,6 @@ if __name__ == "__main__":
     edge_eval: EdgeMatchAlgoEval = EdgeMatchAlgoEval(
         puzzle=parsed_puzzle, edge_match_algorithms=edge_match_algorithms
     )
-    composite_emm: EdgeMatchMatrix = edge_eval.get_composite_values(edge_eval.emms)
     for emm in edge_eval.emms:
         edge_eval.plot_interactive_histogram(emm)
         print(edge_eval.calculate_overall_accuracy(emm))
