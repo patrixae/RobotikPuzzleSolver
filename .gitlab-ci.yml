@@ -1,14 +1,15 @@
 stages:
   - checks
   - test
+  - docker
 
 .job_template: &job_template
   image: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/python:3.12-slim
   needs: []
-before_script:
-  - apt-get update
-  - apt-get install -y --no-install-recommends build-essential cmake ninja-build python3-dev libgraphviz-dev graphviz libgl1
-  - make prepare-dev
+  before_script:
+    - apt-get update
+    - apt-get install -y --no-install-recommends build-essential cmake ninja-build python3-dev libgraphviz-dev graphviz libgl1
+    - make prepare-dev
 
 check-format:
   <<: *job_template
@@ -39,3 +40,20 @@ eval:
   stage: test
   script:
     - make eval
+
+docker-image:
+  image:
+    name: gitlab.lrz.de:5005/hm/dockerhub/kaniko-project/executor:debug
+    entrypoint: [ "" ]
+  needs:
+    - check-format
+    - check-typing
+    - check-linting
+    - test
+    - eval
+  stage: docker
+  script:
+    - if [ "$CI_COMMIT_REF_NAME" = "main" ]; then LATEST_TAG="latest"; else LATEST_TAG="dev"; fi
+    - if [ -z ${CI_COMMIT_TAG+set} ]; then VERSION_TAG="$CI_COMMIT_SHORT_SHA"; else VERSION_TAG="$CI_COMMIT_TAG"; fi
+    - echo "{\"auths\":{\"$CI_REGISTRY\":{\"username\":\"$CI_REGISTRY_USER\",\"password\":\"$CI_REGISTRY_PASSWORD\"}}}" > /kaniko/.docker/config.json
+    - /kaniko/executor --context $CI_PROJECT_DIR --dockerfile $CI_PROJECT_DIR/Dockerfile --destination $CI_REGISTRY_IMAGE/solution:$VERSION_TAG --destination $CI_REGISTRY_IMAGE/solution:$LATEST_TAG
