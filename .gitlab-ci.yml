@@ -45,6 +45,8 @@ docker-image:
   image:
     name: gitlab.lrz.de:5005/hm/dockerhub/kaniko-project/executor:debug
     entrypoint: [ "" ]
+  variables:
+    GIT_SUBMODULE_STRATEGY: normal
   needs:
     - check-format
     - check-typing
