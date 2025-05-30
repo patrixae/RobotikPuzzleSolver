@@ -140,16 +140,10 @@ class PuzzleContext:
 
         for x, row in enumerate(self.context):
             for y, piece in enumerate(row):
-                if not piece or not piece.image_path:
+                if not piece or not piece.image_data:
                     continue
 
-                path = (
-                    Path(__file__).parent
-                    / Path("../../sample_data/sample_01/images/")
-                    / Path(piece.image_path).name
-                )
-
-                img = cv2.imread(path, cv2.IMREAD_UNCHANGED)  # type: ignore
+                img = piece.image_data  # type: ignore
                 img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)  # type: ignore
 
                 for _ in range(piece.rotation):

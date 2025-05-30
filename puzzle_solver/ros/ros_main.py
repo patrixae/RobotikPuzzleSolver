@@ -1,5 +1,9 @@
 # type: ignore
+from typing import Any
+
 import rclpy
+from cv_bridge import CvBridge
+from numpy import ndarray, dtype
 from rclpy.action.server import RCLError
 
 # type: ignore
@@ -49,6 +53,8 @@ class MainNode(Node):
         )
 
         self._puzzle: Puzzle = Puzzle([])
+        self.cv2_bridge = CvBridge()
+        self.pending_data: list[tuple[str, ndarray[Any, dtype]]] = []
 
     def send_solved_puzzle(
         self,
@@ -101,7 +107,9 @@ class MainNode(Node):
         self.get_logger().info(f"Got Metadata: {puzzle_id}")
 
         if [piece for piece in self._puzzle if piece.id == puzzle_id]:
-            if len(self._puzzle) == len([piece for piece in self._puzzle if piece.image_path]):
+            if len(self._puzzle) == len(
+                [piece for piece in self._puzzle if piece.image_data is not None]
+            ):
                 self.get_logger().info(
                     "Got duplicate piece id, assuming we got every piece, starting solving"
                 )
@@ -125,14 +133,25 @@ class MainNode(Node):
         ]
         self._puzzle.pieces.append(PuzzlePiece(edges, puzzle_id, vertices, _middle_point=center))
 
-    def _process_image(self, msg: PuzzlePieceMetadata):
+    def _process_image(self, msg: CompressedImage):
+        if self.pending_data:
+            if [piece for piece in self._puzzle if piece.id == self.pending_data[0].puzzle_id]:
+                [piece for piece in self._puzzle if piece.id == self.pending_data[0].puzzle_id][
+                    0
+                ].image_data = self.pending_data[0].data
+                self.pending_data.pop(0)
+                self._process_image(msg)
+                return
+
         puzzle_id: str = msg.header.frame_id
         self.get_logger().info(f"Got Puzzle Image: {puzzle_id}")
 
-        # For now, the image data is ignored
+        img = self.cv2_bridge.compressed_imgmsg_to_cv2(msg)
 
         if [piece for piece in self._puzzle if piece.id == puzzle_id]:
-            [piece for piece in self._puzzle if piece.id == puzzle_id][0].image_path = "/dev/null"
+            [piece for piece in self._puzzle if piece.id == puzzle_id][0].image_data = img
+        else:
+            self.pending_data.append((puzzle_id, img))
 
 
 def main() -> None:
