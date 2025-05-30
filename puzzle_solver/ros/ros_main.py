@@ -1,21 +1,30 @@
 # type: ignore
 import rclpy
 from rclpy.action.server import RCLError
+
 # type: ignore
 from rclpy.node import Node
+
 # Import custom message types
+# pylint: disable=import-error
 # type: ignore
-from robotik_interfaces.msg import PuzzlePieceMetadata, PlacedPiecesMetadata, PlacedPiece, \
-    Point2DFloat, Edge
+from robotik_interfaces.msg import (
+    PuzzlePieceMetadata,
+    PlacedPiecesMetadata,
+    PlacedPiece,
+    Point2DFloat,
+)
+
 # type: ignore
 from sensor_msgs.msg import CompressedImage
+
 # type: ignore
 from std_msgs.msg import Header
 from websockets.exceptions import ConnectionClosedOK
 
 import puzzle_solver.piece_placer.placed_piece
 from puzzle_solver.file_parser import get_sample_1
-from puzzle_solver.model import Puzzle, PuzzlePiece, Point
+from puzzle_solver.model import Puzzle, PuzzlePiece, Point, Edge
 from puzzle_solver.piece_placer.piece_placer import PiecePlacer
 
 
@@ -41,9 +50,12 @@ class MainNode(Node):
 
         self._puzzle: Puzzle = Puzzle([])
 
-    def send_solved_puzzle(self, placed_pieces: dict[
-        str, puzzle_solver.piece_placer.placed_piece.PlacedPiece],
-                           width: float, height: float):
+    def send_solved_puzzle(
+        self,
+        placed_pieces: dict[str, puzzle_solver.piece_placer.placed_piece.PlacedPiece],
+        width: float,
+        height: float,
+    ):
         assert width > 0 and height > 0
         metadata: PlacedPiecesMetadata = PlacedPiecesMetadata()
 
@@ -56,9 +68,9 @@ class MainNode(Node):
         metadata.height = height
 
         placed_pieces_metadata: list[PlacedPiece] = []
-        for (id, placed_piece) in placed_pieces.items():
+        for piece_id, placed_piece in placed_pieces.items():
             placed_piece_metadata = PlacedPiece()
-            placed_piece_metadata.piece_id = id
+            placed_piece_metadata.piece_id = piece_id
             placed_piece_metadata.rotation = placed_piece.angle
             centroid_position = Point2DFloat()
             centroid_position.x = placed_piece.x
@@ -74,9 +86,9 @@ class MainNode(Node):
     def solve(self):
         # TODO: replace with actual solving
         puzzle_pieces = get_sample_1().pieces
-        solved_puzzle: list[list[PuzzlePiece]] = list()
+        solved_puzzle: list[list[PuzzlePiece]] = []
         for i in range(5):
-            solved_puzzle.append(list())
+            solved_puzzle.append([])
             for j in range(7):
                 solved_puzzle[-1].append(puzzle_pieces[i * 7 + j])
 
@@ -91,7 +103,8 @@ class MainNode(Node):
         if [piece for piece in self._puzzle if piece.id == puzzle_id]:
             if len(self._puzzle) == len([piece for piece in self._puzzle if piece.image_path]):
                 self.get_logger().info(
-                    "Got duplicate piece id, assuming we got every piece, starting solving")
+                    "Got duplicate piece id, assuming we got every piece, starting solving"
+                )
                 self.destroy_subscription(self._image_subscription)
                 self.destroy_subscription(self._metadata_subscription)
                 self.solve()
@@ -100,10 +113,16 @@ class MainNode(Node):
         center = Point(msg.geometric_center.x, msg.geometric_center.y)
         vertices = [Point(point.x, point.y) for point in msg.vertices]
         hough_vertices = [Point(point.x, point.y) for point in msg.hough_vertices]
-        edges: list[puzzle_solver.model.Edge] = [
-            puzzle_solver.model.Edge([Point(point.point_int.x, point.point_int.y)], edge.edge_id,
-                                     puzzle_id, hough_vertices) for edge in msg.edges for point in
-            edge.control_points]
+        edges: list[Edge] = [
+            Edge(
+                [Point(point.point_int.x, point.point_int.y)],
+                edge.edge_id,
+                puzzle_id,
+                hough_vertices,
+            )
+            for edge in msg.edges
+            for point in edge.control_points
+        ]
         self._puzzle.pieces.append(PuzzlePiece(edges, puzzle_id, vertices, _middle_point=center))
 
     def _process_image(self, msg: PuzzlePieceMetadata):
@@ -121,7 +140,6 @@ def main() -> None:
     node = MainNode()
     try:
         rclpy.spin(node)
-        pass
     except KeyboardInterrupt:
         node.get_logger().info("Puzzle Solver Main interrupted")
     except ConnectionClosedOK:
