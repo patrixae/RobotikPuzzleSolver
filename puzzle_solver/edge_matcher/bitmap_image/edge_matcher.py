@@ -19,21 +19,20 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         and 1.0 (perfect match).
         """
 
-        #Todo: revert to max_hieght and kebgft
-        self.max_length = max(edge1.get_edge_length(), edge2.get_edge_length())
-        self.max_height = max(self.determine_window_height(edge1), self.determine_window_height(edge2))
-
         # Step 1: Create binary masks
         if edge1.edge_window is None:
             mask1: NDArray[np.uint8] = self.to_binary_mask(edge1)
             edge1.edge_window =  self.extract_edge_window_from_mask(
                 mask1, edge1, self.max_height, self.max_length
             )
+            #cv2.imwrite(f'{edge1.id}.png', edge1.edge_window)
         if edge2.edge_window is None:
             mask2: NDArray[np.uint8] = self.to_binary_mask(edge2)
             edge2.edge_window = self.extract_edge_window_from_mask(
                 mask2, edge2, self.max_height, self.max_length
             )
+            #cv2.imwrite(f'{edge2.id}.png', edge2.edge_window)
+
 
         # Step 3: Rotate edge 2 by 180°
         rot_center = (
@@ -51,9 +50,12 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
 
         # Step 4: XOR comparison
         xor_result = cv2.bitwise_xor(edge1.edge_window, rotated_mask2)  # pylint: disable=no-member
+        #cv2.imwrite(f'{edge1.id}_xor_{edge2.id}.png', xor_result)
 
         # Step 5: Calculate score from a cropped center window
-        cropped_xor_result = self.crop_center_window(xor_result)  # type: ignore
+        cropped_xor_result = self.crop_center_window(xor_result, edge1, edge2)  # type: ignore
+        #cv2.imwrite(f'{edge1.id}_xor_cropped_{edge2.id}.png', cropped_xor_result)
+
         total_pixels = cropped_xor_result.size
         mismatched_pixels = np.count_nonzero(cropped_xor_result)
         score = (mismatched_pixels / total_pixels) ** 6
@@ -105,6 +107,13 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         direction_unit = edge_vector / edge_length
         normal_unit = np.array([-direction_unit[1], direction_unit[0]], dtype=np.float32)
 
+        # Center of the edge
+        center = (pt1 + pt2) / 2
+
+        # Define the start and end point of the window centered on the edge
+        pt_start = center - direction_unit * (window_length / 2)
+        pt_end = center + direction_unit * (window_length / 2)
+
         pt1_scaled = pt1
         pt2_scaled = pt1 + direction_unit * window_length
 
@@ -122,10 +131,10 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
 
         src_quad = np.array(
             [
-                pt1_scaled - normal_unit * (window_height // 2),
-                pt2_scaled - normal_unit * (window_height // 2),
-                pt2_scaled + normal_unit * (window_height // 2),
-                pt1_scaled + normal_unit * (window_height // 2),
+                pt_start - normal_unit * (window_height / 2),
+                pt_end - normal_unit * (window_height / 2),
+                pt_end + normal_unit * (window_height / 2),
+                pt_start + normal_unit * (window_height / 2),
             ],
             dtype=np.float32,
         )
@@ -140,8 +149,8 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
     @staticmethod
     def crop_center_window(
             mask: NDArray[np.uint8],  # input ist uint8
-            width_ratio: float = 0.95,
-            height_ratio: float = 1.0,
+            edge1: Edge,
+            edge2: Edge,
     ) -> NDArray[np.uint8]:
         """
         Crops a central window from the given image to ignore border areas.
@@ -149,20 +158,13 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         h = mask.shape[0]
         w = mask.shape[1]
 
-        crop_w = int(w * width_ratio)
-        crop_h = int(h * height_ratio)
+        # Bestimme die maximale Kantenlänge
+        edge_length1 = edge1.get_edge_length()
+        edge_length2 = edge2.get_edge_length()
+        crop_w = int(max(edge_length1, edge_length2))
 
+        # Zentriert das Fenster horizontal
         start_x = (w - crop_w) // 2
-        start_y = (h - crop_h) // 2
 
-        cropped = mask[start_y: start_y + crop_h, start_x: start_x + crop_w]
+        cropped = mask[:, start_x: start_x + crop_w]
         return cropped
-
-    @staticmethod
-    def determine_window_height(edge: Edge) -> float:
-        """
-        Determines the required height of the window to capture the full curvature of the edge.
-        """
-        max_y = max([p.y for p in edge.get_points()])  # pylint: disable=consider-using-generator
-        padding = 0
-        return max_y * 2 + padding
