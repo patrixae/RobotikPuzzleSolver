@@ -3,52 +3,54 @@ import cv2
 import numpy as np
 from numpy.typing import NDArray  # type: ignore
 
+from build.lib.puzzle_solver.file_parser import get_puzzle
 from puzzle_solver.edge_matcher.edge_matcher import EdgeMatcher
-from puzzle_solver.model import Edge
+from puzzle_solver.model import Edge, Puzzle
 
 
 class ImageBitmapEdgeMatcher(EdgeMatcher):
+    def __init__(self, puzzle: Puzzle):
+        self.puzzle = puzzle
+        self.max_height, self.max_length = self.puzzle.get_max_edge_height_and_length()
+
     def match(self, edge1: Edge, edge2: Edge) -> float:
         """
         Compares two edges and returns a similarity score between 0.0 (no match)
         and 1.0 (perfect match).
         """
 
+        #Todo: revert to max_hieght and kebgft
+        self.max_length = max(edge1.get_edge_length(), edge2.get_edge_length())
+        self.max_height = max(self.determine_window_height(edge1), self.determine_window_height(edge2))
+
         # Step 1: Create binary masks
-        mask1: NDArray[np.uint8] = self.to_binary_mask(edge1)
-        mask2: NDArray[np.uint8] = self.to_binary_mask(edge2)
-
-        # Step 2: Extract edge windows
-        length1: float = edge1.get_edge_length()
-        length2: float = edge2.get_edge_length()
-        window_width: int = int(max(length1, length2))
-        height1: float = self.determine_window_height(edge1)
-        height2: float = self.determine_window_height(edge2)
-        window_height: int = int(max(height1, height2)) + 50
-
-        extracted_mask1 = self.extract_edge_window_from_mask(
-            mask1, edge1, window_width, window_height
-        )
-        extracted_mask2 = self.extract_edge_window_from_mask(
-            mask2, edge2, window_width, window_height
-        )
+        if edge1.edge_window is None:
+            mask1: NDArray[np.uint8] = self.to_binary_mask(edge1)
+            edge1.edge_window =  self.extract_edge_window_from_mask(
+                mask1, edge1, self.max_height, self.max_length
+            )
+        if edge2.edge_window is None:
+            mask2: NDArray[np.uint8] = self.to_binary_mask(edge2)
+            edge2.edge_window = self.extract_edge_window_from_mask(
+                mask2, edge2, self.max_height, self.max_length
+            )
 
         # Step 3: Rotate edge 2 by 180°
         rot_center = (
-            extracted_mask2.shape[1] // 2,
-            extracted_mask2.shape[0] // 2,
+            edge2.edge_window.shape[1] // 2,
+            edge2.edge_window.shape[0] // 2,
         )
         rotation_matrix = cv2.getRotationMatrix2D(rot_center, 180, 1.0)  # pylint: disable=no-member
         rotated_mask2 = cv2.warpAffine(  # pylint: disable=no-member
-            extracted_mask2,
+            edge2.edge_window,
             rotation_matrix,
-            (extracted_mask2.shape[1], extracted_mask2.shape[0]),
+            (edge2.edge_window.shape[1], edge2.edge_window.shape[0]),
             flags=cv2.INTER_NEAREST,  # pylint: disable=no-member
             borderValue=(0, 0, 0),
         )
 
         # Step 4: XOR comparison
-        xor_result = cv2.bitwise_xor(extracted_mask1, rotated_mask2)  # pylint: disable=no-member
+        xor_result = cv2.bitwise_xor(edge1.edge_window, rotated_mask2)  # pylint: disable=no-member
 
         # Step 5: Calculate score from a cropped center window
         cropped_xor_result = self.crop_center_window(xor_result)  # type: ignore
@@ -69,20 +71,24 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
             f"{Path(__file__).parent}/../../../sample_data/sample_01/images/{edge.piece_id}.png"
         )
         img = cv2.imread(image_path, cv2.IMREAD_UNCHANGED)  # pylint: disable=no-member
-
-        gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)  # pylint: disable=no-member
-        _, mask = cv2.threshold(  # pylint: disable=no-member
-            gray, 41, 255, cv2.THRESH_BINARY  # pylint: disable=no-member
-        )
+        if img.shape[2] == 4:
+            # extract transparent mask
+            alpha = img[:, :, 3]
+            # non transparent parts are white
+            mask = np.where(alpha > 0, 255, 0).astype(np.uint8)
+        else:
+            # if no alpha channel is available, the threshold determines the background
+            gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+            _, mask = cv2.threshold(gray, 41, 255, cv2.THRESH_BINARY)
 
         return mask  # type: ignore
 
     @staticmethod
     def extract_edge_window_from_mask(
-        mask: NDArray[np.uint8],  # input muss uint8 sein
-        edge: Edge,
-        window_width: int,
-        window_height: int,
+            mask: NDArray[np.uint8],  # input muss uint8 sein
+            edge: Edge,
+            window_height: int,
+            window_length: int,
     ) -> NDArray[np.uint8]:  # Rückgabe auch uint8
         """
         Extracts a rectangular window from the binary mask image, aligned with the given edge.
@@ -100,9 +106,9 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         normal_unit = np.array([-direction_unit[1], direction_unit[0]], dtype=np.float32)
 
         pt1_scaled = pt1
-        pt2_scaled = pt1 + direction_unit * window_width
+        pt2_scaled = pt1 + direction_unit * window_length
 
-        output_size = (int(window_width), int(window_height))
+        output_size = (int(window_length), int(window_height))
 
         dst_quad = np.array(
             [
@@ -133,9 +139,9 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
 
     @staticmethod
     def crop_center_window(
-        mask: NDArray[np.uint8],  # input ist uint8
-        width_ratio: float = 0.95,
-        height_ratio: float = 1.0,
+            mask: NDArray[np.uint8],  # input ist uint8
+            width_ratio: float = 0.95,
+            height_ratio: float = 1.0,
     ) -> NDArray[np.uint8]:
         """
         Crops a central window from the given image to ignore border areas.
@@ -149,7 +155,7 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         start_x = (w - crop_w) // 2
         start_y = (h - crop_h) // 2
 
-        cropped = mask[start_y : start_y + crop_h, start_x : start_x + crop_w]
+        cropped = mask[start_y: start_y + crop_h, start_x: start_x + crop_w]
         return cropped
 
     @staticmethod

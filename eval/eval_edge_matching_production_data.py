@@ -185,10 +185,10 @@ if __name__ == "__main__":
     edge_match_algorithms: List[EdgeMatchingAlgorithm] = [
         # EdgeMatchingAlgorithm.FRECHET,
         # EdgeMatchingAlgorithm.HAUSDORFF,
-        EdgeMatchingAlgorithm.EDGEDISTANCE,
+        # EdgeMatchingAlgorithm.EDGEDISTANCE,
         # EdgeMatchingAlgorithm.NEAREST_NEIGHBOR,
         # EdgeMatchingAlgorithm.BITMAP,
-        # EdgeMatchingAlgorithm.BITMAP_IMAGE,
+        EdgeMatchingAlgorithm.BITMAP_IMAGE,
     ]
     edge_eval: EdgeMatchAlgoEval = EdgeMatchAlgoEval(
         puzzle=parsed_puzzle, edge_match_algorithms=edge_match_algorithms

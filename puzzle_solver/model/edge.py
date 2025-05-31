@@ -18,11 +18,11 @@ class EdgeType(Enum):
 
 class Edge:
     def __init__(
-        self,
-        points: list[Point],
-        id_: str,
-        piece_id: str,
-        hough_vertices: Optional[List[Point]] = None,
+            self,
+            points: list[Point],
+            id_: str,
+            piece_id: str,
+            hough_vertices: Optional[List[Point]] = None,
     ):
         self.points: list[Point] = points
         self._id: str = id_
@@ -31,6 +31,7 @@ class Edge:
         self.piece_id: str = piece_id
         self.hough_vertices: Optional[List[Point]] = hough_vertices
         self.equidistant_edge: Optional[Edge] = None
+        self.edge_window: Optional[NDArray[np.uint8]] = None
 
     def draw_points(self) -> None:
         points_x = [point.x for point in self.points]
@@ -191,7 +192,11 @@ class Edge:
         p1, p2 = self.hough_vertices
         dx = p2.x - p1.x
         dy = p2.y - p1.y
-        return (dx**2 + dy**2) ** 0.5
+        return (dx ** 2 + dy ** 2) ** 0.5
+
+    def get_edge_height(self, padding: float = 0) -> float:
+        max_y = max([p.y for p in self.get_points()])  # pylint: disable=consider-using-generator
+        return max_y * 2 + padding
 
     def __iter__(self) -> Iterator[Point]:
         yield from self.points
