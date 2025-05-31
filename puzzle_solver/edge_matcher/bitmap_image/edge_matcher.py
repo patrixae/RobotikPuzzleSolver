@@ -22,17 +22,16 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         # Step 1: Create binary masks
         if edge1.edge_window is None:
             mask1: NDArray[np.uint8] = self.to_binary_mask(edge1)
-            edge1.edge_window =  self.extract_edge_window_from_mask(
+            edge1.edge_window = self.extract_edge_window_from_mask(
                 mask1, edge1, self.max_height, self.max_length
             )
-            #cv2.imwrite(f'{edge1.id}.png', edge1.edge_window)
+            # cv2.imwrite(f'{edge1.id}.png', edge1.edge_window)
         if edge2.edge_window is None:
             mask2: NDArray[np.uint8] = self.to_binary_mask(edge2)
             edge2.edge_window = self.extract_edge_window_from_mask(
                 mask2, edge2, self.max_height, self.max_length
             )
-            #cv2.imwrite(f'{edge2.id}.png', edge2.edge_window)
-
+            # cv2.imwrite(f'{edge2.id}.png', edge2.edge_window)
 
         # Step 3: Rotate edge 2 by 180°
         rot_center = (
@@ -50,11 +49,11 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
 
         # Step 4: XOR comparison
         xor_result = cv2.bitwise_xor(edge1.edge_window, rotated_mask2)  # pylint: disable=no-member
-        #cv2.imwrite(f'{edge1.id}_xor_{edge2.id}.png', xor_result)
+        # cv2.imwrite(f'{edge1.id}_xor_{edge2.id}.png', xor_result)
 
         # Step 5: Calculate score from a cropped center window
         cropped_xor_result = self.crop_center_window(xor_result, edge1, edge2)  # type: ignore
-        #cv2.imwrite(f'{edge1.id}_xor_cropped_{edge2.id}.png', cropped_xor_result)
+        # cv2.imwrite(f'{edge1.id}_xor_cropped_{edge2.id}.png', cropped_xor_result)
 
         total_pixels = cropped_xor_result.size
         mismatched_pixels = np.count_nonzero(cropped_xor_result)
@@ -81,16 +80,16 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         else:
             # if no alpha channel is available, the threshold determines the background
             gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-            _, mask = cv2.threshold(gray, 41, 255, cv2.THRESH_BINARY)
+            _, mask = cv2.threshold(gray, 41, 255, cv2.THRESH_BINARY)  # type: ignore
 
         return mask  # type: ignore
 
     @staticmethod
     def extract_edge_window_from_mask(
-            mask: NDArray[np.uint8],  # input muss uint8 sein
-            edge: Edge,
-            window_height: int,
-            window_length: int,
+        mask: NDArray[np.uint8],  # input muss uint8 sein
+        edge: Edge,
+        window_height: float,
+        window_length: float,
     ) -> NDArray[np.uint8]:  # Rückgabe auch uint8
         """
         Extracts a rectangular window from the binary mask image, aligned with the given edge.
@@ -148,9 +147,9 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
 
     @staticmethod
     def crop_center_window(
-            mask: NDArray[np.uint8],  # input ist uint8
-            edge1: Edge,
-            edge2: Edge,
+        mask: NDArray[np.uint8],  # input ist uint8
+        edge1: Edge,
+        edge2: Edge,
     ) -> NDArray[np.uint8]:
         """
         Crops a central window from the given image to ignore border areas.
@@ -166,5 +165,5 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         # Zentriert das Fenster horizontal
         start_x = (w - crop_w) // 2
 
-        cropped = mask[:, start_x: start_x + crop_w]
+        cropped = mask[:, start_x : start_x + crop_w]
         return cropped
