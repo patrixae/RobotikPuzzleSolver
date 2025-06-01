@@ -135,10 +135,11 @@ class MainNode(Node):
 
     def _process_image(self, msg: CompressedImage):
         if self.pending_data:
-            if [piece for piece in self._puzzle if piece.id == self.pending_data[0].puzzle_id]:
-                [piece for piece in self._puzzle if piece.id == self.pending_data[0].puzzle_id][
-                    0
-                ].image_data = self.pending_data[0].data
+            matching_pieces = [
+                piece for piece in self._puzzle if piece.id == self.pending_data[0].puzzle_id
+            ]
+            if matching_pieces:
+                matching_pieces[0].image_data = self.pending_data[0].data
                 self.pending_data.pop(0)
                 self._process_image(msg)
                 return
@@ -148,8 +149,9 @@ class MainNode(Node):
 
         img = self.cv2_bridge.compressed_imgmsg_to_cv2(msg)
 
-        if [piece for piece in self._puzzle if piece.id == puzzle_id]:
-            [piece for piece in self._puzzle if piece.id == puzzle_id][0].image_data = img
+        matching_pieces = [piece for piece in self._puzzle if piece.id == puzzle_id]
+        if matching_pieces:
+            matching_pieces[0].image_data = img
         else:
             self.pending_data.append((puzzle_id, img))
 
