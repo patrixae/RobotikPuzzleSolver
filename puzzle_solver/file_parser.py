@@ -1,5 +1,8 @@
 import json
 from typing import Any, List
+
+import cv2
+
 from puzzle_solver.model import Puzzle, PuzzlePiece, Edge, Point
 
 
@@ -40,6 +43,8 @@ def get_piece(raw_piece: dict[str, Any]) -> PuzzlePiece:  # type: ignore
     hough_vertices = [
         Point(x=vertex["x"], y=vertex["y"]) for vertex in raw_piece["geometry"]["vertices"]
     ]
+    image_path = f"sample_data/sample_01/images/{piece_id}.png"
+    img = cv2.imread(image_path, cv2.IMREAD_UNCHANGED)  # pylint: disable=no-member
     return PuzzlePiece(
         id=piece_id,
         edges=[
@@ -48,7 +53,7 @@ def get_piece(raw_piece: dict[str, Any]) -> PuzzlePiece:  # type: ignore
         ],
         vertices=hough_vertices,
         _middle_point=get_point(raw_piece["geometry"]["centroid"]),
-        image_path=raw_piece["texture_path"],
+        image_data=img,
     )
 
 

@@ -1,8 +1,10 @@
 import math
 from dataclasses import dataclass
 from dataclasses import field
-from typing import Iterator, Literal, Optional
+from typing import Iterator, Literal, Optional, Any
 import random
+
+from numpy import ndarray, dtype
 
 from puzzle_solver.model.edge_index import EdgeIndex, to_edge_index
 from .edge import Edge, EdgeType
@@ -10,11 +12,11 @@ from .point import Point
 
 
 @dataclass
-class PuzzlePiece:
+class PuzzlePiece:  # type: ignore
     edges: list[Edge]
     id: str
     vertices: list[Point] = field(default_factory=list)
-    image_path: str = ""
+    image_data: Optional[ndarray[Any, dtype]] = None  # type: ignore
     _rotation: Literal[0, 1, 2, 3] = 0
     _middle_point: Point | None = None
 
