@@ -5,7 +5,7 @@ import matplotlib.pyplot as plot
 from eval.util import save_plot
 from puzzle_solver.model import PuzzlePiece
 from puzzle_solver.piece_placer import PlacedPiece
-from puzzle_solver.piece_placer.piece_placer import PiecePlacer, LinearPiecePlacer
+from puzzle_solver.piece_placer.piece_placer import PiecePlacer, LinProgPiecePlacer
 from puzzle_solver.test_data.generator import Generator
 
 
@@ -31,13 +31,16 @@ def plot_placed_puzzle(placed_pieces: dict[str, PlacedPiece], pieces: list[Puzzl
 class TestEvalPiecePlacer(unittest.TestCase):
     def test_piece_placer(self):
         random.seed(42)
-        puzzle_pieces = Generator(9, 9).generate().pieces
-        solved_puzzle: list[list[PuzzlePiece]] = list()
-        for i in range(8, -1, -1):
-            solved_puzzle.append(list())
-            for j in range(9):
-                solved_puzzle[-1].append(puzzle_pieces[i * 9 + j])
+        rows, cols = 20, 20  # Adjust these values as needed
+        puzzle_pieces = Generator(rows, cols).generate().pieces
+        solved_puzzle: list[list[PuzzlePiece]] = []
+        for row_index in range(rows - 1, -1, -1):
+            solved_puzzle.append([])
+            for col_index in range(cols):
+                solved_puzzle[-1].append(puzzle_pieces[row_index * cols + col_index])
+
+        placed_pieces = PiecePlacer(puzzle_pieces, 0.0).generate_piece_positions(solved_puzzle)
 
         # placed_pieces = PiecePlacer(puzzle_pieces, 0.25).generate_piece_positions(solved_puzzle)
-        placed_pieces = LinearPiecePlacer(puzzle_pieces).generate_piece_positions(solved_puzzle)
+        # placed_pieces = LinProgPiecePlacer(puzzle_pieces).generate_piece_positions(solved_puzzle)
         plot_placed_puzzle(placed_pieces, puzzle_pieces)
