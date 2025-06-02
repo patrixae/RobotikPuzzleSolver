@@ -4,7 +4,7 @@ from typing import Dict, List
 
 import numpy as np
 import pandas as pd
-from numpy._typing import NDArray
+from numpy.typing import NDArray
 
 from eval.eval_ground_truth import GroundTruth
 from puzzle_solver.edge_matcher.composite_edge_matcher import instantiate
@@ -185,8 +185,8 @@ if __name__ == "__main__":
     edge_match_algorithms: List[EdgeMatchingAlgorithm] = [
         # EdgeMatchingAlgorithm.FRECHET,
         # EdgeMatchingAlgorithm.HAUSDORFF,
-        EdgeMatchingAlgorithm.EDGEDISTANCE,
-        # EdgeMatchingAlgorithm.NEAREST_NEIGHBOR,
+        # EdgeMatchingAlgorithm.EDGEDISTANCE,
+        EdgeMatchingAlgorithm.EUCLIDEAN,
         # EdgeMatchingAlgorithm.BITMAP,
         # EdgeMatchingAlgorithm.BITMAP_IMAGE,
     ]

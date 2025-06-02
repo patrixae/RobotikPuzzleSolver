@@ -56,14 +56,24 @@ def visualise_edge_match(edge1: Edge, edge2: Edge) -> None:
 
 
 class TestEvalEdgeMatcher(unittest.TestCase):
-    def test_mock_piece_matcher(self):
+    def test_mock_edge_matcher(self):
         puzzle = get_puzzle(9, 9, 42)
         edge_matcher = CompositeEdgeMatcher([EdgeMatchingAlgorithm.MOCK], puzzle)
         edge_match_matrix = create_edge_match_matrix(edge_matcher.match, puzzle)
 
         plot_edge_match_matrix(
             edge_match_matrix,
-            "Mock-Piece-Matcher",
+            "MOCK-Edge-Matcher",
+        )
+
+    def test_euclidean_edge_matcher(self):
+        puzzle = get_sample_1()
+        edge_matcher = CompositeEdgeMatcher([EdgeMatchingAlgorithm.EUCLIDEAN], puzzle)
+        edge_match_matrix = create_edge_match_matrix(edge_matcher.match, puzzle)
+
+        plot_edge_match_matrix(
+            edge_match_matrix,
+            "EUCLIDEAN-Edge-Matcher",
         )
 
     def test_sample_edge_distance(self):

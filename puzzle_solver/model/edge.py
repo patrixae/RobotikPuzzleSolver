@@ -76,6 +76,15 @@ class Edge:
             return EdgeType.MALE
         return EdgeType.FEMALE
 
+    @staticmethod
+    def are_edges_compatible(edge1: "Edge", edge2: "Edge") -> bool:
+        """Check if two edges can potentially match"""
+        return (
+            edge1.type != edge2.type
+            and edge1.type != EdgeType.OUTER
+            and edge2.type != EdgeType.OUTER
+        )
+
     @property
     def id(self) -> str:
         """The id of the edge. Is unique across the whole puzzle"""
