@@ -29,7 +29,7 @@ def instantiate(alg: EdgeMatchingAlgorithm, puzzle: Puzzle) -> EdgeMatcher:
         case EdgeMatchingAlgorithm.HAUSDORFF:
             return HausdorffEdgeMatcher()
         case EdgeMatchingAlgorithm.EUCLIDEAN:
-            return MaxPointDistanceEdgeMatcher()
+            return MaxPointDistanceEdgeMatcher(puzzle.get_edges())
         case EdgeMatchingAlgorithm.EDGEDISTANCE:
             return EdgeDistanceEdgeMatcher(puzzle)
         case _:

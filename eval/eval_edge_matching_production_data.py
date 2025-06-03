@@ -66,6 +66,14 @@ class EdgeMatchAlgoEval:
         percent_in_top1 = (top1_count / total_rows) * 100
         percent_in_top5 = (top5_count / total_rows) * 100
         percent_in_top10 = (top10_count / total_rows) * 100
+
+        all_similarities = []
+        for row in emm.matrix:
+            all_similarities.extend(row)
+        print("Min similarity:", min(all_similarities))
+        print("Max similarity:", max(all_similarities))
+        print("Mean similarity:", sum(all_similarities)/len(all_similarities))
+        
         return {
             "top1_count": top1_count,
             "top5_count": top5_count,

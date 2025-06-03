@@ -22,6 +22,7 @@ class MaxPointDistanceEdgeMatcher(EdgeMatcher):
 
         if edges is not None:
             self.interpolation_point_count = Edge.get_interpolating_point_count(edges)
+            print(f"interpolation point count: {self.interpolation_point_count}")
             self.decay_factor = self.calculate_optimal_decay_factor(edges)
 
             # Cache edge data
@@ -90,8 +91,8 @@ class MaxPointDistanceEdgeMatcher(EdgeMatcher):
 
         distances = []
         # Calculate distances between first 5 male/female pairs
-        for male in male_edges[:10]:
-            for female in female_edges[:10]:
+        for male in male_edges[:100]:
+            for female in female_edges[:100]:
                 male_pts, female_pts, compatible = self._prepare_edges_for_comparison(male, female)
                 if compatible:
                     result = self._get_distance(male_pts, female_pts)
@@ -105,7 +106,8 @@ class MaxPointDistanceEdgeMatcher(EdgeMatcher):
             reference_distance = max(np.median(distances), 0.1)
             decay = 0.5 / reference_distance
             # Constrain decay factor
-            return min(max(decay, 0.1), 5.0)
+            # return min(max(decay, 0.1), 5.0)
+            return decay
         except (ValueError, TypeError):
             return 1.0
 
@@ -180,23 +182,8 @@ class MaxPointDistanceEdgeMatcher(EdgeMatcher):
         male_points_raw = self._get_edge_array(male_edge)
         female_points_raw = self._get_edge_array(female_edge)
 
-        female_flipped = np.flipud(female_points_raw)
-
         male_points = self._normalize_for_matching(male_points_raw)
-        female_normal = self._normalize_for_matching(female_points_raw)
-        female_flipped_norm = self._normalize_for_matching(female_flipped)
-
-        # Test both orientations and pick the better one
-        result_normal = self._get_distance(male_points, female_normal)
-        result_flipped = self._get_distance(male_points, female_flipped_norm)
-
-        mean_normal = np.mean(result_normal["distances"])
-        mean_flipped = np.mean(result_flipped["distances"])
-
-        if mean_normal < mean_flipped:
-            female_points = female_normal
-        else:
-            female_points = female_flipped_norm
+        female_points = self._normalize_for_matching(female_points_raw)
 
         return male_points, female_points, True
 
