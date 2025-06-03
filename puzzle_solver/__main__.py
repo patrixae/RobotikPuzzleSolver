@@ -6,7 +6,8 @@ from typing import Any
 from puzzle_solver import file_parser
 from puzzle_solver.model import Edge
 from puzzle_solver.test_data import test_data
-from puzzle_solver.edge_matcher import CompositeEdgeMatcher, EdgeMatchingAlgorithm
+from puzzle_solver.edge_matcher.composite_edge_matcher import CompositeEdgeMatcher
+from puzzle_solver.edge_matcher.edge_match_algorithm import EdgeMatchingAlgorithm
 from puzzle_solver.piece_matcher import PieceMatcherImpl
 from puzzle_solver.solver.bottom_up_solver import BottomUpSolver
 
@@ -72,9 +73,11 @@ def main() -> None:
         test_data.get_puzzle() if args.mock else file_parser.get_puzzle(args.DATA)  # type: ignore
     )
 
-    edge_matcher = CompositeEdgeMatcher(args.edge_matcher)  # type: ignore
+    edge_matcher = CompositeEdgeMatcher(args.edge_matcher, puzzle)
     piece_matcher = PieceMatcherImpl(edge_matcher)
-    BottomUpSolver(piece_matcher, puzzle, Edge([], "straight"))  # todo give straight edge to solver
+    BottomUpSolver(
+        piece_matcher, puzzle, Edge([], "straight", "straight_piece_id")
+    )  # todo give straight edge to solver
 
 
 if __name__ == "__main__":

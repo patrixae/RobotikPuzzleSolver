@@ -1,7 +1,11 @@
 from dataclasses import dataclass
+from pathlib import Path
+import pickle
+import os
 from typing import Callable, cast
-import numpy as np  # type: ignore
-from numpy.typing import NDArray  # type: ignore
+import numpy as np
+from numpy.typing import NDArray
+
 from puzzle_solver.model import Edge, PuzzlePiece, Puzzle, EdgeType
 from puzzle_solver.model.edge_index import EdgeIndex, to_edge_index
 
@@ -18,33 +22,72 @@ class EdgeAttributes:
 
 
 class EdgeMatchMatrix:
-    def __init__(self, matcher: Callable[[Edge, Edge], float], edges: list[EdgeAttributes]):
+    def __init__(
+        self,
+        matcher: Callable[[Edge, Edge], float],
+        edges: list[EdgeAttributes],
+        name: str = "Unnamed EdgeMatchMatrix",
+    ):
         self.index_by_id: dict[str, int] = {}
+        self.piece_ids: set[str] = set()
         self.meta_data_by_index: list[EdgeAttributes] = []
         self.matrix: NDArray[np.float32] = cast(
             NDArray[np.float32],
             np.zeros((len(edges), len(edges)), dtype=np.float32),
         )
+        self.name: str = name
         self._compute_edge_matrix(matcher, edges)
 
     def _compute_edge_matrix(
         self, matcher: Callable[[Edge, Edge], float], edges: list[EdgeAttributes]
     ) -> None:
+        last_print: float = 0
+        total_calculations = len(edges) * (len(edges) - 1) / 2
+        calculations = 0
+        print("Calculating edge matrix")
         for i, edge1 in enumerate(edges):
             self.index_by_id[edge1.edge.id] = i
+            self.piece_ids.add(edge1.piece_id)
             self.meta_data_by_index.append(edge1)
-            for j, edge2 in enumerate(edges):
+            for j in range(i + 1, len(edges)):
+                edge2 = edges[j]
                 prob: float = matcher(edge1.edge, edge2.edge)
                 self.matrix[i][j] = prob
+                self.matrix[j][i] = prob
+                calculations += 1
+                progress = (calculations / total_calculations) * 100
+                if progress - last_print >= 5:
+                    last_print = progress // 5 * 5
+                    print(f"Calculating edge matrix {last_print:.0f}%")
+        print("Done calculating edge matrix")
+
+    @property
+    def piece_count(self) -> int:
+        return len(self.piece_ids)
 
 
 def create_edge_match_matrix(
-    edge_matcher: Callable[[Edge, Edge], float], puzzle: Puzzle
+    edge_matcher: Callable[[Edge, Edge], float],
+    puzzle: Puzzle,
+    name: str = "Unnamed EdgeMatchMatrix",
 ) -> EdgeMatchMatrix:
-    return EdgeMatchMatrix(
+    path = Path(__file__).parent / Path("../../data/edge_match_matrix.pkl")
+    if os.getenv("MATRIX_CACHE") and path.exists():
+        with open(path, "rb") as f:
+            return pickle.load(f)
+
+    matrix = EdgeMatchMatrix(
         edge_matcher,
         [ea for piece in puzzle for ea in EdgeAttributes.from_piece(piece)],
+        name=name,
     )
+    if os.getenv("MATRIX_CACHE"):
+        path.parent.mkdir(parents=True, exist_ok=True)
+
+        with open(path, "wb") as f:
+            pickle.dump(matrix, f)
+
+    return matrix
 
 
 def create_edge_match_matrices(
@@ -53,6 +96,11 @@ def create_edge_match_matrices(
     """Returns two EdgeMatchMatrices one for Frame Edges and one for inner ones"""
     inner: list[EdgeAttributes] = []
     frame: list[EdgeAttributes] = []
+    path = Path(__file__).parent / Path("../../data/edge_match_matrices.pkl")
+
+    if os.getenv("MATRIX_CACHE") and path.exists():
+        with open(path, "rb") as f:
+            return pickle.load(f)
 
     frame_pieces: int = 0
     for piece in puzzle:
@@ -78,4 +126,23 @@ def create_edge_match_matrices(
                 raise TypeError("Piece with more than two frame borders")
         else:  # No frame edges -> all inner
             inner += piece_attributes
-    return (EdgeMatchMatrix(edge_matcher, frame), EdgeMatchMatrix(edge_matcher, inner))
+    edge_match_matrices = (
+        EdgeMatchMatrix(edge_matcher, frame),
+        EdgeMatchMatrix(edge_matcher, inner),
+    )
+
+    if os.getenv("MATRIX_CACHE"):
+        # serialize and store the edge match matrix
+        path.parent.mkdir(parents=True, exist_ok=True)
+
+        with open(path, "wb") as f:
+            pickle.dump(edge_match_matrices, f)
+
+    return edge_match_matrices
+
+
+def print_edge_match_matrix(edge_match_matrix: EdgeMatchMatrix) -> None:
+    for row in edge_match_matrix.matrix:
+        s_row = sorted(row, reverse=True)
+        top_probs = [round(float(x), 3) for x in s_row[:5]]
+        print(top_probs)

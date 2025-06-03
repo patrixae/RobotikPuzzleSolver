@@ -7,3 +7,8 @@ class PieceMatcher(ABC):
     @abstractmethod
     def match_piece(self, context: PieceContext) -> list[PieceMatchResult]:
         """Match a piece to all other matching pieces"""
+
+    @property
+    @abstractmethod
+    def piece_count(self) -> int:
+        """return piece count"""

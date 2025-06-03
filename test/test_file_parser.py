@@ -1,6 +1,7 @@
 import unittest
 from puzzle_solver.file_parser import get_sample_1
 
+
 class TestFileParser(unittest.TestCase):
 
     def test_load_sample_data(self):

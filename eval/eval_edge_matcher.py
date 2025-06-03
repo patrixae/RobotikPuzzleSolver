@@ -3,10 +3,14 @@ import matplotlib.pyplot as plot
 
 from eval.util import save_plot
 from puzzle_solver.edge_matcher.composite_edge_matcher import CompositeEdgeMatcher
-from puzzle_solver.edge_matcher.composite_edge_matcher import EdgeMatchingAlgorithm
-from puzzle_solver.edge_matcher.edge_match_matrix import EdgeMatchMatrix, create_edge_match_matrix
+from puzzle_solver.edge_matcher.edge_match_algorithm import EdgeMatchingAlgorithm
+from puzzle_solver.edge_matcher.edge_match_matrix import (
+    EdgeMatchMatrix,
+    create_edge_match_matrix,
+)
 from puzzle_solver.model import Edge
 from puzzle_solver.test_data import get_puzzle
+from puzzle_solver.file_parser import get_sample_1
 
 
 def plot_edge_match_matrix(edge_match_matrix: EdgeMatchMatrix, alg: str):
@@ -52,12 +56,31 @@ def visualise_edge_match(edge1: Edge, edge2: Edge) -> None:
 
 
 class TestEvalEdgeMatcher(unittest.TestCase):
-    def test_mock_piece_matcher(self):
+    def test_mock_edge_matcher(self):
         puzzle = get_puzzle(9, 9, 42)
-        edge_matcher = CompositeEdgeMatcher([EdgeMatchingAlgorithm.MOCK])
+        edge_matcher = CompositeEdgeMatcher([EdgeMatchingAlgorithm.MOCK], puzzle)
         edge_match_matrix = create_edge_match_matrix(edge_matcher.match, puzzle)
 
         plot_edge_match_matrix(
             edge_match_matrix,
-            "Mock-Piece-Matcher",
+            "MOCK-Edge-Matcher",
         )
+
+    def test_euclidean_edge_matcher(self):
+        puzzle = get_sample_1()
+        edge_matcher = CompositeEdgeMatcher([EdgeMatchingAlgorithm.EUCLIDEAN], puzzle)
+        edge_match_matrix = create_edge_match_matrix(edge_matcher.match, puzzle)
+
+        plot_edge_match_matrix(
+            edge_match_matrix,
+            "EUCLIDEAN-Edge-Matcher",
+        )
+
+    def test_sample_edge_distance(self):
+        puzzle = get_sample_1()
+        edge_matcher = CompositeEdgeMatcher(
+            [EdgeMatchingAlgorithm.EDGEDISTANCE], puzzle
+        )
+        edge_match_matrix = create_edge_match_matrix(edge_matcher.match, puzzle)
+
+        plot_edge_match_matrix(edge_match_matrix, "Sample-EdgeDistance")

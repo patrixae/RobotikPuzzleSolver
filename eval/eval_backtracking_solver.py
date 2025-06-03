@@ -1,9 +1,9 @@
 import random
 import unittest
-from eval.eval_backtracking import plot_tree
+from eval.util import plot_tree
 from puzzle_solver.edge_matcher.edge_match_matrix import create_edge_match_matrices
 from puzzle_solver.piece_matcher.mock_piece_matcher import MockPieceMatcher
-from puzzle_solver.edge_matcher.composite_edge_matcher import EdgeMatchingAlgorithm
+from puzzle_solver.edge_matcher.edge_match_algorithm import EdgeMatchingAlgorithm
 from puzzle_solver.solver.backtracking.solver import FrameSolver, InnerSolver
 from puzzle_solver.edge_matcher.composite_edge_matcher import CompositeEdgeMatcher
 from puzzle_solver.solver.puzzle_context import PuzzleContext
@@ -16,7 +16,7 @@ class TestSolver(unittest.TestCase):
         dim_x, dim_y = 5, 5
         puzzle = Generator(dim_x, dim_y).generate()
         normalized_puzzle = puzzle.get_normalize()
-        edge_matcher = CompositeEdgeMatcher([EdgeMatchingAlgorithm.MOCK])
+        edge_matcher = CompositeEdgeMatcher([EdgeMatchingAlgorithm.MOCK], puzzle)
         frame_matrix, inner_matrix = create_edge_match_matrices(
             edge_matcher.match, normalized_puzzle
         )

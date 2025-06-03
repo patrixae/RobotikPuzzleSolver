@@ -21,7 +21,25 @@ class Generator:
         edges_h = self.generate_horizontal_edges(corners)
         edges_v = self.generate_vertical_edges(corners)
         pieces = self.generate_puzzle_pieces(edges_h, edges_v)
+        pieces = self.flip_y(pieces)
         return Puzzle(pieces)
+
+    @staticmethod
+    def flip_y(pieces: list[PuzzlePiece]) -> list[PuzzlePiece]:
+        new_pieces: list[PuzzlePiece] = []
+        for piece in pieces:
+            edges = [
+                Edge(
+                    [Point(point.x, -point.y) for point in edge.points],
+                    edge.id,
+                    piece_id=piece.id,
+                )
+                for edge in piece.edges
+            ]
+            edges[1].points = list(reversed(edges[1].points))
+            edges[3].points = list(reversed(edges[3].points))
+            new_pieces.append(PuzzlePiece(edges, piece.id))
+        return new_pieces
 
     def __generate_corner(self, row_nr: int, col_nr: int) -> Point:
         x: float = col_nr * PUZZLE_WIDTH
@@ -103,7 +121,7 @@ class Generator:
             edge.id = str(self.current_edge_id)
             self.current_edge_id += 1
 
-        return PuzzlePiece(result_edges, str(number))
+        return PuzzlePiece(edges=result_edges, id=str(number), vertices=[])
 
 
 def random_boolean() -> bool:

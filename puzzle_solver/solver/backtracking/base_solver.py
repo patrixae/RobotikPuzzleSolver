@@ -1,3 +1,4 @@
+import os
 from copy import deepcopy
 from abc import abstractmethod, ABC
 from puzzle_solver.model import Puzzle
@@ -26,21 +27,23 @@ class BaseSolver(ABC):
         placed = self.ctx.contained_pieces()
         if not self.is_in_bounds():
             return [None]
-        return [m if m.probability > 0.1 and m.id not in placed else None for m in matches]
+        return [m if m.probability > 0.25 and m.id not in placed else None for m in matches]
 
     def update_ctx_recursive(self, node: backtracking.Node) -> None:
         """Go trough tree and fill in the whole context"""
-        # OPTIMIZATION: only build complete context once done
-        #   -> Solve issue with memory of placed corners
-        #       - I could backtrack once, and get direction -> infer from here
         piece = deepcopy(self.puzzle.get_piece(node.piece_id))
         piece.rotate_n_times(node.orientation)
-        self.ctx.set_piece_at(piece, node.coord.x, node.coord.y)
+        self.ctx.set_piece_at(piece, node.x, node.y)
         if node.parent:
             self.update_ctx_recursive(node.parent)
 
     def update_ctx(self, node: backtracking.Node) -> None:
+        self.ctx.clear()
         self.update_ctx_recursive(node)
+        if os.getenv("SOLVER_DEBUG", None):
+            # Set env var `SOLVER_DEBUG=1` to show context
+            self.ctx.pretty_print_2d()
+            self.ctx.draw()
 
     def is_in_bounds(self) -> bool:
         return (self.x < self.ctx.max_side_length) and (self.y < self.ctx.max_side_length)
@@ -48,24 +51,20 @@ class BaseSolver(ABC):
     def add_nodes(
         self, node: backtracking.Node, possible_matches: list[PieceMatchResult | None]
     ) -> None:
-        # OPTIMIZATION: we could remove the need to store x,y by retracing our movement
-        # not sure though if this would be an improvement...
         for m in possible_matches:
-            node.children.append(
-                backtracking.Node(
-                    node,
-                    node.depth + 1,
-                    backtracking.PieceAttributes(
-                        m.id,
-                        m.probability,
-                        m.piece_orientation,
-                        self.x,
-                        self.y,
-                    ),
+            new_node = None
+            if m:
+                new_node = backtracking.Node(
+                    parent=node,
+                    depth=node.depth + 1,
+                    piece_id=m.id,
+                    probability=m.probability,
+                    orientation=m.piece_orientation,
+                    x=self.x,
+                    y=self.y,
                 )
-                if m
-                else None
-            )
+
+            node.children.append(new_node)
 
     @abstractmethod
     def solved(self, _depth: int = 0) -> bool: ...
@@ -89,15 +88,17 @@ class BaseSolver(ABC):
             pruned_matches = self.clean_matches(possible_matches)
             self.add_nodes(node, pruned_matches)
 
-            children = [v for v in node.children if v is not None]
+            children = [(i, child) for i, child in enumerate(node.children) if child is not None]
             if children:
-                node = max(children, key=lambda node: node.probability)
+                node_idx, next_node = max(children, key=lambda x: x[1].probability)
                 try:
-                    self.update_ctx(node)
+                    self.update_ctx(next_node)
                 except NoSolutionError:
-                    node = self.backtrack()
+                    node.children[node_idx] = None
+                    next_node = self.backtrack()
             else:
-                node = self.backtrack()
+                next_node = self.backtrack()
+            node = next_node
 
             if self.solved(node.depth):
                 break

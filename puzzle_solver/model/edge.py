@@ -1,8 +1,9 @@
+from typing import Iterator, List, Tuple, Optional
 from functools import cached_property
-from typing import Iterator, List, Tuple
 import math
 from enum import Enum, auto
 
+from matplotlib import pyplot as plt
 import numpy as np
 from numpy.typing import NDArray
 from .point import Point
@@ -16,36 +17,73 @@ class EdgeType(Enum):
 
 
 class Edge:
-    def __init__(self, points: list[Point], id_: str):
+    def __init__(
+        self,
+        points: list[Point],
+        id_: str,
+        piece_id: str,
+        hough_vertices: Optional[List[Point]] = None,
+    ):
         self.points: list[Point] = points
         self._id: str = id_
         self.type: EdgeType = self._edge_type()
+        self.mask: Optional[NDArray[np.uint8]] = None
+        self.piece_id: str = piece_id
+        self.hough_vertices: Optional[List[Point]] = hough_vertices
+        self.equidistant_edge: Optional[Edge] = None
+
+    def draw_points(self) -> None:
+        points_x = [point.x for point in self.points]
+        points_y = [point.y for point in self.points]
+        plt.scatter(points_x, points_y)  # type: ignore
+        plt.show()  # type: ignore
 
     def _edge_type(self) -> EdgeType:
-        """Determine type based on deviation from line"""
-        tolerance = 0.3  # TODO: Fine tune this so this works with real data
-
-        def distance_from_line(p: Point, start: Point, end: Point) -> float:
-            # Returns signed perpendicular distance from point p to line ab
-            numerator = (end.x - start.x) * (start.y - p.y) - (start.x - p.x) * (end.y - start.y)
-            denom = math.hypot(end.x - start.x, end.y - start.y)
-            return numerator / denom if denom else 0
-
-        # mock piece matcher has no points for straight edges
-        if not self.points or len(self.points) == 2:
+        """Determine type based on deviation from line with adaptive tolerance"""
+        if len(self.points) < 2:
             return EdgeType.OUTER
+
         start = self.points[0]
         end = self.points[-1]
 
-        dists = [distance_from_line(p, start, end) for p in self.points[1:-1]]
-        max_deviation = max(abs(d) for d in dists)
-        avg_deviation = sum(dists) / len(dists)
+        dx = end.x - start.x
+        dy = end.y - start.y
+        straight_length = math.hypot(dx, dy)
 
-        if max_deviation < tolerance:  # within tolerance -> straight
+        # Short circuit for very short edges
+        if straight_length < 1e-6 or len(self.points) < 3:
             return EdgeType.OUTER
-        if avg_deviation > 0:  # pos
+
+        # Calculate maximum deviation from straight line
+        max_deviation = 0.0
+        total_deviation = 0.0
+
+        for p in self.points[1:-1]:  # Skip endpoints
+            # Calculate perpendicular distance from line
+            signed_deviation = (dy * (p.x - start.x) - dx * (p.y - start.y)) / straight_length
+
+            abs_deviation = abs(signed_deviation)
+            max_deviation = max(max_deviation, abs_deviation)
+            total_deviation += signed_deviation
+
+        # Adaptive tolerance based on edge length (5% of length)
+        tolerance = straight_length * 0.05
+
+        # Classification logic
+        if max_deviation < tolerance:
+            return EdgeType.OUTER
+        if total_deviation > 0:
             return EdgeType.MALE
         return EdgeType.FEMALE
+
+    @staticmethod
+    def are_edges_compatible(edge1: "Edge", edge2: "Edge") -> bool:
+        """Check if two edges can potentially match"""
+        return (
+            edge1.type != edge2.type
+            and edge1.type != EdgeType.OUTER
+            and edge2.type != EdgeType.OUTER
+        )
 
     @property
     def id(self) -> str:
@@ -90,7 +128,7 @@ class Edge:
         """Interpolating the edge to have a given amount of equidistant points"""
         target_distances = np.linspace(0, self.total_length, count)
 
-        interpolated_points = []
+        interpolated_points: List[Point] = []
         j = 0
         for d in target_distances:
             # find which segment the interpolated point lies within
@@ -98,7 +136,10 @@ class Edge:
                 j += 1
             if j >= len(self.ndarray_points) - 1:
                 interpolated_points.append(
-                    Point(float(self.ndarray_points[-1][0]), float(self.ndarray_points[-1][1]))
+                    Point(
+                        float(self.ndarray_points[-1][0]),
+                        float(self.ndarray_points[-1][1]),
+                    )
                 )
                 continue
 
@@ -112,8 +153,9 @@ class Edge:
             interpolated_points.append(Point(float(interp[0]), float(interp[1])))
 
         return Edge(
-            interpolated_points,
-            self.id,
+            points=interpolated_points,
+            id_="interpolated_" + self.id,
+            piece_id=self.piece_id,
         )
 
     def normalize(self) -> None:
@@ -152,6 +194,14 @@ class Edge:
         """Moves every point above the x axis"""
         self.points = [Point(p.x, abs(p.y)) for p in self.points]
 
+    def get_edge_length(self) -> float:
+        if not self.hough_vertices:
+            raise ValueError("There are no Hough Vertices set.")
+        p1, p2 = self.hough_vertices
+        dx = p2.x - p1.x
+        dy = p2.y - p1.y
+        return (dx**2 + dy**2) ** 0.5
+
     def __iter__(self) -> Iterator[Point]:
         yield from self.points
 
@@ -163,6 +213,7 @@ class Edge:
         return Edge(
             [p1 - p2 for p1, p2 in zip(self.points, other.points)],
             f"{self.id} - {other.id}",
+            piece_id=self.piece_id,
         )
 
     def __str__(self) -> str:

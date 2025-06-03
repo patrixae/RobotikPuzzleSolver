@@ -1,19 +1,28 @@
 import math
 from dataclasses import dataclass
-from typing import Iterator, Literal
+from dataclasses import field
+from typing import Iterator, Literal, Optional, Any
 import random
 
+from numpy import ndarray, dtype
+
 from puzzle_solver.model.edge_index import EdgeIndex, to_edge_index
-from .edge import Edge
+from .edge import Edge, EdgeType
 from .point import Point
 
 
 @dataclass
-class PuzzlePiece:
+class PuzzlePiece:  # type: ignore
     edges: list[Edge]
     id: str
-    image_path: str = ""
+    vertices: list[Point] = field(default_factory=list)
+    image_data: Optional[ndarray[Any, dtype]] = None  # type: ignore
     _rotation: Literal[0, 1, 2, 3] = 0
+    _middle_point: Point | None = None
+
+    @property
+    def rotation(self) -> int:
+        return self._rotation
 
     @property
     def top_edge(self) -> Edge:
@@ -31,11 +40,20 @@ class PuzzlePiece:
     def left_edge(self) -> Edge:
         return self.edges[3]
 
+    @property
+    def is_frame(self) -> bool:
+        return any(edge.type == EdgeType.OUTER for edge in self)
+
     def get_rotation_in_rad(self) -> float:
         return math.radians(90 * self._rotation)
 
-    def rotate_random_amount(self) -> None:
-        self.rotate_n_times(random.randint(0, 3))
+    def rotate_random_amount(self, rand: Optional[random.Random]) -> None:
+        amount: int
+        if rand:
+            amount = rand.randint(0, 3)
+        else:
+            amount = random.randint(0, 3)
+        self.rotate_n_times(amount)
 
     def rotate_n_times(self, num: int) -> None:
         for _ in range(num):
@@ -59,6 +77,8 @@ class PuzzlePiece:
         return [it.id for it in self.edges]
 
     def get_middle_point(self) -> Point:
+        if self._middle_point:
+            return self._middle_point
         # from https://en.wikipedia.org/wiki/Line-line_intersection
         corner_1 = self.bottom_edge.points[0]
         corner_2 = self.top_edge.points[-1]
@@ -74,13 +94,14 @@ class PuzzlePiece:
         x4 = corner_4.x
         y4 = corner_4.y
 
-        xp = float((x1 * y2 - y1 * x2) * (x3 - x4) - (x1 - x2) * (x3 * y4 - y3 * x4)) / float(
-            (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4)
-        )
-        yp = float((x1 * y2 - y1 * x2) * (y3 - y4) - (y1 - y2) * (x3 * y4 - y3 * x4)) / float(
-            (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4)
-        )
-        return Point(xp, yp)
+        interim_1 = x1 * y2 - y1 * x2
+        interim_2 = x3 * y4 - y3 * x4
+        denominator = float((x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4))
+
+        xp = float(interim_1 * (x3 - x4) - (x1 - x2) * interim_2) / denominator
+        yp = float(interim_1 * (y3 - y4) - (y1 - y2) * interim_2) / denominator
+        self._middle_point = Point(xp, yp)
+        return self._middle_point
 
     def rotate_point_lists(self) -> None:
         """

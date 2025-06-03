@@ -1,6 +1,12 @@
+# pylint: disable=no-member
+
 import math
 from typing import Optional, cast
+from pathlib import Path
 from tabulate import tabulate
+import matplotlib.pyplot as plt
+import cv2
+
 from puzzle_solver.model.puzzle_piece import PuzzlePiece
 from puzzle_solver.piece_matcher.piece_context import PieceContext
 
@@ -25,6 +31,47 @@ class PuzzleContext:
         self.context: list[list[Optional[PuzzlePiece]]] = [
             [None for _ in range(self.max_side_length)] for _ in range(self.max_side_length)
         ]
+        plt.ion()  # type: ignore
+        self.fig, self.axs = plt.subplots(
+            self.max_side_length, self.max_side_length
+        )  # type: ignore
+        self.fig.subplots_adjust(left=0, right=0.5, top=0.7, bottom=0, wspace=0, hspace=0)
+
+        for axs in self.axs:
+            for axe in axs:
+                axe.axis("off")
+        plt.show()  # type: ignore
+        self.images = []  # type: ignore
+        self.frame_locked = False
+        self.frame_bounds: tuple[int, int, int, int] = (0, 0, 0, 0)
+
+    def lock_frame(self) -> None:
+        # calc frame boundaries
+        coords = [
+            (x, y) for y, row in enumerate(self.context) for x, p in enumerate(row) if p is not None
+        ]
+        min_x = min(x for x, _ in coords)
+        max_x = max(x for x, _ in coords)
+        min_y = min(y for _, y in coords)
+        max_y = max(y for _, y in coords)
+
+        self.frame_bounds = (min_x, max_x, min_y, max_y)
+        self.frame_locked = True
+
+    def clear(self) -> None:
+        if not self.frame_locked:
+            self.context = [
+                [None for _ in range(self.max_side_length)] for _ in range(self.max_side_length)
+            ]
+            return
+
+        # If the frame is locked only clear the inside
+        min_x, max_x, min_y, max_y = self.frame_bounds
+        for y in range(min_y, max_y + 1):
+            for x in range(min_x, max_x + 1):
+                if x == min_x or x == max_x or y == min_y or y == max_y:
+                    continue
+                self.context[y][x] = None
 
     def contained_pieces(self) -> set[str]:
         return {p.id for row in self.context for p in row if p}
@@ -78,3 +125,38 @@ class PuzzleContext:
             [cast(PuzzlePiece, self.context[y][x]) for x in range(max_x + 1)]
             for y in range(max_y + 1)
         ]
+
+    def pretty_print_2d(self) -> None:
+        s = [[str(e) for e in row] for row in self.context]
+        lens = [max(map(len, col)) for col in zip(*s)]
+        fmt = "\t".join(f"{{:{w}}}" for w in lens)
+        table = [fmt.format(*row) for row in s]
+        print("\n".join(table))
+
+    def draw(self) -> None:
+        for im in self.images:  # type: ignore
+            im.remove()  # type: ignore
+        self.images = []
+
+        for x, row in enumerate(self.context):
+            for y, piece in enumerate(row):
+                if not piece or not piece.image_data:
+                    continue
+
+                img = piece.image_data  # type: ignore
+                img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)  # type: ignore
+
+                for _ in range(piece.rotation):
+                    img = cv2.rotate(img, cv2.ROTATE_90_CLOCKWISE)  # type: ignore
+
+                self.images.append(
+                    self.axs[self.max_side_length - 1 - x][y].imshow(img)
+                )  # type: ignore
+        self.fig.canvas.draw()  # type: ignore
+        self.fig.canvas.flush_events()  # type: ignore
+
+    def store_image(self) -> None:
+        path = Path(__file__).parent / Path("../../test_results/context_solved_puzzle_vis.png")
+        path.parent.mkdir(exist_ok=True)
+        self.fig.savefig(path, dpi=1400, bbox_inches="tight", pad_inches=0)
+        print(f"File saved: {path}")
