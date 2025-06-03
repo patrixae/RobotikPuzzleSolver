@@ -2,14 +2,15 @@ import cv2
 import numpy as np
 from numpy.typing import NDArray  # type: ignore
 
+from build.lib.puzzle_solver.file_parser import get_puzzle
 from puzzle_solver.edge_matcher.edge_matcher import EdgeMatcher
 from puzzle_solver.model import Edge, Puzzle
 
 
 class ImageBitmapEdgeMatcher(EdgeMatcher):
-
-    def __init__(self, puzzle: Puzzle) -> None:
+    def __init__(self, puzzle: Puzzle):
         self.puzzle = puzzle
+        self.max_height, self.max_length = self.puzzle.get_max_edge_height_and_length()
 
     def match(self, edge1: Edge, edge2: Edge) -> float:
         """
@@ -18,43 +19,37 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         """
 
         # Step 1: Create binary masks
-        mask1: NDArray[np.uint8] = self.to_binary_mask(edge1)
-        mask2: NDArray[np.uint8] = self.to_binary_mask(edge2)
-
-        # Step 2: Extract edge windows
-        length1: float = edge1.get_edge_length()
-        length2: float = edge2.get_edge_length()
-        window_width: int = int(max(length1, length2))
-        height1: float = self.determine_window_height(edge1)
-        height2: float = self.determine_window_height(edge2)
-        window_height: int = int(max(height1, height2)) + 50
-
-        extracted_mask1 = self.extract_edge_window_from_mask(
-            mask1, edge1, window_width, window_height
-        )
-        extracted_mask2 = self.extract_edge_window_from_mask(
-            mask2, edge2, window_width, window_height
-        )
+        if edge1.edge_window is None:
+            mask1: NDArray[np.uint8] = self.to_binary_mask(edge1)
+            edge1.edge_window = self.extract_edge_window_from_mask(
+                mask1, edge1, self.max_height, self.max_length
+            )
+        if edge2.edge_window is None:
+            mask2: NDArray[np.uint8] = self.to_binary_mask(edge2)
+            edge2.edge_window = self.extract_edge_window_from_mask(
+                mask2, edge2, self.max_height, self.max_length
+            )
 
         # Step 3: Rotate edge 2 by 180°
         rot_center = (
-            extracted_mask2.shape[1] // 2,
-            extracted_mask2.shape[0] // 2,
+            edge2.edge_window.shape[1] // 2,
+            edge2.edge_window.shape[0] // 2,
         )
         rotation_matrix = cv2.getRotationMatrix2D(rot_center, 180, 1.0)  # pylint: disable=no-member
         rotated_mask2 = cv2.warpAffine(  # pylint: disable=no-member
-            extracted_mask2,
+            edge2.edge_window,
             rotation_matrix,
-            (extracted_mask2.shape[1], extracted_mask2.shape[0]),
+            (edge2.edge_window.shape[1], edge2.edge_window.shape[0]),
             flags=cv2.INTER_NEAREST,  # pylint: disable=no-member
             borderValue=(0, 0, 0),
         )
 
         # Step 4: XOR comparison
-        xor_result = cv2.bitwise_xor(extracted_mask1, rotated_mask2)  # pylint: disable=no-member
+        xor_result = cv2.bitwise_xor(edge1.edge_window, rotated_mask2)  # pylint: disable=no-member
 
         # Step 5: Calculate score from a cropped center window
-        cropped_xor_result = self.crop_center_window(xor_result)  # type: ignore
+        cropped_xor_result = self.crop_center_window(xor_result, edge1, edge2)  # type: ignore
+
         total_pixels = cropped_xor_result.size
         mismatched_pixels = np.count_nonzero(cropped_xor_result)
         score = (mismatched_pixels / total_pixels) ** 6
@@ -66,14 +61,19 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         """
         if edge.piece_id is None:
             raise ValueError("Edge is not associated with a PuzzlePiece.")
+        # Temporary debugging fix for image path
         img = [piece for piece in self.puzzle if piece.id == edge.piece_id][0].image_data
         if img is None:
             raise ValueError("Puzzle piece doesn't have image data.")
-
-        gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)  # pylint: disable=no-member
-        _, mask = cv2.threshold(  # pylint: disable=no-member
-            gray, 41, 255, cv2.THRESH_BINARY  # pylint: disable=no-member
-        )
+        if img.shape[2] == 4:
+            # extract transparent mask
+            alpha = img[:, :, 3]
+            # non transparent parts are white
+            mask = np.where(alpha > 0, 255, 0).astype(np.uint8)
+        else:
+            # if no alpha channel is available, the threshold determines the background
+            gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+            _, mask = cv2.threshold(gray, 41, 255, cv2.THRESH_BINARY)  # type: ignore
 
         return mask  # type: ignore
 
@@ -81,8 +81,8 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
     def extract_edge_window_from_mask(
         mask: NDArray[np.uint8],  # input muss uint8 sein
         edge: Edge,
-        window_width: int,
-        window_height: int,
+        window_height: float,
+        window_length: float,
     ) -> NDArray[np.uint8]:  # Rückgabe auch uint8
         """
         Extracts a rectangular window from the binary mask image, aligned with the given edge.
@@ -99,10 +99,17 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         direction_unit = edge_vector / edge_length
         normal_unit = np.array([-direction_unit[1], direction_unit[0]], dtype=np.float32)
 
-        pt1_scaled = pt1
-        pt2_scaled = pt1 + direction_unit * window_width
+        # Center of the edge
+        center = (pt1 + pt2) / 2
 
-        output_size = (int(window_width), int(window_height))
+        # Define the start and end point of the window centered on the edge
+        pt_start = center - direction_unit * (window_length / 2)
+        pt_end = center + direction_unit * (window_length / 2)
+
+        pt1_scaled = pt1
+        pt2_scaled = pt1 + direction_unit * window_length
+
+        output_size = (int(window_length), int(window_height))
 
         dst_quad = np.array(
             [
@@ -116,10 +123,10 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
 
         src_quad = np.array(
             [
-                pt1_scaled - normal_unit * (window_height // 2),
-                pt2_scaled - normal_unit * (window_height // 2),
-                pt2_scaled + normal_unit * (window_height // 2),
-                pt1_scaled + normal_unit * (window_height // 2),
+                pt_start - normal_unit * (window_height / 2),
+                pt_end - normal_unit * (window_height / 2),
+                pt_end + normal_unit * (window_height / 2),
+                pt_start + normal_unit * (window_height / 2),
             ],
             dtype=np.float32,
         )
@@ -134,8 +141,8 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
     @staticmethod
     def crop_center_window(
         mask: NDArray[np.uint8],  # input ist uint8
-        width_ratio: float = 0.95,
-        height_ratio: float = 1.0,
+        edge1: Edge,
+        edge2: Edge,
     ) -> NDArray[np.uint8]:
         """
         Crops a central window from the given image to ignore border areas.
@@ -143,20 +150,13 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         h = mask.shape[0]
         w = mask.shape[1]
 
-        crop_w = int(w * width_ratio)
-        crop_h = int(h * height_ratio)
+        # Bestimme die maximale Kantenlänge
+        edge_length1 = edge1.get_edge_length()
+        edge_length2 = edge2.get_edge_length()
+        crop_w = int(max(edge_length1, edge_length2))
 
+        # Zentriert das Fenster horizontal
         start_x = (w - crop_w) // 2
-        start_y = (h - crop_h) // 2
 
-        cropped = mask[start_y : start_y + crop_h, start_x : start_x + crop_w]
+        cropped = mask[:, start_x : start_x + crop_w]
         return cropped
-
-    @staticmethod
-    def determine_window_height(edge: Edge) -> float:
-        """
-        Determines the required height of the window to capture the full curvature of the edge.
-        """
-        max_y = max([p.y for p in edge.get_points()])  # pylint: disable=consider-using-generator
-        padding = 0
-        return max_y * 2 + padding

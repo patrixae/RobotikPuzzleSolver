@@ -19,7 +19,6 @@ from puzzle_solver.model import Puzzle
 from puzzle_solver.file_parser import get_puzzle as get_parsed_puzzle
 
 
-
 class EdgeMatchAlgoEval:
     def __init__(self, puzzle: Puzzle, edge_match_algorithms: List[EdgeMatchingAlgorithm]):
         self.gt: GroundTruth = GroundTruth(puzzle=puzzle)
@@ -47,6 +46,8 @@ class EdgeMatchAlgoEval:
         print(f"Accuracy for {emm.name}")
         df = self.get_df_from_emm(emm=emm)
         top1_count = 0
+        top2_count = 0
+        top3_count = 0
         top5_count = 0
         top10_count = 0
 
@@ -54,16 +55,24 @@ class EdgeMatchAlgoEval:
         for row_label, row in df.iterrows():
             sorted_row = row.sort_values(ascending=False)
             top_1 = sorted_row.head(1).index.tolist()
+            top_2 = sorted_row.head(2).index.tolist()
+            top_3 = sorted_row.head(3).index.tolist()
             top_5 = sorted_row.head(5).index.tolist()
             top_10 = sorted_row.head(10).index.tolist()
             if self.gt.fit_edges.get(row_label) in top_1:
                 top1_count += 1
+            if self.gt.fit_edges.get(row_label) in top_2:
+                top2_count += 1
+            if self.gt.fit_edges.get(row_label) in top_3:
+                top3_count += 1
             if self.gt.fit_edges.get(row_label) in top_5:
                 top5_count += 1
             if self.gt.fit_edges.get(row_label) in top_10:
                 top10_count += 1
 
         percent_in_top1 = (top1_count / total_rows) * 100
+        percent_in_top2 = (top2_count / total_rows) * 100
+        percent_in_top3 = (top3_count / total_rows) * 100
         percent_in_top5 = (top5_count / total_rows) * 100
         percent_in_top10 = (top10_count / total_rows) * 100
         return {
@@ -72,6 +81,8 @@ class EdgeMatchAlgoEval:
             "top10_count": top10_count,
             "total_rows": total_rows,
             "percent_in_top1": percent_in_top1,
+            "percent_in_top2": percent_in_top2,
+            "percent_in_top3": percent_in_top3,
             "percent_in_top5": percent_in_top5,
             "percent_in_top10": percent_in_top10
         }
@@ -178,6 +189,7 @@ class EdgeMatchAlgoEval:
 
         fig.show()
 
+
 if __name__ == "__main__":
     path_to_puzzle_json_other = f"{Path(__file__).parent}/../sample_data/sample_01/data.json"
     parsed_puzzle = get_parsed_puzzle(path_to_puzzle_json_other)
@@ -185,10 +197,10 @@ if __name__ == "__main__":
     edge_match_algorithms: List[EdgeMatchingAlgorithm] = [
         # EdgeMatchingAlgorithm.FRECHET,
         # EdgeMatchingAlgorithm.HAUSDORFF,
-        # EdgeMatchingAlgorithm.EDGEDISTANCE,
-        EdgeMatchingAlgorithm.EUCLIDEAN,
+        EdgeMatchingAlgorithm.EDGEDISTANCE,
+        # EdgeMatchingAlgorithm.NEAREST_NEIGHBOR,
         # EdgeMatchingAlgorithm.BITMAP,
-        # EdgeMatchingAlgorithm.BITMAP_IMAGE,
+        EdgeMatchingAlgorithm.BITMAP_IMAGE,
     ]
     edge_eval: EdgeMatchAlgoEval = EdgeMatchAlgoEval(
         puzzle=parsed_puzzle, edge_match_algorithms=edge_match_algorithms

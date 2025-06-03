@@ -16,6 +16,7 @@ class EdgeType(Enum):
     OUTER = auto()  # This is a straight edge on the puzzle border
 
 
+# pylint: disable=too-many-instance-attributes
 class Edge:
     def __init__(
         self,
@@ -31,6 +32,7 @@ class Edge:
         self.piece_id: str = piece_id
         self.hough_vertices: Optional[List[Point]] = hough_vertices
         self.equidistant_edge: Optional[Edge] = None
+        self.edge_window: Optional[NDArray[np.uint8]] = None
 
     def draw_points(self) -> None:
         points_x = [point.x for point in self.points]
@@ -201,6 +203,10 @@ class Edge:
         dx = p2.x - p1.x
         dy = p2.y - p1.y
         return (dx**2 + dy**2) ** 0.5
+
+    def get_edge_height(self, padding: float = 0) -> float:
+        max_y = max([p.y for p in self.get_points()])  # pylint: disable=consider-using-generator
+        return max_y * 2 + padding
 
     def __iter__(self) -> Iterator[Point]:
         yield from self.points
