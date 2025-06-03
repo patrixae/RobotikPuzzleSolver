@@ -191,14 +191,14 @@ class EdgeMatchAlgoEval:
 
 
 if __name__ == "__main__":
-    path_to_puzzle_json_other = f"{Path(__file__).parent}/../sample_data/sample_01/data.json"
+    path_to_puzzle_json_other = f"{Path(__file__).parent}/../sample_data/puzzle_104/data.json"
     parsed_puzzle = get_parsed_puzzle(path_to_puzzle_json_other)
     GroundTruth(parsed_puzzle)
     edge_match_algorithms: List[EdgeMatchingAlgorithm] = [
         # EdgeMatchingAlgorithm.FRECHET,
         # EdgeMatchingAlgorithm.HAUSDORFF,
-        EdgeMatchingAlgorithm.EDGEDISTANCE,
-        # EdgeMatchingAlgorithm.NEAREST_NEIGHBOR,
+        # EdgeMatchingAlgorithm.EDGEDISTANCE,
+        # EdgeMatchingAlgorithm.EUCLIDEAN,
         # EdgeMatchingAlgorithm.BITMAP,
         EdgeMatchingAlgorithm.BITMAP_IMAGE,
     ]

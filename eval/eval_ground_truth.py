@@ -15,7 +15,13 @@ class GroundTruth:
         if not piece_id.startswith("p") or len(piece_id) <= 2:
             raise ValueError(f"Invalid piece id format: {piece_id}")
 
-        numeric_part = piece_id[1:]
+        if piece_id.startswith("piece_"):
+            numeric_part = piece_id[6:]
+        elif piece_id.startswith("p_"):
+            numeric_part = piece_id[1:]
+        else:
+            raise ValueError(f"Invalid piece id format: {piece_id}")
+
         if len(numeric_part) % 2 != 0:
             raise ValueError("Row and column identifiers must be of equal length.")
 

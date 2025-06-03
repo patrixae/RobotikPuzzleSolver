@@ -2,7 +2,6 @@ import cv2
 import numpy as np
 from numpy.typing import NDArray  # type: ignore
 
-from build.lib.puzzle_solver.file_parser import get_puzzle
 from puzzle_solver.edge_matcher.edge_matcher import EdgeMatcher
 from puzzle_solver.model import Edge, Puzzle
 
@@ -11,6 +10,7 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
     def __init__(self, puzzle: Puzzle):
         self.puzzle = puzzle
         self.max_height, self.max_length = self.puzzle.get_max_edge_height_and_length()
+        #self.max_height = 125 # todo fox this
 
     def match(self, edge1: Edge, edge2: Edge) -> float:
         """
@@ -24,12 +24,16 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
             edge1.edge_window = self.extract_edge_window_from_mask(
                 mask1, edge1, self.max_height, self.max_length
             )
+            # cv2.imwrite(f"{edge1.id}.png", mask1)
         if edge2.edge_window is None:
             mask2: NDArray[np.uint8] = self.to_binary_mask(edge2)
             edge2.edge_window = self.extract_edge_window_from_mask(
                 mask2, edge2, self.max_height, self.max_length
             )
+            # cv2.imwrite(f"{edge2.id}.png", mask2)
 
+        # cv2.imwrite(f"{edge1.id}.png", edge1.edge_window)
+        # cv2.imwrite(f"{edge2.id}.png", edge2.edge_window)
         # Step 3: Rotate edge 2 by 180°
         rot_center = (
             edge2.edge_window.shape[1] // 2,
@@ -46,9 +50,10 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
 
         # Step 4: XOR comparison
         xor_result = cv2.bitwise_xor(edge1.edge_window, rotated_mask2)  # pylint: disable=no-member
-
+        # cv2.imwrite(f"{edge1.id}_xor_{edge2.id}.png", xor_result)
         # Step 5: Calculate score from a cropped center window
         cropped_xor_result = self.crop_center_window(xor_result, edge1, edge2)  # type: ignore
+        #cv2.imwrite(f"{edge1.id}_xor_cropped_{edge2.id}.png", cropped_xor_result)
 
         total_pixels = cropped_xor_result.size
         mismatched_pixels = np.count_nonzero(cropped_xor_result)
