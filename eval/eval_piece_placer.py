@@ -39,8 +39,9 @@ class TestEvalPiecePlacer(unittest.TestCase):
             for col_index in range(cols):
                 solved_puzzle[-1].append(puzzle_pieces[row_index * cols + col_index])
 
-        placed_pieces = PiecePlacer(puzzle_pieces, 0.0).generate_piece_positions(solved_puzzle)
-
-        # placed_pieces = PiecePlacer(puzzle_pieces, 0.25).generate_piece_positions(solved_puzzle)
-        # placed_pieces = LinProgPiecePlacer(puzzle_pieces).generate_piece_positions(solved_puzzle)
+        # placed_pieces = PiecePlacer(puzzle_pieces, 0.0).generate_piece_positions(solved_puzzle)
+        placed_pieces = LinProgPiecePlacer(puzzle_pieces).generate_piece_positions(solved_puzzle)
         plot_placed_puzzle(placed_pieces, puzzle_pieces)
+
+if __name__ == "__main__":
+    TestEvalPiecePlacer().test_piece_placer()
