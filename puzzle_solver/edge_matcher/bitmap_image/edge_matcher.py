@@ -1,13 +1,16 @@
-from pathlib import Path
 import cv2
 import numpy as np
 from numpy.typing import NDArray  # type: ignore
 
 from puzzle_solver.edge_matcher.edge_matcher import EdgeMatcher
-from puzzle_solver.model import Edge
+from puzzle_solver.model import Edge, Puzzle
 
 
 class ImageBitmapEdgeMatcher(EdgeMatcher):
+
+    def __init__(self, puzzle: Puzzle) -> None:
+        self.puzzle = puzzle
+
     def match(self, edge1: Edge, edge2: Edge) -> float:
         """
         Compares two edges and returns a similarity score between 0.0 (no match)
@@ -57,18 +60,15 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         score = (mismatched_pixels / total_pixels) ** 6
         return score
 
-    @staticmethod
-    def to_binary_mask(edge: Edge) -> NDArray[np.uint8]:
+    def to_binary_mask(self, edge: Edge) -> NDArray[np.uint8]:
         """
         Creates a binary mask from the puzzle piece image corresponding to the given edge.
         """
         if edge.piece_id is None:
             raise ValueError("Edge is not associated with a PuzzlePiece.")
-        # Temporary debugging fix for image path
-        image_path = (
-            f"{Path(__file__).parent}/../../../sample_data/sample_01/images/{edge.piece_id}.png"
-        )
-        img = cv2.imread(image_path, cv2.IMREAD_UNCHANGED)  # pylint: disable=no-member
+        img = [piece for piece in self.puzzle if piece.id == edge.piece_id][0].image_data
+        if img is None:
+            raise ValueError("Puzzle piece doesn't have image data.")
 
         gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)  # pylint: disable=no-member
         _, mask = cv2.threshold(  # pylint: disable=no-member
