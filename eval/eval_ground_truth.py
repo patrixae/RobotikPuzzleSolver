@@ -1,5 +1,6 @@
 from typing import Dict, List
 
+from puzzle_solver.file_parser import get_puzzle
 from puzzle_solver.model import Puzzle, Edge
 
 
@@ -9,12 +10,28 @@ class GroundTruth:
         self.outer_edges_amount: int = 0
         self.fit_edges: Dict[Edge, Edge] = self.find_fitting_edges()
 
-    def _parse_piece_id(self, piece_id):
-        # Assumes format like p11 = row 1, column 1; max 9x9 grid
-        if not piece_id.startswith("p") or len(piece_id) != 3:
+    def _parse_piece_id(self, piece_id: str):
+        # Assumes format like p11, p0101, p00010003, etc. (equal-length row and column indices)
+        if not piece_id.startswith("p") or len(piece_id) <= 2:
             raise ValueError(f"Invalid piece id format: {piece_id}")
-        row: int = int(piece_id[1])
-        col: int = int(piece_id[2])
+
+        if piece_id.startswith("piece_"):
+            numeric_part = piece_id[6:]
+        elif piece_id.startswith("p_"):
+            numeric_part = piece_id[1:]
+        else:
+            raise ValueError(f"Invalid piece id format: {piece_id}")
+
+        if len(numeric_part) % 2 != 0:
+            raise ValueError("Row and column identifiers must be of equal length.")
+
+        half = len(numeric_part) // 2
+        row_str = numeric_part[:half]
+        col_str = numeric_part[half:]
+
+        row = int(row_str)
+        col = int(col_str)
+
         return row, col
 
     def find_fitting_edges(self) -> Dict[Edge, Edge]:
