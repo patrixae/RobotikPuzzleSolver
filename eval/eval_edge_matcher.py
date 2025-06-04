@@ -67,7 +67,7 @@ class TestEvalEdgeMatcher(unittest.TestCase):
         )
 
     def test_euclidean_edge_matcher(self):
-        puzzle = get_sample_1()
+        puzzle = get_sample_1().get_normalize()
         edge_matcher = CompositeEdgeMatcher([EdgeMatchingAlgorithm.EUCLIDEAN], puzzle)
         edge_match_matrix = create_edge_match_matrix(edge_matcher.match, puzzle)
 
@@ -77,7 +77,7 @@ class TestEvalEdgeMatcher(unittest.TestCase):
         )
 
     def test_sample_edge_distance(self):
-        puzzle = get_sample_1()
+        puzzle = get_sample_1().get_normalize()
         edge_matcher = CompositeEdgeMatcher(
             [EdgeMatchingAlgorithm.EDGEDISTANCE], puzzle
         )
