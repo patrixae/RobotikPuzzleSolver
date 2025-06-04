@@ -17,7 +17,7 @@ class GroundTruth:
 
         if piece_id.startswith("piece_"):
             numeric_part = piece_id[6:]
-        elif piece_id.startswith("p_"):
+        elif piece_id.startswith("p"):
             numeric_part = piece_id[1:]
         else:
             raise ValueError(f"Invalid piece id format: {piece_id}")

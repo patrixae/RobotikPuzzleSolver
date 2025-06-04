@@ -1,3 +1,4 @@
+from collections import defaultdict
 from copy import copy
 from pathlib import Path
 from typing import Dict, List
@@ -7,6 +8,8 @@ import pandas as pd
 from numpy.typing import NDArray
 
 from eval.eval_ground_truth import GroundTruth
+from puzzle_solver.edge_matcher import EdgeMatcher
+from puzzle_solver.edge_matcher.bitmap.edge_matcher import BitmapEdgeMatcher
 from puzzle_solver.edge_matcher.composite_edge_matcher import instantiate
 from puzzle_solver.edge_matcher.edge_match_algorithm import EdgeMatchingAlgorithm
 from puzzle_solver.edge_matcher.edge_match_matrix import (
@@ -15,7 +18,7 @@ from puzzle_solver.edge_matcher.edge_match_matrix import (
 )
 import plotly.graph_objects as go
 
-from puzzle_solver.model import Puzzle
+from puzzle_solver.model import Puzzle, Edge
 from puzzle_solver.file_parser import get_puzzle as get_parsed_puzzle
 
 
@@ -25,6 +28,7 @@ class EdgeMatchAlgoEval:
         self.edge_match_algorithms: List[EdgeMatchingAlgorithm] = edge_match_algorithms
         self.puzzle: Puzzle = puzzle
         self.emms: List[EdgeMatchMatrix] = self.get_emms()
+        self.best_matches: Dict[str, List[(Edge, Edge)]] = defaultdict(list)
 
     def get_df_from_emm(self, emm: EdgeMatchMatrix) -> pd.DataFrame:
         name_by_index = {v: k for k, v in emm.index_by_id.items()}
@@ -61,6 +65,7 @@ class EdgeMatchAlgoEval:
             top_10 = sorted_row.head(10).index.tolist()
             if self.gt.fit_edges.get(row_label) in top_1:
                 top1_count += 1
+                self.best_matches[emm.name].append((row_label, top_1[0]))
             if self.gt.fit_edges.get(row_label) in top_2:
                 top2_count += 1
             if self.gt.fit_edges.get(row_label) in top_3:
@@ -189,6 +194,9 @@ class EdgeMatchAlgoEval:
 
         fig.show()
 
+    def check_specific_edge_match(self, matcher: EdgeMatcher, edge1: Edge, edge2: Edge):
+        result = matcher.match(edge1, edge2)
+
 
 if __name__ == "__main__":
     path_to_puzzle_json_other = f"{Path(__file__).parent}/../sample_data/puzzle_104/data.json"
@@ -199,12 +207,15 @@ if __name__ == "__main__":
         # EdgeMatchingAlgorithm.HAUSDORFF,
         # EdgeMatchingAlgorithm.EDGEDISTANCE,
         # EdgeMatchingAlgorithm.EUCLIDEAN,
-        # EdgeMatchingAlgorithm.BITMAP,
-        EdgeMatchingAlgorithm.BITMAP_IMAGE,
+        EdgeMatchingAlgorithm.BITMAP,
+        # EdgeMatchingAlgorithm.BITMAP_IMAGE,
     ]
     edge_eval: EdgeMatchAlgoEval = EdgeMatchAlgoEval(
         puzzle=parsed_puzzle, edge_match_algorithms=edge_match_algorithms
     )
     for emm in edge_eval.emms:
-        edge_eval.plot_interactive_histogram(emm)
+        # edge_eval.plot_interactive_histogram(emm)
         print(edge_eval.calculate_overall_accuracy(emm))
+    matcher = BitmapEdgeMatcher(parsed_puzzle)
+    for origin, bestmatch in edge_eval.best_matches["BITMAP"]:
+        edge_eval.check_specific_edge_match(matcher, origin, bestmatch)
