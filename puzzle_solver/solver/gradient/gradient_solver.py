@@ -1,9 +1,8 @@
+import sys
 import math
 import torch
-import numpy as np
 import matplotlib.pyplot as plt
 from torch import Tensor
-from numpy.typing import NDArray
 
 from puzzle_solver.edge_matcher.edge_match_matrix import EdgeMatchMatrix
 from puzzle_solver.model.edge import EdgeType
@@ -12,7 +11,7 @@ from puzzle_solver.model.puzzle_piece import PuzzlePiece
 from puzzle_solver.solver.auxiliary.directory import reset_directory
 from puzzle_solver.solver.gradient.piece_assignment import PieceAssignment
 
-SOLVE_ITERATIONS = 2500
+SOLVE_ITERATIONS = 4000
 ORIENT_ITERATIONS = 100
 
 
@@ -20,15 +19,15 @@ class GradientSolver:
     def __init__(self, plt_dir: str) -> None:
         self.plt_dir = plt_dir
         reset_directory(plt_dir)
-        torch.set_printoptions(threshold=100, precision=2, sci_mode=False)
+        #torch.set_printoptions(threshold=100, precision=2, sci_mode=False)
 
     def solve(self, puzzle: Puzzle, emm: EdgeMatchMatrix) -> list[list[PuzzlePiece]]:
-        piece_match, piece_by_index = self.to_piece_match(emm)
+        piece_match, piece_by_index = emm.to_piece_match()
 
         piece_count = len(piece_by_index)
         influence = torch.pow(torch.from_numpy(piece_match), 10)
         positions = self.get_initial_positions(piece_count, influence)
-        optimizer = torch.optim.Adam([positions], lr=0.2)
+        optimizer = torch.optim.Adam([positions], lr=.1)
 
         for i in range(SOLVE_ITERATIONS):
             optimizer.zero_grad()
@@ -36,8 +35,11 @@ class GradientSolver:
             err_not_on_int = (positions - positions.round()) * 0.1
             loss = distance_error.abs().sum() + err_not_on_int.abs().sum()
             loss.backward()
+            if i == 0:
+                self.plt("initial.png", positions, piece_by_index, distance_error)
             optimizer.step()
             if i % 100 == 0:
+                self.plt(f"step{i}.png", positions, piece_by_index, distance_error)
                 self.squeeze(positions)
             if i == SOLVE_ITERATIONS - 1:
                 self.plt("solved.png", positions, piece_by_index, distance_error)
@@ -57,7 +59,7 @@ class GradientSolver:
         self.plt_positions(positions, piece_by_index)
         self.plt_attractions(positions, distance_error)
         self.plt_gradients(positions)
-        plt.savefig(f"{self.plt_dir}/{name}")
+        plt.savefig(f"{self.plt_dir}/{name}", dpi=1000)
 
     def plt_positions(self, positions: Tensor, piece_by_index: list[str]) -> None:
         solved_positions = positions.detach().numpy()
@@ -67,7 +69,7 @@ class GradientSolver:
 
     def plt_attractions(self, poses: Tensor, attraction: Tensor) -> None:
         positions = poses.detach().numpy()
-        max_val = max(abs(attraction.min().item()), attraction.max().item()) + 0.00000001
+        max_val = max(abs(attraction.min().item()), abs(attraction.max().item())) + sys.float_info.min
         for i, row in enumerate(attraction):
             for j, v in enumerate(row):
                 color = (
@@ -88,8 +90,8 @@ class GradientSolver:
             plt.arrow(
                 pos[0],
                 pos[1],
-                grad[0] * 0.05,
-                grad[1] * 0.05,
+                grad[0],
+                grad[1],
                 head_width=0.05,
                 color="green",
             )
@@ -102,34 +104,6 @@ class GradientSolver:
         side_len = math.floor(math.sqrt(piece_count))
         initial_positions = [[1 + (i % side_len), 1 + (i // side_len)] for i in range(piece_count)]
         return torch.tensor(initial_positions, requires_grad=True, dtype=torch.float32)
-
-    def to_piece_match(self, emm: EdgeMatchMatrix) -> tuple[NDArray[np.float32], list[str]]:
-        index_by_piece_id: dict[str, int] = {}
-        index = 0
-        piece_id_by_index: list[str] = []
-        for meta in emm.meta_data_by_index:
-            if meta.piece_id not in index_by_piece_id:
-                index_by_piece_id[meta.piece_id] = index
-                piece_id_by_index.append(meta.piece_id)
-                index += 1
-
-        piece_count = len(piece_id_by_index)
-        distances = np.zeros((piece_count, piece_count), dtype=np.float32)
-        for i, row in enumerate(emm.matrix):
-            for j, match in enumerate(row):  # type: ignore
-                if EdgeType.OUTER in (
-                    emm.meta_data_by_index[i].edge.type,
-                    emm.meta_data_by_index[j].edge.type,
-                ):
-                    continue
-                i_piece = emm.meta_data_by_index[i].piece_id
-                j_piece = emm.meta_data_by_index[j].piece_id
-                i_piece_idx = index_by_piece_id[i_piece]
-                j_piece_idx = index_by_piece_id[j_piece]
-                distances[i_piece_idx][j_piece_idx] = max(
-                    distances[i_piece_idx][j_piece_idx], match
-                )
-        return distances, piece_id_by_index
 
     def orient(self, positions: Tensor, piece_by_index: list[str]) -> None:
         self.reorient(positions)

@@ -41,7 +41,7 @@ class PieceAssignment:
     def __plt_points(self, points: NDArray[np.float64], name: str) -> None:
         fig, ax = plt.subplots()
         ax.scatter(points[:, 0], points[:, 1])
-        fig.savefig(f"{self.plt_dir}/{name}")
+        fig.savefig(f"{self.plt_dir}/{name}", dpi=1000)
         plt.close(fig)
 
     def __plt_assignment(
@@ -61,7 +61,7 @@ class PieceAssignment:
                 color="green",
             )
         ax.scatter(aligned_positions[:, 0], aligned_positions[:, 1])
-        fig.savefig(f"{self.plt_dir}/assignment.png")
+        fig.savefig(f"{self.plt_dir}/assignment.png", dpi=1000)
 
 
 def align_positions(points: NDArray[np.float64]) -> NDArray[np.float64]:

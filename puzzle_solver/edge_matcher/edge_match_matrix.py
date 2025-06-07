@@ -66,7 +66,54 @@ class EdgeMatchMatrix:
     @property
     def piece_count(self) -> int:
         return len(self.piece_ids)
+    
+    def normalize_rows(self) -> None:
+        self.matrix = self.matrix / self.matrix.sum(axis=1, keepdims=True)
 
+    def exponentiate(self) -> None:
+        self.matrix = np.exp(self.matrix)
+
+    def cutoff(self, k: int = 10) -> None:
+        """will set but the top k to 0"""
+        result = np.zeros_like(self.matrix)
+        row_indices = np.arange(self.matrix.shape[0])[:, None]
+        top_k_indices = np.argpartition(self.matrix, -k, axis=1)[:, -k:]
+        result[row_indices, top_k_indices] = self.matrix[row_indices, top_k_indices]
+        self.matrix = result
+
+    def pairwise_gain(self) -> None:
+        piece_match, piece_id_by_index = self.to_piece_match()
+
+    def to_piece_match(self) -> tuple[NDArray[np.float32], list[str]]:
+        index_by_piece_id: dict[str, int] = {}
+        index = 0
+        piece_id_by_index: list[str] = []
+        for meta in self.meta_data_by_index:
+            if meta.piece_id not in index_by_piece_id:
+                index_by_piece_id[meta.piece_id] = index
+                piece_id_by_index.append(meta.piece_id)
+                index += 1
+
+        piece_count = len(piece_id_by_index)
+        distances = np.zeros((piece_count, piece_count), dtype=np.float32)
+        for i, row in enumerate(self.matrix):
+            for j, match in enumerate(row):  # type: ignore
+                if EdgeType.OUTER in (
+                    self.meta_data_by_index[i].edge.type,
+                    self.meta_data_by_index[j].edge.type,
+                ):
+                    continue
+                i_piece = self.meta_data_by_index[i].piece_id
+                j_piece = self.meta_data_by_index[j].piece_id
+                if i_piece == j_piece:
+                    # no self matches
+                    continue
+                i_piece_idx = index_by_piece_id[i_piece]
+                j_piece_idx = index_by_piece_id[j_piece]
+                distances[i_piece_idx][j_piece_idx] = max(
+                    distances[i_piece_idx][j_piece_idx], match
+                )
+        return distances, piece_id_by_index
 
 def create_edge_match_matrix(
     edge_matcher: Callable[[Edge, Edge], float],

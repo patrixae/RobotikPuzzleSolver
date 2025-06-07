@@ -1,5 +1,6 @@
 import random
 from copy import deepcopy
+from typing import Callable
 from puzzle_solver.model.puzzle import Puzzle
 from puzzle_solver.model.point import Point
 from puzzle_solver.model.edge import Edge
@@ -11,9 +12,10 @@ PUZZLE_HEIGHT = 8
 
 
 class Generator:
-    def __init__(self, rows: int, cols: int) -> None:
+    def __init__(self, rows: int, cols: int, noise: Callable[[], float]=lambda:0) -> None:
         self.rows = rows
         self.cols = cols
+        self.noise = noise
         self.current_edge_id = 0
 
     def generate(self) -> Puzzle:
@@ -120,6 +122,9 @@ class Generator:
         for edge in result_edges:
             edge.id = str(self.current_edge_id)
             self.current_edge_id += 1
+            for point in edge:
+                point.x += self.noise()
+                point.y += self.noise()
 
         return PuzzlePiece(edges=result_edges, id=str(number), vertices=[])
 

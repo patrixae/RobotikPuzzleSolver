@@ -1,9 +1,13 @@
 import os
 import pickle
+import numpy as np
 from typing import Tuple
 import unittest
 import random
-from puzzle_solver.edge_matcher.edge_match_matrix import EdgeMatchMatrix
+from puzzle_solver.edge_matcher.edge_distance.edge_matcher import EdgeDistanceEdgeMatcher
+from puzzle_solver.edge_matcher.edge_match_matrix import EdgeAttributes, EdgeMatchMatrix
+from puzzle_solver.edge_matcher.mock.edge_matcher import MockEdgeMatcher
+from puzzle_solver.file_parser import get_sample_1
 from puzzle_solver.test_data.generator import Generator
 from puzzle_solver.edge_matcher import (
     CompositeEdgeMatcher,
@@ -49,3 +53,21 @@ class TestEdgeMatchMatrix(unittest.TestCase):
         self.assertListEqual(frame.matrix.tolist(), serialized_frame.matrix.tolist())
         self.assertListEqual(inner.matrix.tolist(), serialized_inner.matrix.tolist())
         os.environ["MATRIX_CACHE"] = ""
+
+    def test_tmp(self):
+        k=3
+        arr = np.array([
+            [1,2,3,4,10],
+            [3,4,5,6,0]
+        ])
+        result = np.zeros_like(arr)
+        row_indices = np.arange(arr.shape[0])[:, None]
+        top_k_indices = np.argpartition(arr, -k, axis=1)[:, -k:]
+        result[row_indices, top_k_indices] = arr[row_indices, top_k_indices]
+        print(result)
+    
+    def test_row_wise_normalization(self):
+        puzzle = get_sample_1().get_normalize()
+        edges = [attribute for piece in puzzle.pieces for attribute in EdgeAttributes.from_piece(piece)]
+        emm = EdgeMatchMatrix(EdgeDistanceEdgeMatcher(puzzle).match, edges)
+        print(emm.matrix[1])
