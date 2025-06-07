@@ -10,6 +10,7 @@ from numpy.typing import NDArray
 from eval.eval_ground_truth import GroundTruth
 from puzzle_solver.edge_matcher import EdgeMatcher
 from puzzle_solver.edge_matcher.bitmap.edge_matcher import BitmapEdgeMatcher
+from puzzle_solver.edge_matcher.bitmap_image.edge_matcher import ImageBitmapEdgeMatcher
 from puzzle_solver.edge_matcher.composite_edge_matcher import instantiate
 from puzzle_solver.edge_matcher.edge_match_algorithm import EdgeMatchingAlgorithm
 from puzzle_solver.edge_matcher.edge_match_matrix import (
@@ -63,9 +64,9 @@ class EdgeMatchAlgoEval:
             top_3 = sorted_row.head(3).index.tolist()
             top_5 = sorted_row.head(5).index.tolist()
             top_10 = sorted_row.head(10).index.tolist()
+            self.best_matches[emm.name].append((row_label, top_1[0]))
             if self.gt.fit_edges.get(row_label) in top_1:
                 top1_count += 1
-                self.best_matches[emm.name].append((row_label, top_1[0]))
             if self.gt.fit_edges.get(row_label) in top_2:
                 top2_count += 1
             if self.gt.fit_edges.get(row_label) in top_3:
@@ -79,6 +80,7 @@ class EdgeMatchAlgoEval:
         percent_in_top2 = (top2_count / total_rows) * 100
         percent_in_top3 = (top3_count / total_rows) * 100
         percent_in_top5 = (top5_count / total_rows) * 100
+
         percent_in_top10 = (top10_count / total_rows) * 100
         return {
             "top1_count": top1_count,
@@ -195,7 +197,7 @@ class EdgeMatchAlgoEval:
         fig.show()
 
     def check_specific_edge_match(self, matcher: EdgeMatcher, edge1: Edge, edge2: Edge):
-        result = matcher.match(edge1, edge2)
+        result = matcher.match(edge1, edge2, plot=True)
 
 
 if __name__ == "__main__":
@@ -207,15 +209,26 @@ if __name__ == "__main__":
         # EdgeMatchingAlgorithm.HAUSDORFF,
         # EdgeMatchingAlgorithm.EDGEDISTANCE,
         # EdgeMatchingAlgorithm.EUCLIDEAN,
-        EdgeMatchingAlgorithm.BITMAP,
-        # EdgeMatchingAlgorithm.BITMAP_IMAGE,
+        #EdgeMatchingAlgorithm.BITMAP,
+        EdgeMatchingAlgorithm.BITMAP_IMAGE,
     ]
     edge_eval: EdgeMatchAlgoEval = EdgeMatchAlgoEval(
         puzzle=parsed_puzzle, edge_match_algorithms=edge_match_algorithms
     )
     for emm in edge_eval.emms:
-        # edge_eval.plot_interactive_histogram(emm)
+        edge_eval.plot_interactive_histogram(emm)
         print(edge_eval.calculate_overall_accuracy(emm))
-    matcher = BitmapEdgeMatcher(parsed_puzzle)
-    for origin, bestmatch in edge_eval.best_matches["BITMAP"]:
-        edge_eval.check_specific_edge_match(matcher, origin, bestmatch)
+    matcher = ImageBitmapEdgeMatcher(parsed_puzzle)
+    for origin, bestmatch in edge_eval.best_matches["BITMAP_IMAGE"]:
+        all_edges = parsed_puzzle.get_edges()
+        orign_edge = [edge for edge in all_edges if edge.id == origin][0]
+        bestmatch_edge = [edge for edge in all_edges if edge.id == bestmatch][0]
+        try:
+            groundtruth = [edge for edge in all_edges if edge.id == edge_eval.gt.fit_edges[orign_edge.id]][0]
+        except KeyError:
+            #print("Skipping", orign_edge.id)
+            continue
+        #print("Aktuelle edge", orign_edge.id)
+        edge_eval.check_specific_edge_match(matcher, orign_edge, bestmatch_edge)
+        edge_eval.check_specific_edge_match(matcher, orign_edge, groundtruth)
+

@@ -207,7 +207,7 @@ class Edge:
 
     def get_edge_height(self, padding: float = 0) -> float:
         max_y = max([p.y for p in self.get_points()])  # pylint: disable=consider-using-generator
-        return max_y * 2 + padding
+        return max_y + padding
 
     def __iter__(self) -> Iterator[Point]:
         yield from self.points

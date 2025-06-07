@@ -3,20 +3,23 @@ import numpy as np
 from numpy.typing import NDArray  # type: ignore
 
 from puzzle_solver.edge_matcher.edge_matcher import EdgeMatcher
-from puzzle_solver.model import Edge, Puzzle
+from puzzle_solver.model import Edge, Puzzle, EdgeType
 
 
 class ImageBitmapEdgeMatcher(EdgeMatcher):
     def __init__(self, puzzle: Puzzle):
         self.puzzle = puzzle
         self.max_height, self.max_length = self.puzzle.get_max_edge_height_and_length()
-        #self.max_height = 125 # todo fox this
+        self.max_height *=2
 
-    def match(self, edge1: Edge, edge2: Edge) -> float:
+    def match(self, edge1: Edge, edge2: Edge, plot:bool = False) -> float:
         """
         Compares two edges and returns a similarity score between 0.0 (no match)
         and 1.0 (perfect match).
         """
+        if (edge1.type == edge2.type) or (edge1.type == EdgeType.OUTER) or (edge2.type == EdgeType.OUTER) :
+            score = 0.0
+            return score
 
         # Step 1: Create binary masks
         if edge1.edge_window is None:
@@ -32,8 +35,8 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
             )
             # cv2.imwrite(f"{edge2.id}.png", mask2)
 
-        # cv2.imwrite(f"{edge1.id}.png", edge1.edge_window)
-        # cv2.imwrite(f"{edge2.id}.png", edge2.edge_window)
+        # cv2.imwrite(f"EDGES/{edge1.id}.png", edge1.edge_window)
+        # cv2.imwrite(f"EDGES/{edge2.id}.png", edge2.edge_window)
         # Step 3: Rotate edge 2 by 180°
         rot_center = (
             edge2.edge_window.shape[1] // 2,
@@ -50,14 +53,23 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
 
         # Step 4: XOR comparison
         xor_result = cv2.bitwise_xor(edge1.edge_window, rotated_mask2)  # pylint: disable=no-member
-        # cv2.imwrite(f"{edge1.id}_xor_{edge2.id}.png", xor_result)
+        # cv2.imwrite(f"XOR/{edge1.id}_xor_{edge2.id}.png", xor_result)
+
         # Step 5: Calculate score from a cropped center window
         cropped_xor_result = self.crop_center_window(xor_result, edge1, edge2)  # type: ignore
-        #cv2.imwrite(f"{edge1.id}_xor_cropped_{edge2.id}.png", cropped_xor_result)
 
         total_pixels = cropped_xor_result.size
         mismatched_pixels = np.count_nonzero(cropped_xor_result)
-        score = (mismatched_pixels / total_pixels) ** 6
+        score = (mismatched_pixels / total_pixels)
+        # try:
+        #     score = (mismatched_pixels / total_pixels+1)
+        # except ZeroDivisionError:
+        #     cv2.imwrite(f"XOR/{edge1.id}_xor_{edge2.id}.png", xor_result)
+        #     score = 0.0
+        #     raise "AHHHHHHHHH"
+        # if plot:
+            # cv2.imwrite(f"XOR/{edge1.id}_xor_{edge2.id}_{score}.png", xor_result)
+            # cv2.imwrite(f"XOR_Cropped/{edge1.id}_xor_cropped_{edge2.id}_{score}.png", cropped_xor_result)
         return score
 
     def to_binary_mask(self, edge: Edge) -> NDArray[np.uint8]:
@@ -159,9 +171,17 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         edge_length1 = edge1.get_edge_length()
         edge_length2 = edge2.get_edge_length()
         crop_w = int(max(edge_length1, edge_length2))
+        edge1_h = int(edge1.get_edge_height(padding=0))
+        edge2_h = int(edge2.get_edge_height(padding=0))
+        max_height = max(edge1_h, edge2_h)
 
         # Zentriert das Fenster horizontal
-        start_x = (w - crop_w) // 2
-
-        cropped = mask[:, start_x : start_x + crop_w]
+        middle_x = (w - crop_w) // 2
+        middle_y = h // 2
+        padding = 20
+        if edge1.type == EdgeType.MALE:
+            cropped = mask[middle_y - max_height: middle_y + padding, middle_x: middle_x + crop_w]
+        else:
+            cropped = mask[middle_y - padding : middle_y+max_height, middle_x : middle_x + crop_w]
+        cv2.imwrite(f"Cropped/{edge1.id}_xor_cropped_{edge2.id}.png",cropped)
         return cropped
