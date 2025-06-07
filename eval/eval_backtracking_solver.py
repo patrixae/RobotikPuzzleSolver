@@ -20,8 +20,8 @@ class TestSolver(unittest.TestCase):
         frame_matrix, inner_matrix = create_edge_match_matrices(
             edge_matcher.match, normalized_puzzle
         )
-        piece_matcher_frame = PieceMatcher(frame_matrix)
-        piece_matcher_inner = PieceMatcher(inner_matrix)
+        piece_matcher_frame = PieceMatcher(frame_matrix, puzzle)
+        piece_matcher_inner = PieceMatcher(inner_matrix, puzzle)
 
         ctx = PuzzleContext(len(puzzle))
         straight_edge = piece_matcher_frame.get_straight_edge()

@@ -62,6 +62,7 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
 
         # Step 5: Calculate score from a cropped center window
         cropped_xor_result = self.crop_center_window(xor_result, edge1, edge2)  # type: ignore
+
         total_pixels = cropped_xor_result.size
         mismatched_pixels = np.count_nonzero(cropped_xor_result)
         score = mismatched_pixels / total_pixels

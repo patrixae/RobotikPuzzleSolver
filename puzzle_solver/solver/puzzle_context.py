@@ -28,6 +28,7 @@ class PuzzleContext:
 
     def __init__(self, piece_count: int) -> None:
         self.max_side_length = math.ceil(math.sqrt(piece_count) * 2)
+        self._prev_lines: Optional[int] = None
         self.context: list[list[Optional[PuzzlePiece]]] = [
             [None for _ in range(self.max_side_length)] for _ in range(self.max_side_length)
         ]
@@ -127,11 +128,23 @@ class PuzzleContext:
         ]
 
     def pretty_print_2d(self) -> None:
-        s = [[str(e) for e in row] for row in self.context]
-        lens = [max(map(len, col)) for col in zip(*s)]
+        max_cols = max((len(row) for row in self.context), default=0)
+        s = []
+        for row in self.context:
+            str_row = [str(e) if e is not None else "" for e in row]
+            # pad to max_cols
+            str_row += [""] * (max_cols - len(str_row))
+            s.append(str_row)
+        lens = [max(map(len, col)) for col in zip(*s)] if s else []
         fmt = "\t".join(f"{{:{w}}}" for w in lens)
         table = [fmt.format(*row) for row in s]
-        print("\n".join(table))
+        num_lines = len(table) + 1  # include blank
+        if self._prev_lines is not None:
+            print(f"\033[{self._prev_lines}A", end="")
+        for line in table:
+            print(f"{line}\033[K")
+        print("\033[K")
+        self._prev_lines = num_lines
 
     def draw(self) -> None:
         for im in self.images:  # type: ignore
@@ -140,7 +153,7 @@ class PuzzleContext:
 
         for x, row in enumerate(self.context):
             for y, piece in enumerate(row):
-                if not piece or piece.image_data is None:
+                if not piece or piece.image_data is None or not piece.image_data.any():
                     continue
 
                 img = piece.image_data  # type: ignore

@@ -33,3 +33,19 @@ class Point:
     def get_angle(self, p2: "Point") -> float:
         """Get the angle the given point is from the calling point"""
         return math.atan2(p2.y - self.y, p2.x - self.x)
+
+    @staticmethod
+    def cross(a: "Point", b: "Point") -> float:
+        """2D cross product (returns scalar)"""
+        return a.x * b.y - a.y * b.x
+
+    def is_on_same_side(self, p: "Point", a: "Point", b: "Point") -> bool:
+        """
+        Check if self and P1 are on the same side of line AB
+        """
+        ab = b - a
+        ap1 = p - a
+        ap2 = self - a
+        cross1 = Point.cross(ab, ap1)
+        cross2 = Point.cross(ab, ap2)
+        return cross1 * cross2 >= 0

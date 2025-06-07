@@ -23,3 +23,6 @@ class PieceContext:
             if edge is not None:
                 size += 1
         return size
+
+    def size(self) -> int:
+        return sum(1 if edge is not None else 0 for edge in self)

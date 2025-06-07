@@ -12,12 +12,26 @@ class Node:
     piece_id: str
     probability: float
     orientation: int
-    x: int
-    y: int
     children: list[Optional["Node"]] = field(default_factory=list)
 
     def __lt__(self, other: "Node") -> bool:
         return self.probability > other.probability
+
+    def get_ancestry(self) -> list["Node"]:
+        """Return list of nodes from self up to the root (including self)."""
+        lineage = []
+        current: Optional["Node"] = self
+        while current is not None:
+            lineage.append(current)
+            current = current.parent
+        lineage.reverse()
+        return lineage
+
+
+class NoSolutionError(Exception):
+    def __init__(self, node: Node, message: str = "No solution found") -> None:
+        super().__init__(message)
+        self.node = node
 
 
 def find_best(node: Optional[Node]) -> Optional[Node]:
@@ -48,28 +62,3 @@ def remove_node(node: Node) -> None:
             parent.children[idx] = None
             return
     raise ValueError("Fatal, Node not present in parent")
-
-
-def remove_bad_children(node: Node, threshold: float) -> None:
-    """Removes children of a node if these have a probability lower than threshold"""
-    pruned_children: list[Optional[Node]] = []
-    for child in node.children:
-        if child is not None and child.probability >= threshold:
-            pruned_children.append(child)
-    node.children = pruned_children
-
-
-def remove_bad_nodes(node: Optional[Node], threshold: float) -> Optional[Node]:
-    """removes all nodes in the graph with a probability lower than threshold."""
-    if node is None:
-        return None
-    pruned_children: list[Optional[Node]] = []
-    for c in node.children:
-        pruned_child = remove_bad_nodes(c, threshold)
-        if pruned_child is not None:
-            pruned_children.append(pruned_child)
-    node.children = pruned_children
-
-    if node.probability < threshold:
-        return None
-    return node
