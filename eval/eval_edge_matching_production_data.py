@@ -218,19 +218,19 @@ if __name__ == "__main__":
     for emm in edge_eval.emms:
         #edge_eval.plot_interactive_histogram(emm)
         print(edge_eval.calculate_overall_accuracy(emm))
-    # matcher = ImageBitmapEdgeMatcher(parsed_puzzle)
-    # for origin, bestmatch in edge_eval.best_matches["BITMAP_IMAGE"]:
-    #     all_edges = parsed_puzzle.get_edges()
-    #     orign_edge = [edge for edge in all_edges if edge.id == origin][0]
-    #     bestmatch_edge = [edge for edge in all_edges if edge.id == bestmatch][0]
-    #     try:
-    #         groundtruth = [edge for edge in all_edges if edge.id == edge_eval.gt.fit_edges[orign_edge.id]][0]
-    #     except KeyError:
-    #         #print("Skipping", orign_edge.id)
-    #         continue
-    #     #print("Aktuelle edge", orign_edge.id)
-    #     edge_eval.check_specific_edge_match(matcher, orign_edge, bestmatch_edge)
-    #     edge_eval.check_specific_edge_match(matcher, orign_edge, groundtruth)
+    matcher = ImageBitmapEdgeMatcher(parsed_puzzle)
+    for origin, bestmatch in edge_eval.best_matches["BITMAP_IMAGE"]:
+        all_edges = parsed_puzzle.get_edges()
+        orign_edge = [edge for edge in all_edges if edge.id == origin][0]
+        bestmatch_edge = [edge for edge in all_edges if edge.id == bestmatch][0]
+        try:
+            groundtruth = [edge for edge in all_edges if edge.id == edge_eval.gt.fit_edges[orign_edge.id]][0]
+        except KeyError:
+            #print("Skipping", orign_edge.id)
+            continue
+        #print("Aktuelle edge", orign_edge.id)
+        edge_eval.check_specific_edge_match(matcher, orign_edge, bestmatch_edge)
+        edge_eval.check_specific_edge_match(matcher, orign_edge, groundtruth)
 
 # {'top1_count': 295, 'top5_count': 364, 'top10_count': 373, 'total_rows': 374, 'percent_in_top1': 78.87700534759358, 'percent_in_top2': 89.3048128342246, 'percent_in_top3': 94.38502673796792, 'percent_in_top5': 97.32620320855615, 'percent_in_top10': 99.73262032085562} Withjout hull
 # {'top1_count': 295, 'top5_count': 364, 'top10_count': 373, 'total_rows': 374, 'percent_in_top1': 78.87700534759358, 'percent_in_top2': 89.3048128342246, 'percent_in_top3': 94.38502673796792, 'percent_in_top5': 97.32620320855615, 'percent_in_top10': 99.73262032085562} mit hull

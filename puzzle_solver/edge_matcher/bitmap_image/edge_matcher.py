@@ -10,7 +10,7 @@ from puzzle_solver.model import Edge, Puzzle, EdgeType
 
 
 class ImageBitmapEdgeMatcher(EdgeMatcher):
-    def __init__(self, puzzle: Puzzle, use_hull: bool = False):
+    def __init__(self, puzzle: Puzzle, use_hull: bool = True):
         self.puzzle = puzzle
         self.max_height, self.max_length = self.puzzle.get_max_edge_height_and_length()
         self.max_height *= 2
@@ -63,8 +63,10 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         # cv2.imwrite(f"XOR/{edge1.id}_xor_{edge2.id}.png", xor_result)
 
         # Step 5: Calculate score from a cropped center window
-        cropped_xor_result = self.crop_center_window(xor_result, edge1, edge2)  # type: ignore
-
+        cropped_xor_result = self.crop_center_window(xor_result, edge1, edge2)
+        #if plot:# type: ignore
+            #cv2.imwrite(f"hull/{edge1.id}_xor_{edge2.id}_hull.png", xor_result)
+        #cv2.imwrite(f"hull/{edge1.id}_xor_{edge2.id}_hull.png", cropped_xor_result)
         total_pixels = cropped_xor_result.size
         mismatched_pixels = np.count_nonzero(cropped_xor_result)
         score = (mismatched_pixels / total_pixels)
@@ -170,15 +172,22 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         horizontal_vertical_mirror = lambda points : np.array([
             [image.shape[1] - x, image.shape[0] - y] for x, y in points
         ], dtype=np.int32)
+        padding = 200
+        points_edge1 = [[point.x, point.y + y_offset] for point in edge1.get_points()]
+        offset_points_start_edge1 = [(edge1.get_points()[0].x,edge1.get_points()[0].y + y_offset+  padding), (edge1.get_points()[0].x,edge1.get_points()[0].y + y_offset- padding), (edge1.get_points()[-1].x,edge1.get_points()[-1].y + y_offset+ padding), (edge1.get_points()[-1].x,edge1.get_points()[-1].y + y_offset- padding)]
+        points_edge1 += offset_points_start_edge1
+        points_edge2 = [[point.x, point.y + y_offset] for point in edge2.get_points()]
+        offset_points_start_edge2 = [(edge2.get_points()[0].x,edge2.get_points()[0].y + y_offset+ padding), (edge2.get_points()[0].x,edge2.get_points()[0].y + y_offset- padding), (edge2.get_points()[-1].x,edge2.get_points()[-1].y + y_offset+ padding), (edge2.get_points()[-1].x,edge2.get_points()[-1].y + y_offset- padding)]
+        points_edge2 += offset_points_start_edge2
         if edge1.type == EdgeType.MALE:
-            contour1 = horizontal_mirror([[point.x, point.y + y_offset] for point in edge1.get_points()])
-            contour2 = horizontal_mirror([[point.x, point.y + y_offset] for point in edge2.get_points()])
+            contour1 = horizontal_mirror(points_edge1)
+            contour2 = horizontal_mirror(points_edge2)
             #Todo: Hier raussuchen, was besser passt. Beide versionen sehen nicht gänzlich korrekt aus
             #contour2 = vertical_horizontal_mirror([[point.x, point.y + y_offset] for point in edge2.get_points()])
         else:
             plot = True
-            contour1 = np.array([[point.x, point.y + y_offset] for point in edge1.get_points()], dtype=np.int32)
-            contour2 = vertical_mirror([[point.x, point.y + y_offset] for point in edge2.get_points()])
+            contour1 = np.array(points_edge1, dtype=np.int32)
+            contour2 = vertical_mirror(points_edge2)
 
         combined_contour = np.concatenate((contour1,contour2))
         hull = cv2.convexHull(combined_contour)
@@ -189,9 +198,11 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         # mask_padded = cv2.dilate(mask, kernel, iterations=1)
         result = image.copy()
         result[mask == 0] = 255  # make background white
+        cv2.polylines(mask, [hull], isClosed=False, color=(255,0), thickness=2)
+        cv2.polylines(mask, [hull], isClosed=False, color=(0,255), thickness=1)
 
-        #if plot:
-        #    cv2.imwrite(f'hull/{edge1.id}_{edge2.id}_hulled.png', result)
+        # if plot:
+        #cv2.imwrite(f'hull/{edge1.id}_{edge2.id}_hulled.png', result)
         return result
 
     def crop_center_window(self,
@@ -216,13 +227,14 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         # Zentriert das Fenster horizontal
         middle_x = (w - crop_w) // 2
         middle_y = h // 2
-        padding = 20
-        if self.use_hull:
-            convex_hulled = self.get_convex_hull(edge1=edge1, edge2=edge2, y_offset=middle_y, image=mask)
-            return convex_hulled
+        padding = 200
+        #if self.use_hull:
+        convex_hulled = self.get_convex_hull(edge1=edge1, edge2=edge2, y_offset=middle_y, image=mask)
+
+            #return convex_hulled
 
         if edge1.type == EdgeType.MALE:
-            cropped = mask[middle_y - max_height: middle_y + padding, middle_x: middle_x + crop_w]
+            cropped = convex_hulled[middle_y - max_height: middle_y + padding, middle_x: middle_x + crop_w]
         else:
-            cropped = mask[middle_y - padding: middle_y + max_height, middle_x: middle_x + crop_w]
+            cropped = convex_hulled[middle_y - padding: middle_y + max_height, middle_x: middle_x + crop_w]
         return cropped
