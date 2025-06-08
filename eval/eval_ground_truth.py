@@ -1,6 +1,4 @@
 from typing import Dict, List
-
-from puzzle_solver.file_parser import get_puzzle
 from puzzle_solver.model import Puzzle, Edge
 
 
@@ -8,7 +6,7 @@ class GroundTruth:
     def __init__(self, puzzle: Puzzle):
         self.puzzle: Puzzle = puzzle
         self.outer_edges_amount: int = 0
-        self.fit_edges: Dict[Edge, Edge] = self.find_fitting_edges()
+        self.fit_edges: Dict[str, str] = self.find_fitting_edges()
 
     def _parse_piece_id(self, piece_id: str):
         # Assumes format like p11, p0101, p00010003, etc. (equal-length row and column indices)
@@ -34,7 +32,7 @@ class GroundTruth:
 
         return row, col
 
-    def find_fitting_edges(self) -> Dict[Edge, Edge]:
+    def find_fitting_edges(self) -> Dict[str, str]:
         """
         Considering that each puzzle can be seen as a 2D grid of puzzle pieces,
         each right edge should be able to be matched to a a left edge and

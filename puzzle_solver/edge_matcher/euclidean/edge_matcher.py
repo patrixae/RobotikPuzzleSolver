@@ -50,10 +50,10 @@ class MaxPointDistanceEdgeMatcher(EdgeMatcher):
         if cache_key not in self.distance_cache:
             # Calculate distances between corresponding points (point i in points1 to point i in points2)
             distances = np.sqrt(np.sum((points1 - points2) ** 2, axis=1))
-            
+
             # Use array indices as closest indices for compatibility with existing code
             closest_indices = np.arange(len(distances), dtype=int)
-        
+
             max_distance = float(np.max(distances))
             self.distance_cache[cache_key] = {
                 "distances": distances,

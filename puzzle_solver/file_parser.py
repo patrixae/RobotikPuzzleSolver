@@ -56,6 +56,7 @@ def get_piece(raw_piece: dict[str, Any]) -> PuzzlePiece:  # type: ignore
         image_data=img,
     )
 
+
 def get_puzzle(file: str) -> Puzzle:
     with open(file, encoding="utf-8") as f:
         raw = json.load(f)

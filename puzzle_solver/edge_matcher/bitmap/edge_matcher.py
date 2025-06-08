@@ -11,6 +11,7 @@ from puzzle_solver.file_parser import get_puzzle as get_parsed_puzzle
 import matplotlib.pyplot as plt
 from matplotlib.backends.backend_agg import FigureCanvasAgg as FigureCanvas
 
+
 class BitmapEdgeMatcher(EdgeMatcher):
     def __init__(self, puzzle: Puzzle) -> None:
         self.puzzle: Puzzle = puzzle
@@ -21,7 +22,7 @@ class BitmapEdgeMatcher(EdgeMatcher):
 
     @staticmethod
     def calculate_similarity_score(
-            mask1: NDArray[np.uint8], mask2: NDArray[np.uint8], xor_mask: NDArray[np.uint8]
+        mask1: NDArray[np.uint8], mask2: NDArray[np.uint8], xor_mask: NDArray[np.uint8]
     ) -> float:
         """
         Compute the Intersection-over-Union (IoU) between two binary masks.
@@ -62,7 +63,7 @@ class BitmapEdgeMatcher(EdgeMatcher):
         xor_mask: NDArray[np.uint8] = cv2.bitwise_xor(  # pylint: disable=no-member
             mask1, mask2
         ).astype(np.uint8)
-        #cv2.imwrite(f"./xor/XOR_{edge1.id}_{edge2.id}.png", xor_mask)
+        # cv2.imwrite(f"./xor/XOR_{edge1.id}_{edge2.id}.png", xor_mask)
         similarity_score = self.calculate_similarity_score(mask1, mask2, xor_mask)
         return similarity_score
 
@@ -99,10 +100,10 @@ class BitmapEdgeMatcher(EdgeMatcher):
 
         fig = plt.figure(figsize=(image_size / 100, image_size / 100), dpi=100)
         ax = fig.add_axes([0, 0, 1, 1])
-        ax.fill(xs, ys, color='black')
+        ax.fill(xs, ys, color="black")
         ax.set_xlim(0, image_size)
         ax.set_ylim(0, image_size)
-        ax.axis('off')
+        ax.axis("off")
 
         canvas = FigureCanvas(fig)
         canvas.draw()

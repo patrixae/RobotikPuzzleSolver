@@ -114,7 +114,9 @@ class Edge:
         return self.cumulative_lengths[-1]
 
     @staticmethod
-    def get_interpolating_point_count(edges: List["Edge"], density_factor: float = 2.9) -> int: # density_factor is experimental
+    def get_interpolating_point_count(
+        edges: List["Edge"], density_factor: float = 2.9
+    ) -> int:  # density_factor is experimental
         """Estimates a suitable interpolating point count for a given list of edges"""
         count: int = 1
         for edge in edges:

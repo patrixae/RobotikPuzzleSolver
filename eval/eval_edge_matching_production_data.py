@@ -50,48 +50,32 @@ class EdgeMatchAlgoEval:
     def calculate_overall_accuracy(self, emm: EdgeMatchMatrix) -> Dict[str, float]:
         print(f"Accuracy for {emm.name}")
         df = self.get_df_from_emm(emm=emm)
-        top1_count = 0
-        top2_count = 0
-        top3_count = 0
-        top5_count = 0
-        top10_count = 0
+        gt_edges = self.gt.fit_edges
+        outer_edges = self.gt.outer_edges_amount
 
-        total_rows = len(df) - self.gt.outer_edges_amount
+        counts = {1: 0, 2: 0, 3: 0, 5: 0, 10: 0}
+        total_rows = len(df) - outer_edges
+
         for row_label, row in df.iterrows():
-            sorted_row = row.sort_values(ascending=False)
-            top_1 = sorted_row.head(1).index.tolist()
-            top_2 = sorted_row.head(2).index.tolist()
-            top_3 = sorted_row.head(3).index.tolist()
-            top_5 = sorted_row.head(5).index.tolist()
-            top_10 = sorted_row.head(10).index.tolist()
-            self.best_matches[emm.name].append((row_label, top_1[0]))
-            if self.gt.fit_edges.get(row_label) in top_1:
-                top1_count += 1
-            if self.gt.fit_edges.get(row_label) in top_2:
-                top2_count += 1
-            if self.gt.fit_edges.get(row_label) in top_3:
-                top3_count += 1
-            if self.gt.fit_edges.get(row_label) in top_5:
-                top5_count += 1
-            if self.gt.fit_edges.get(row_label) in top_10:
-                top10_count += 1
+            sorted_indices = row.sort_values(ascending=False).index.tolist()
+            correct_match = gt_edges.get(row_label)
 
-        percent_in_top1 = (top1_count / total_rows) * 100
-        percent_in_top2 = (top2_count / total_rows) * 100
-        percent_in_top3 = (top3_count / total_rows) * 100
-        percent_in_top5 = (top5_count / total_rows) * 100
+            self.best_matches[emm.name].append((row_label, sorted_indices[0]))
 
-        percent_in_top10 = (top10_count / total_rows) * 100
+            for k in counts.keys():
+                if correct_match in sorted_indices[:k]:
+                    counts[k] += 1
+
         return {
-            "top1_count": top1_count,
-            "top5_count": top5_count,
-            "top10_count": top10_count,
+            "top1_count": counts[1],
+            "top5_count": counts[5],
+            "top10_count": counts[10],
             "total_rows": total_rows,
-            "percent_in_top1": percent_in_top1,
-            "percent_in_top2": percent_in_top2,
-            "percent_in_top3": percent_in_top3,
-            "percent_in_top5": percent_in_top5,
-            "percent_in_top10": percent_in_top10
+            "percent_in_top1": (counts[1] / total_rows) * 100,
+            "percent_in_top2": (counts[2] / total_rows) * 100,
+            "percent_in_top3": (counts[3] / total_rows) * 100,
+            "percent_in_top5": (counts[5] / total_rows) * 100,
+            "percent_in_top10": (counts[10] / total_rows) * 100
         }
 
     def get_composite_values(self, emms: List[EdgeMatchMatrix]) -> EdgeMatchMatrix:
@@ -196,9 +180,6 @@ class EdgeMatchAlgoEval:
 
         fig.show()
 
-    def check_specific_edge_match(self, matcher: EdgeMatcher, edge1: Edge, edge2: Edge):
-        result = matcher.match(edge1, edge2, plot=True)
-
 
 if __name__ == "__main__":
     path_to_puzzle_json_other = f"{Path(__file__).parent}/../sample_data/puzzle_104/data.json"
@@ -216,21 +197,5 @@ if __name__ == "__main__":
         puzzle=parsed_puzzle, edge_match_algorithms=edge_match_algorithms
     )
     for emm in edge_eval.emms:
-        #edge_eval.plot_interactive_histogram(emm)
         print(edge_eval.calculate_overall_accuracy(emm))
-    matcher = ImageBitmapEdgeMatcher(parsed_puzzle)
-    for origin, bestmatch in edge_eval.best_matches["BITMAP_IMAGE"]:
-        all_edges = parsed_puzzle.get_edges()
-        orign_edge = [edge for edge in all_edges if edge.id == origin][0]
-        bestmatch_edge = [edge for edge in all_edges if edge.id == bestmatch][0]
-        try:
-            groundtruth = [edge for edge in all_edges if edge.id == edge_eval.gt.fit_edges[orign_edge.id]][0]
-        except KeyError:
-            #print("Skipping", orign_edge.id)
-            continue
-        #print("Aktuelle edge", orign_edge.id)
-        edge_eval.check_specific_edge_match(matcher, orign_edge, bestmatch_edge)
-        edge_eval.check_specific_edge_match(matcher, orign_edge, groundtruth)
-
-# {'top1_count': 295, 'top5_count': 364, 'top10_count': 373, 'total_rows': 374, 'percent_in_top1': 78.87700534759358, 'percent_in_top2': 89.3048128342246, 'percent_in_top3': 94.38502673796792, 'percent_in_top5': 97.32620320855615, 'percent_in_top10': 99.73262032085562} Withjout hull
-# {'top1_count': 295, 'top5_count': 364, 'top10_count': 373, 'total_rows': 374, 'percent_in_top1': 78.87700534759358, 'percent_in_top2': 89.3048128342246, 'percent_in_top3': 94.38502673796792, 'percent_in_top5': 97.32620320855615, 'percent_in_top10': 99.73262032085562} mit hull
+        edge_eval.plot_interactive_histogram(emm)
