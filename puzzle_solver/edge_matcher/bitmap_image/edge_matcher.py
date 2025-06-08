@@ -172,7 +172,7 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         horizontal_vertical_mirror = lambda points: np.array([
             [image.shape[1] - x, image.shape[0] - y] for x, y in points
         ], dtype=np.int32)
-        padding = y_offset * 2 * 0.2
+        padding = y_offset * 2 * 0.25
         points_edge1 = [[point.x, point.y + y_offset] for point in edge1.get_points()]
         offset_points_start_edge1 = [(edge1.get_points()[0].x, edge1.get_points()[0].y + y_offset + padding),
                                      (edge1.get_points()[0].x, edge1.get_points()[0].y + y_offset - padding),
