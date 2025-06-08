@@ -1,3 +1,5 @@
+from typing import Tuple, List
+
 import cv2
 import numpy as np
 from numpy.typing import NDArray  # type: ignore
@@ -10,14 +12,15 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
     def __init__(self, puzzle: Puzzle):
         self.puzzle = puzzle
         self.max_height, self.max_length = self.puzzle.get_max_edge_height_and_length()
-        self.max_height *=2
+        self.max_height *= 2
 
-    def match(self, edge1: Edge, edge2: Edge, plot:bool = False) -> float:
+    def match(self, edge1: Edge, edge2: Edge, plot: bool = False) -> float:
         """
         Compares two edges and returns a similarity score between 0.0 (no match)
         and 1.0 (perfect match).
         """
-        if (edge1.type == edge2.type) or (edge1.type == EdgeType.OUTER) or (edge2.type == EdgeType.OUTER) :
+        if (edge1.type == edge2.type) or (edge1.type == EdgeType.OUTER) or (edge2.type == EdgeType.OUTER) or (
+                edge1.piece_id == edge2.piece_id):
             score = 0.0
             return score
 
@@ -68,8 +71,8 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         #     score = 0.0
         #     raise "AHHHHHHHHH"
         # if plot:
-            # cv2.imwrite(f"XOR/{edge1.id}_xor_{edge2.id}_{score}.png", xor_result)
-            # cv2.imwrite(f"XOR_Cropped/{edge1.id}_xor_cropped_{edge2.id}_{score}.png", cropped_xor_result)
+        # cv2.imwrite(f"XOR/{edge1.id}_xor_{edge2.id}_{score}.png", xor_result)
+        # cv2.imwrite(f"XOR_Cropped/{edge1.id}_xor_cropped_{edge2.id}_{score}.png", cropped_xor_result)
         return score
 
     def to_binary_mask(self, edge: Edge) -> NDArray[np.uint8]:
@@ -96,10 +99,10 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
 
     @staticmethod
     def extract_edge_window_from_mask(
-        mask: NDArray[np.uint8],  # input muss uint8 sein
-        edge: Edge,
-        window_height: float,
-        window_length: float,
+            mask: NDArray[np.uint8],  # input muss uint8 sein
+            edge: Edge,
+            window_height: float,
+            window_length: float,
     ) -> NDArray[np.uint8]:  # Rückgabe auch uint8
         """
         Extracts a rectangular window from the binary mask image, aligned with the given edge.
@@ -155,12 +158,41 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
 
         return warped  # type: ignore
 
-    @staticmethod
-    def crop_center_window(
-        mask: NDArray[np.uint8],  # input ist uint8
-        edge1: Edge,
-        edge2: Edge,
-    ) -> NDArray[np.uint8]:
+    def get_convex_hull(self, edge1: Edge, edge2: Edge, image, y_offset: int = 0) -> NDArray[np.uint8]:
+        """
+        How does the Y-Offset work: The OpenCV Coordinate System starts with 0,0 at the top left corner.
+        We therefore need to add the max height of the largest edge to the normalised contour coords so that it aligns
+        with the middle of the result image (xor-height//2).
+        In the x axis doesnt need to be adjusted as the length of the image should be as wide a the widest edge in the
+        comparison.
+        :param edge1:
+        :param edge2:
+        :return:
+        """
+        contour1 = [[point.x, point.y + y_offset] for point in edge1.get_points()]
+        contour2 = [[point.x, point.y + y_offset] for point in edge2.get_points()]
+        combined_contour = np.array(contour1 + contour2, dtype=np.int32)
+        image_color = cv2.cvtColor(image, cv2.COLOR_GRAY2BGR)
+        hull = cv2.convexHull(combined_contour)
+        # Draw the hull as a red closed polyline on the image
+        cv2.polylines(image_color, [hull], isClosed=True, color=(0, 0, 255), thickness=2)
+
+        # Optional: draw the original points too (small blue circles)
+        for (x, y) in combined_contour:
+            cv2.circle(image_color, (x, y), 3, (255, 0, 0), -1)
+        #mask = np.zeros_like(image, dtype=np.uint8)
+
+        #cv2.fillConvexPoly(mask, hull, 0)
+        result = image_color.copy()
+        #result[mask == 1] = 255  # Set outside area to white
+        cv2.imwrite(f'hull/{edge1.id}_{edge2.id}_hulled.png', result)
+        return result
+
+    def crop_center_window(self,
+                           mask: NDArray[np.uint8],  # input ist uint8
+                           edge1: Edge,
+                           edge2: Edge,
+                           ) -> NDArray[np.uint8]:
         """
         Crops a central window from the given image to ignore border areas.
         """
@@ -179,9 +211,16 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         middle_x = (w - crop_w) // 2
         middle_y = h // 2
         padding = 20
+
+        convex_hulled = self.get_convex_hull(edge1=edge1, edge2=edge2, y_offset=middle_y, image=mask)
+        return convex_hulled
         if edge1.type == EdgeType.MALE:
             cropped = mask[middle_y - max_height: middle_y + padding, middle_x: middle_x + crop_w]
         else:
-            cropped = mask[middle_y - padding : middle_y+max_height, middle_x : middle_x + crop_w]
-        cv2.imwrite(f"Cropped/{edge1.id}_xor_cropped_{edge2.id}.png",cropped)
-        return cropped
+            cropped = mask[middle_y - padding: middle_y + max_height, middle_x: middle_x + crop_w]
+
+        # Step 6: Add a convex hull around the contours to cut out useless info
+        convex_hulled = self.get_convex_hull(edge1=edge1, edge2=edge2, y_offset=middle_y, image=cropped)
+        cv2.imwrite(f"hull/{edge1.id}_xor_cropped_{edge2.id}_cropped.png",cropped)
+        cv2.imwrite(f"hull/{edge1.id}_xor_cropped_{edge2.id}_hulled.png",convex_hulled)
+        return convex_hulled
