@@ -2,6 +2,7 @@ from typing import Tuple, List
 
 import cv2
 import numpy as np
+from isort.wrap_modes import vertical
 from numpy.typing import NDArray  # type: ignore
 
 from puzzle_solver.edge_matcher.edge_matcher import EdgeMatcher
@@ -9,16 +10,19 @@ from puzzle_solver.model import Edge, Puzzle, EdgeType
 
 
 class ImageBitmapEdgeMatcher(EdgeMatcher):
-    def __init__(self, puzzle: Puzzle):
+    def __init__(self, puzzle: Puzzle, use_hull: bool = False):
         self.puzzle = puzzle
         self.max_height, self.max_length = self.puzzle.get_max_edge_height_and_length()
         self.max_height *= 2
+        self.use_hull = use_hull
 
     def match(self, edge1: Edge, edge2: Edge, plot: bool = False) -> float:
         """
         Compares two edges and returns a similarity score between 0.0 (no match)
         and 1.0 (perfect match).
         """
+        edge1.normalize()
+        edge2.normalize()
         if (edge1.type == edge2.type) or (edge1.type == EdgeType.OUTER) or (edge2.type == EdgeType.OUTER) or (
                 edge1.piece_id == edge2.piece_id):
             score = 0.0
@@ -64,15 +68,6 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         total_pixels = cropped_xor_result.size
         mismatched_pixels = np.count_nonzero(cropped_xor_result)
         score = (mismatched_pixels / total_pixels)
-        # try:
-        #     score = (mismatched_pixels / total_pixels+1)
-        # except ZeroDivisionError:
-        #     cv2.imwrite(f"XOR/{edge1.id}_xor_{edge2.id}.png", xor_result)
-        #     score = 0.0
-        #     raise "AHHHHHHHHH"
-        # if plot:
-        # cv2.imwrite(f"XOR/{edge1.id}_xor_{edge2.id}_{score}.png", xor_result)
-        # cv2.imwrite(f"XOR_Cropped/{edge1.id}_xor_cropped_{edge2.id}_{score}.png", cropped_xor_result)
         return score
 
     def to_binary_mask(self, edge: Edge) -> NDArray[np.uint8]:
@@ -169,23 +164,34 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         :param edge2:
         :return:
         """
-        contour1 = [[point.x, point.y + y_offset] for point in edge1.get_points()]
-        contour2 = [[point.x, point.y + y_offset] for point in edge2.get_points()]
-        combined_contour = np.array(contour1 + contour2, dtype=np.int32)
-        image_color = cv2.cvtColor(image, cv2.COLOR_GRAY2BGR)
+        plot = False
+        horizontal_mirror = lambda points : np.array([[x, image.shape[0] - y] for x, y in points], dtype=np.int32)
+        vertical_mirror = lambda points : np.array([[image.shape[1] - x, y] for x, y in points], dtype=np.int32)
+        horizontal_vertical_mirror = lambda points : np.array([
+            [image.shape[1] - x, image.shape[0] - y] for x, y in points
+        ], dtype=np.int32)
+        if edge1.type == EdgeType.MALE:
+            contour1 = horizontal_mirror([[point.x, point.y + y_offset] for point in edge1.get_points()])
+            contour2 = horizontal_mirror([[point.x, point.y + y_offset] for point in edge2.get_points()])
+            #Todo: Hier raussuchen, was besser passt. Beide versionen sehen nicht gänzlich korrekt aus
+            #contour2 = vertical_horizontal_mirror([[point.x, point.y + y_offset] for point in edge2.get_points()])
+        else:
+            plot = True
+            contour1 = np.array([[point.x, point.y + y_offset] for point in edge1.get_points()], dtype=np.int32)
+            contour2 = vertical_mirror([[point.x, point.y + y_offset] for point in edge2.get_points()])
+
+        combined_contour = np.concatenate((contour1,contour2))
         hull = cv2.convexHull(combined_contour)
-        # Draw the hull as a red closed polyline on the image
-        cv2.polylines(image_color, [hull], isClosed=True, color=(0, 0, 255), thickness=2)
+        mask = np.zeros(image.shape[:2], dtype=np.uint8)
+        cv2.fillConvexPoly(mask, hull, 255)
+        # Add padding to the filled mask by dilation
+        # kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (25, 25))  # adjust size as needed
+        # mask_padded = cv2.dilate(mask, kernel, iterations=1)
+        result = image.copy()
+        result[mask == 0] = 255  # make background white
 
-        # Optional: draw the original points too (small blue circles)
-        for (x, y) in combined_contour:
-            cv2.circle(image_color, (x, y), 3, (255, 0, 0), -1)
-        #mask = np.zeros_like(image, dtype=np.uint8)
-
-        #cv2.fillConvexPoly(mask, hull, 0)
-        result = image_color.copy()
-        #result[mask == 1] = 255  # Set outside area to white
-        cv2.imwrite(f'hull/{edge1.id}_{edge2.id}_hulled.png', result)
+        #if plot:
+        #    cv2.imwrite(f'hull/{edge1.id}_{edge2.id}_hulled.png', result)
         return result
 
     def crop_center_window(self,
@@ -211,16 +217,12 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         middle_x = (w - crop_w) // 2
         middle_y = h // 2
         padding = 20
+        if self.use_hull:
+            convex_hulled = self.get_convex_hull(edge1=edge1, edge2=edge2, y_offset=middle_y, image=mask)
+            return convex_hulled
 
-        convex_hulled = self.get_convex_hull(edge1=edge1, edge2=edge2, y_offset=middle_y, image=mask)
-        return convex_hulled
         if edge1.type == EdgeType.MALE:
             cropped = mask[middle_y - max_height: middle_y + padding, middle_x: middle_x + crop_w]
         else:
             cropped = mask[middle_y - padding: middle_y + max_height, middle_x: middle_x + crop_w]
-
-        # Step 6: Add a convex hull around the contours to cut out useless info
-        convex_hulled = self.get_convex_hull(edge1=edge1, edge2=edge2, y_offset=middle_y, image=cropped)
-        cv2.imwrite(f"hull/{edge1.id}_xor_cropped_{edge2.id}_cropped.png",cropped)
-        cv2.imwrite(f"hull/{edge1.id}_xor_cropped_{edge2.id}_hulled.png",convex_hulled)
-        return convex_hulled
+        return cropped
