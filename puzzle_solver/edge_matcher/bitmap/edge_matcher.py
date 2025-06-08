@@ -1,21 +1,17 @@
-from pathlib import Path
 from typing import Tuple, List
 
 import cv2
+import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.backends.backend_agg import FigureCanvasAgg as FigureCanvas
 from numpy.typing import NDArray  # type: ignore
 
+# pylint: disable=R0401
 from puzzle_solver.edge_matcher import EdgeMatcher
-from puzzle_solver.model import Edge, Puzzle
-from puzzle_solver.file_parser import get_puzzle as get_parsed_puzzle
-import matplotlib.pyplot as plt
-from matplotlib.backends.backend_agg import FigureCanvasAgg as FigureCanvas
+from puzzle_solver.model import Edge
 
 
 class BitmapEdgeMatcher(EdgeMatcher):
-    def __init__(self, puzzle: Puzzle) -> None:
-        self.puzzle: Puzzle = puzzle
-        self.max_height, self.max_length = self.puzzle.get_max_edge_height_and_length()
 
     def match(self, edge1: Edge, edge2: Edge) -> float:
         return self.match_masks(edge1=edge1, edge2=edge2)
@@ -33,11 +29,7 @@ class BitmapEdgeMatcher(EdgeMatcher):
         area2 = np.count_nonzero(mask2)
         intersection = (area1 + area2 - diff_pixels) / 2
         union = area1 + area2 - intersection
-        try:
-            return intersection / union
-        except ZeroDivisionError:
-            print("ZeroDivisionError", intersection, union)
-            return 0.0
+        return intersection / union
 
     def match_masks(self, edge1: Edge, edge2: Edge) -> float:
         """
@@ -48,26 +40,16 @@ class BitmapEdgeMatcher(EdgeMatcher):
         :param edge2: The second edge to compare.
         :return:
         """
-        edge1.normalize()
-        if not edge1.equidistant_edge:
-            edge1.equidistant_edge = edge1.get_edge_with_point_count(600)
-        edge2.normalize()
-
-        if not edge2.equidistant_edge:
-            edge2.equidistant_edge = edge2.get_edge_with_point_count(600)
-
-        mask1: NDArray[np.uint8] = self.edge_to_mask(edge1.equidistant_edge)
-        mask2: NDArray[np.uint8] = self.edge_to_mask(edge2.equidistant_edge)
-        # cv2.imwrite(f"{edge1.id}_mask.png", mask1)
-        # cv2.imwrite(f"{edge2.id}mask.png", mask2)
+        mask1: NDArray[np.uint8] = self.edge_to_mask(edge1)
+        mask2: NDArray[np.uint8] = self.edge_to_mask(edge2)
         xor_mask: NDArray[np.uint8] = cv2.bitwise_xor(  # pylint: disable=no-member
             mask1, mask2
         ).astype(np.uint8)
-        # cv2.imwrite(f"./xor/XOR_{edge1.id}_{edge2.id}.png", xor_mask)
         similarity_score = self.calculate_similarity_score(mask1, mask2, xor_mask)
         return similarity_score
 
-    def edge_to_mask(self, edge: Edge, image_size: int = 512) -> NDArray[np.uint8]:
+    @staticmethod
+    def edge_to_mask(edge: Edge) -> NDArray[np.uint8]:
         """
         Converts an edge's coordinates into a black and white binary mask image.
         Draws the edge of the puzzle piece as a filled polygon on a matplotlib canvas,
@@ -78,40 +60,30 @@ class BitmapEdgeMatcher(EdgeMatcher):
         """
         if edge.mask is not None:
             return edge.mask
-
-        # Get and close edge points
         points: List[Tuple[float, float]] = edge.get_edge_coordinates()
         xs, ys = zip(*points)
+        # Closes the Polygon
         if (xs[0], ys[0]) != (xs[-1], ys[-1]):
-            xs = xs + (xs[0],)
-            ys = ys + (ys[0],)
+            xs = tuple(xs) + (xs[0],)
+            ys = tuple(ys) + (ys[0],)
 
-        xs = np.array(xs)
-        ys = np.array(ys)
-
-        # Scale all shapes to fit within image_size, keeping consistent scale across all edges
-        scale_x = image_size / self.max_length
-        scale_y = image_size / self.max_height
-        scale = min(scale_x, scale_y)
-
-        # Offset all shapes to start at (0,0)
-        xs = xs * scale
-        ys = ys * scale
-
-        fig = plt.figure(figsize=(image_size / 100, image_size / 100), dpi=100)
-        ax = fig.add_axes([0, 0, 1, 1])
+        fig, ax = plt.subplots()
         ax.fill(xs, ys, color="black")
-        ax.set_xlim(0, image_size)
-        ax.set_ylim(0, image_size)
         ax.axis("off")
+        ax.fill(xs, ys, color="black")
 
+        # Render canvas
         canvas = FigureCanvas(fig)
         canvas.draw()
-        buf = np.asarray(canvas.buffer_rgba())[:, :, :3]
-        buf = buf.reshape((image_size, image_size, 3))
+        w, h = canvas.get_width_height()
+        buf_argb = canvas.tostring_argb()
         plt.close(fig)
 
-        gray = cv2.cvtColor(buf, cv2.COLOR_RGB2GRAY)
-        _, mask = cv2.threshold(gray, 20, 255, cv2.THRESH_BINARY_INV)
+        # Convert to numpy array
+        arr = np.frombuffer(buf_argb, dtype=np.uint8).reshape(h, w, 4)
+        rgb = arr[..., [1, 2, 3]]
+        # Convert to grayscale and binary mask
+        gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)  # pylint: disable=no-member
+        _, mask = cv2.threshold(gray, 20, 255, cv2.THRESH_BINARY_INV)  # pylint: disable=no-member
         edge.mask = mask.astype(np.uint8, copy=False)
-        return edge.mask
+        return mask.astype(np.uint8, copy=False)

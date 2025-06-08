@@ -43,7 +43,7 @@ def get_piece(raw_piece: dict[str, Any]) -> PuzzlePiece:  # type: ignore
     hough_vertices = [
         Point(x=vertex["x"], y=vertex["y"]) for vertex in raw_piece["geometry"]["vertices"]
     ]
-    image_path = f"{Path(__file__).parent}/../sample_data/puzzle_104/textures_bg/{piece_id}.png"
+    image_path = f"{Path(__file__).parent}/../sample_data/sample_01/textures/{piece_id}.png"
     img = cv2.imread(image_path, cv2.IMREAD_UNCHANGED)  # pylint: disable=no-member
     return PuzzlePiece(
         id=piece_id,

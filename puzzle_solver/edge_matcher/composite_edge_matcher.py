@@ -21,7 +21,7 @@ def instantiate(alg: EdgeMatchingAlgorithm, puzzle: Puzzle) -> EdgeMatcher:
             logging.warning("Mock EdgeMatcher used")
             return MockEdgeMatcher()
         case EdgeMatchingAlgorithm.BITMAP:
-            return BitmapEdgeMatcher(puzzle=puzzle)
+            return BitmapEdgeMatcher()
         case EdgeMatchingAlgorithm.BITMAP_IMAGE:
             return ImageBitmapEdgeMatcher(puzzle=puzzle)
         case EdgeMatchingAlgorithm.FRECHET:
