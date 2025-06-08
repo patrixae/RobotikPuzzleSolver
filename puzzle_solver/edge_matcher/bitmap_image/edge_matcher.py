@@ -227,7 +227,7 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         # Zentriert das Fenster horizontal
         middle_x = (w - crop_w) // 2
         middle_y = h // 2
-        padding = 200
+        padding = max_height
         #if self.use_hull:
         convex_hulled = self.get_convex_hull(edge1=edge1, edge2=edge2, y_offset=middle_y, image=mask)
 
