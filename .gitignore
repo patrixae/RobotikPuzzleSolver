@@ -2,6 +2,7 @@
 results/
 test_results/
 data/
+rosbag/bags
 
 
 # Byte-compiled / optimized / DLL files
