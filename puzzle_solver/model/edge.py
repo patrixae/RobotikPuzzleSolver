@@ -128,6 +128,18 @@ class Edge:
             effective_segment_length = median_segment_length * density_factor
             count = max(count, math.ceil(edge.total_length / effective_segment_length) + 1)
         return count
+        """
+        count: int = 1
+        for edge in edges:
+            if len(edge.get_points()) < 2:
+                continue
+            min_segment_length = np.min(edge.segment_lengths)
+            if edge.total_length == 0 or min_segment_length == 0:
+                continue
+            count = max(count, math.ceil(edge.total_length / min_segment_length) + 1)
+        return count
+
+        """
 
     def get_edge_with_point_count(self, count: int) -> "Edge":
         """Interpolating the edge to have a given amount of equidistant points"""
