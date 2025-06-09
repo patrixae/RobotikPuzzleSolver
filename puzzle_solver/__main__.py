@@ -4,11 +4,12 @@ import sys
 from typing import Any
 
 from puzzle_solver import file_parser
+from puzzle_solver.edge_matcher.edge_match_matrix import create_edge_match_matrix
 from puzzle_solver.model import Edge
 from puzzle_solver.test_data import test_data
 from puzzle_solver.edge_matcher.composite_edge_matcher import CompositeEdgeMatcher
 from puzzle_solver.edge_matcher.edge_match_algorithm import EdgeMatchingAlgorithm
-from puzzle_solver.piece_matcher import PieceMatcherImpl
+from puzzle_solver.piece_matcher import PieceMatcher
 from puzzle_solver.solver.bottom_up_solver import BottomUpSolver
 
 
@@ -74,7 +75,8 @@ def main() -> None:
     )
 
     edge_matcher = CompositeEdgeMatcher(args.edge_matcher, puzzle)
-    piece_matcher = PieceMatcherImpl(edge_matcher)
+    edge_match_matrix = create_edge_match_matrix(edge_matcher.match, puzzle)
+    piece_matcher = PieceMatcher(edge_match_matrix)
     BottomUpSolver(
         piece_matcher, puzzle, Edge([], "straight", "straight_piece_id")
     )  # todo give straight edge to solver
