@@ -3,8 +3,7 @@ import unittest
 
 from eval.util import plot_placed_puzzle
 from puzzle_solver.model import PuzzlePiece
-from puzzle_solver.piece_placer import PlacedPiece
-from puzzle_solver.piece_placer.piece_placer import PiecePlacer, LinProgPiecePlacer
+from puzzle_solver.piece_placer.piece_placer import PiecePlacer
 from puzzle_solver.test_data.generator import Generator
 
 
@@ -20,5 +19,5 @@ class TestEvalPiecePlacer(unittest.TestCase):
                 solved_puzzle[-1].append(puzzle_pieces[row_index * cols + col_index])
 
 
-        placed_pieces = LinProgPiecePlacer(puzzle_pieces).generate_piece_positions(solved_puzzle)
+        placed_pieces = PiecePlacer(puzzle_pieces, 0.25).generate_piece_positions(solved_puzzle)
         plot_placed_puzzle(placed_pieces, puzzle_pieces, "piece-placer-eval")
