@@ -4,7 +4,7 @@ from puzzle_solver.edge_matcher.edge_match_algorithm import EdgeMatchingAlgorith
 from puzzle_solver.edge_matcher.edge_match_matrix import create_edge_match_matrices
 from puzzle_solver.model.edge import Edge
 from puzzle_solver.model.puzzle import Puzzle
-from puzzle_solver.piece_matcher.mock_piece_matcher import MockPieceMatcher
+from puzzle_solver.piece_matcher.piece_matcher import MockPieceMatcher
 from puzzle_solver.piece_matcher.piece_matcher import PieceMatcher
 from puzzle_solver.solver.backtracking.solver import FrameSolver
 from puzzle_solver.edge_matcher.composite_edge_matcher import CompositeEdgeMatcher
