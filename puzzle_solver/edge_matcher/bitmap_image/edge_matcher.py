@@ -1,3 +1,5 @@
+# pylint: disable=no-member
+
 from typing import List, Tuple
 
 import cv2
@@ -46,17 +48,17 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
             edge2.edge_window.shape[1] // 2,
             edge2.edge_window.shape[0] // 2,
         )
-        rotation_matrix = cv2.getRotationMatrix2D(rot_center, 180, 1.0)  # pylint: disable=no-member
-        rotated_mask2 = cv2.warpAffine(  # pylint: disable=no-member
+        rotation_matrix = cv2.getRotationMatrix2D(rot_center, 180, 1.0)
+        rotated_mask2 = cv2.warpAffine(
             edge2.edge_window,
             rotation_matrix,
             (edge2.edge_window.shape[1], edge2.edge_window.shape[0]),
-            flags=cv2.INTER_NEAREST,  # pylint: disable=no-member
+            flags=cv2.INTER_NEAREST,
             borderValue=(0, 0, 0),
         )
 
         # Step 4: XOR comparison
-        xor_result = cv2.bitwise_xor(edge1.edge_window, rotated_mask2)  # pylint: disable=no-member
+        xor_result = cv2.bitwise_xor(edge1.edge_window, rotated_mask2)
 
         # Step 5: Calculate score from a cropped center window
         cropped_xor_result = self.crop_center_window(xor_result, edge1, edge2)  # type: ignore
@@ -82,8 +84,8 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
             mask = np.where(alpha > 0, 255, 0).astype(np.uint8)
         else:
             # if no alpha channel is available, the threshold determines the background
-            gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)  # pylint: disable=no-member
-            _, mask = cv2.threshold(gray, 41, 255, cv2.THRESH_BINARY)  # type: ignore # pylint: disable=no-member
+            gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+            _, mask = cv2.threshold(gray, 41, 255, cv2.THRESH_BINARY)  # type: ignore
 
         return mask  # type: ignore
 
@@ -138,29 +140,31 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
             dtype=np.float32,
         )
 
-        m = cv2.getPerspectiveTransform(src_quad, dst_quad)  # pylint: disable=no-member
-        warped = cv2.warpPerspective(  # pylint: disable=no-member
-            mask, m, output_size, flags=cv2.INTER_NEAREST  # pylint: disable=no-member
-        )
+        m = cv2.getPerspectiveTransform(src_quad, dst_quad)
+        warped = cv2.warpPerspective(mask, m, output_size, flags=cv2.INTER_NEAREST)
 
         return warped  # type: ignore
 
-    def _horizontal_mirror(self, points: List[Tuple[float, float]], height: int) -> NDArray[np.int32]:
+    @staticmethod
+    def _horizontal_mirror(points: List[Tuple[float, float]], height: int) -> NDArray[np.int32]:
         return np.array([[x, height - y] for x, y in points], dtype=np.int32)
 
-    def _vertical_mirror(self, points: List[Tuple[float, float]], width: int) -> NDArray[np.int32]:
+    @staticmethod
+    def _vertical_mirror(points: List[Tuple[float, float]], width: int) -> NDArray[np.int32]:
         return np.array([[width - x, y] for x, y in points], dtype=np.int32)
 
     def get_convex_hull(
-        self, edge1: Edge, edge2: Edge, image: NDArray, y_offset: int = 0
+        self, edge1: Edge, edge2: Edge, image: NDArray[np.uint8], y_offset: int = 0
     ) -> NDArray[np.uint8]:
         """
-        How does the Y-Offset work: The OpenCV Coordinate System starts with 0,0 at the
+        How does the Y-Offset work: The OpenCV Coordinate System starts with 0,0 in the
         top left corner. We therefore need to add the max height of the largest edge
         to the normalised contour coords so that it aligns with the middle of the result
         image (xor-height//2). In the x axis doesnt need to be adjusted as the length
         of the image should be as wide a the widest edge in the
         comparison.
+        :param y_offset:
+        :param image:
         :param edge1:
         :param edge2:
         :return:
@@ -191,17 +195,13 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
             contour2 = self._vertical_mirror(points_edge2, image.shape[1])
 
         combined_contour = np.concatenate((contour1, contour2))
-        hull = cv2.convexHull(combined_contour)  # pylint: disable=no-member
+        hull = cv2.convexHull(combined_contour).astype(np.int32)
         mask = np.zeros(image.shape[:2], dtype=np.uint8)
-        cv2.fillConvexPoly(mask, hull, 255)  # pylint: disable=no-member
+        cv2.fillConvexPoly(mask, hull, color=(255,))
         result = image.copy()
         result[mask == 0] = 255  # make background white
-        cv2.polylines(
-            mask, [hull], isClosed=False, color=(255, 0), thickness=2
-        )  # pylint: disable=no-member
-        cv2.polylines(
-            mask, [hull], isClosed=False, color=(0, 255), thickness=1
-        )  # pylint: disable=no-member
+        cv2.polylines(mask, [hull], isClosed=False, color=(255, 0), thickness=2)
+        cv2.polylines(mask, [hull], isClosed=False, color=(0, 255), thickness=1)
         return result
 
     def crop_center_window(
