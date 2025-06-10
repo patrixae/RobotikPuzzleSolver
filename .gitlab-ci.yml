@@ -41,7 +41,7 @@ eval:
   script:
     - make eval
 
-.docker-template: &docker-template
+docker-image:
   image:
     name: gitlab.lrz.de:5005/hm/dockerhub/kaniko-project/executor:debug
     entrypoint: [ "" ]
@@ -59,15 +59,9 @@ eval:
     - if [ -z ${CI_COMMIT_TAG+set} ]; then VERSION_TAG="$CI_COMMIT_SHORT_SHA"; else VERSION_TAG="$CI_COMMIT_TAG"; fi
     - echo "{\"auths\":{\"$CI_REGISTRY\":{\"username\":\"$CI_REGISTRY_USER\",\"password\":\"$CI_REGISTRY_PASSWORD\"}}}" > /kaniko/.docker/config.json
     - /kaniko/executor --context $CI_PROJECT_DIR --dockerfile $CI_PROJECT_DIR/$DOCKERFILE --destination $CI_REGISTRY_IMAGE/$NAME:$VERSION_TAG --destination $CI_REGISTRY_IMAGE/$NAME:$LATEST_TAG
-
-docker-image-solution:
-    <<: *docker-template
-    variables:
-        NAME: "solution"
+  parallel:
+    matrix:
+      - NAME: "solution"
         DOCKERFILE: "Dockerfile"
-
-docker-image-rosbag:
-    <<: *docker-template
-    variables:
-        NAME: "rosbag"
+      - NAME: "rosbag"
         DOCKERFILE: "Dockerfile_rosbag"
