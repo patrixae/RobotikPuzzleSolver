@@ -3,6 +3,8 @@ import matplotlib.pyplot as plot
 import networkx as nx
 from uuid import uuid4
 
+from plotly.graph_objs import Figure
+
 from puzzle_solver.edge_matcher.edge_match_matrix import EdgeMatchMatrix
 from puzzle_solver.model import PuzzlePiece
 from puzzle_solver.piece_placer import PlacedPiece
@@ -17,8 +19,16 @@ def save_plot(fig, filename: str, dpi: int = 100):
     print(f"File written: {path}")
 
 
+def save_plotly(fig: Figure, filename: str):
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    path = os.path.join(base_dir, f"../test_results/{filename}.html")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    fig.write_html(path)
+    print(f"File written: {path}")
+
+
 def plot_placed_puzzle(
-    placed_pieces: dict[str, PlacedPiece], pieces: list[PuzzlePiece], filename: str
+        placed_pieces: dict[str, PlacedPiece], pieces: list[PuzzlePiece], filename: str
 ):
     fig, ax = plot.subplots(figsize=(16, 12))
 
@@ -68,7 +78,7 @@ def plot_edge_match_heat_map(edge_match_matrix: EdgeMatchMatrix, file_name: str)
             ax.text(
                 j,
                 i,
-                f".{round(float(value)*10)}",
+                f".{round(float(value) * 10)}",
                 ha="center",
                 va="center",
                 color="w",
@@ -80,9 +90,9 @@ def plot_edge_match_heat_map(edge_match_matrix: EdgeMatchMatrix, file_name: str)
 
 def plot_tree(root: backtracking.Node, filename: str = "backtracking-tree-graph"):
     def add_nodes_edges(
-        graph: nx.DiGraph,
-        node: backtracking.Node | None,
-        edge_labels: dict[tuple[str, str], str],
+            graph: nx.DiGraph,
+            node: backtracking.Node | None,
+            edge_labels: dict[tuple[str, str], str],
     ):
         if node is None:
             return

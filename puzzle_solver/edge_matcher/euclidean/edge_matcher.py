@@ -1,5 +1,5 @@
 # mypy: disable-error-code="assignment"
-from typing import Dict, List, Tuple, Optional, TypedDict, cast, Any
+from typing import Dict, List, Tuple, Optional, TypedDict, Any
 import numpy as np
 from numpy.typing import NDArray
 from puzzle_solver.model import Edge
@@ -22,6 +22,7 @@ class MaxPointDistanceEdgeMatcher(EdgeMatcher):
 
         if edges is not None:
             self.interpolation_point_count = Edge.get_interpolating_point_count(edges)
+            print(f"interpolation point count: {self.interpolation_point_count}")
             self.decay_factor = self.calculate_optimal_decay_factor(edges)
 
             # Cache edge data
@@ -47,18 +48,13 @@ class MaxPointDistanceEdgeMatcher(EdgeMatcher):
         cache_key = self._create_cache_key(points1, points2)
 
         if cache_key not in self.distance_cache:
-            # For each point in points1, find the minimum Euclidean distance to any point in points2
-            distances = np.zeros(len(points1))
-            closest_indices = np.zeros(len(points1), dtype=int)
+            # Calculate distances between corresponding points
+            # (point i in points1 to point i in points2)
+            distances = np.sqrt(np.sum((points1 - points2) ** 2, axis=1))
 
-            for i, p1 in enumerate(points1):
-                p1_point = cast(NDArray[np.float64], p1)
-                euclidean_distances = np.sqrt(
-                    (p1_point[0] - points2[:, 0]) ** 2 + (p1_point[1] - points2[:, 1]) ** 2
-                )
-                closest_idx = np.argmin(euclidean_distances)
-                distances[i] = euclidean_distances[closest_idx]
-                closest_indices[i] = closest_idx
+            # Use array indices as closest indices for compatibility with existing code
+            closest_indices = np.arange(len(distances), dtype=int)
+
             max_distance = float(np.max(distances))
             self.distance_cache[cache_key] = {
                 "distances": distances,
@@ -81,7 +77,7 @@ class MaxPointDistanceEdgeMatcher(EdgeMatcher):
         return result["max_distance"]
 
     def calculate_optimal_decay_factor(self, edges: List[Edge]) -> float:
-        """Calculate decay factor with safeguards"""
+        """Calculate decay factor"""
         male_edges = [e for e in edges if e.type == EdgeType.MALE]
         female_edges = [e for e in edges if e.type == EdgeType.FEMALE]
 
@@ -89,9 +85,8 @@ class MaxPointDistanceEdgeMatcher(EdgeMatcher):
             return 1.0
 
         distances = []
-        # Calculate distances between first 5 male/female pairs
-        for male in male_edges[:10]:
-            for female in female_edges[:10]:
+        for male in male_edges[:100]:
+            for female in female_edges[:100]:
                 male_pts, female_pts, compatible = self._prepare_edges_for_comparison(male, female)
                 if compatible:
                     result = self._get_distance(male_pts, female_pts)
@@ -104,15 +99,15 @@ class MaxPointDistanceEdgeMatcher(EdgeMatcher):
         try:
             reference_distance = max(np.median(distances), 0.1)
             decay = 0.5 / reference_distance
-            # Constrain decay factor
-            return min(max(decay, 0.1), 5.0)
+
+            return decay
         except (ValueError, TypeError):
             return 1.0
 
     def calc_similarity_score(self, edge_from: Edge, edge_to: Edge) -> float:
         """Improved similarity calculation with outlier rejection"""
         # Prepare edges for comparison
-        male_points, female_flipped, compatible = self._prepare_edges_for_comparison(
+        male_points, female_points, compatible = self._prepare_edges_for_comparison(
             edge_from, edge_to
         )
         if not compatible:
@@ -120,7 +115,7 @@ class MaxPointDistanceEdgeMatcher(EdgeMatcher):
 
         self._last_comparison = {
             "male_points": male_points,
-            "female_points": female_flipped,
+            "female_points": female_points,
             "distances": None,
             "max_distance": None,
             "mean_distance": None,
@@ -128,7 +123,7 @@ class MaxPointDistanceEdgeMatcher(EdgeMatcher):
         }
 
         # Calculate point-to-point distances
-        result = self._get_distance(male_points, female_flipped)
+        result = self._get_distance(male_points, female_points)
         distances = result["distances"]
         closest_indices = result["closest_indices"]
 
@@ -180,23 +175,8 @@ class MaxPointDistanceEdgeMatcher(EdgeMatcher):
         male_points_raw = self._get_edge_array(male_edge)
         female_points_raw = self._get_edge_array(female_edge)
 
-        female_flipped = np.flipud(female_points_raw)
-
         male_points = self._normalize_for_matching(male_points_raw)
-        female_normal = self._normalize_for_matching(female_points_raw)
-        female_flipped_norm = self._normalize_for_matching(female_flipped)
-
-        # Test both orientations and pick the better one
-        result_normal = self._get_distance(male_points, female_normal)
-        result_flipped = self._get_distance(male_points, female_flipped_norm)
-
-        mean_normal = np.mean(result_normal["distances"])
-        mean_flipped = np.mean(result_flipped["distances"])
-
-        if mean_normal < mean_flipped:
-            female_points = female_normal
-        else:
-            female_points = female_flipped_norm
+        female_points = self._normalize_for_matching(female_points_raw)
 
         return male_points, female_points, True
 

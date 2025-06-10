@@ -23,13 +23,13 @@ def instantiate(alg: EdgeMatchingAlgorithm, puzzle: Puzzle) -> EdgeMatcher:
         case EdgeMatchingAlgorithm.BITMAP:
             return BitmapEdgeMatcher()
         case EdgeMatchingAlgorithm.BITMAP_IMAGE:
-            return ImageBitmapEdgeMatcher(puzzle)
+            return ImageBitmapEdgeMatcher(puzzle=puzzle)
         case EdgeMatchingAlgorithm.FRECHET:
             return FrechetEdgeMatcher()
         case EdgeMatchingAlgorithm.HAUSDORFF:
             return HausdorffEdgeMatcher()
         case EdgeMatchingAlgorithm.EUCLIDEAN:
-            return MaxPointDistanceEdgeMatcher()
+            return MaxPointDistanceEdgeMatcher(puzzle.get_edges())
         case EdgeMatchingAlgorithm.EDGEDISTANCE:
             return EdgeDistanceEdgeMatcher(puzzle)
         case _:
