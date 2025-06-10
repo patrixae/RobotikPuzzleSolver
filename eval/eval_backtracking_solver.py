@@ -2,7 +2,7 @@ import random
 import unittest
 from eval.util import plot_tree
 from puzzle_solver.edge_matcher.edge_match_matrix import create_edge_match_matrices
-from puzzle_solver.piece_matcher.mock_piece_matcher import MockPieceMatcher
+from puzzle_solver.piece_matcher.piece_matcher import PieceMatcher
 from puzzle_solver.edge_matcher.edge_match_algorithm import EdgeMatchingAlgorithm
 from puzzle_solver.solver.backtracking.solver import FrameSolver, InnerSolver
 from puzzle_solver.edge_matcher.composite_edge_matcher import CompositeEdgeMatcher
@@ -20,8 +20,8 @@ class TestSolver(unittest.TestCase):
         frame_matrix, inner_matrix = create_edge_match_matrices(
             edge_matcher.match, normalized_puzzle
         )
-        piece_matcher_frame = MockPieceMatcher(frame_matrix)
-        piece_matcher_inner = MockPieceMatcher(inner_matrix)
+        piece_matcher_frame = PieceMatcher(frame_matrix)
+        piece_matcher_inner = PieceMatcher(inner_matrix)
 
         ctx = PuzzleContext(len(puzzle))
         straight_edge = piece_matcher_frame.get_straight_edge()

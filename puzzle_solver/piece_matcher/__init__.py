@@ -1,2 +1,3 @@
-from .piece_matcher import PieceMatcher, PieceMatchResult, PieceContext
-from .piece_matcher_impl import PieceMatcherImpl
+from .piece_match_result import PieceMatchResult
+from .piece_matcher import PieceMatcher
+from .piece_context import PieceContext
