@@ -19,11 +19,11 @@ class EdgeType(Enum):
 # pylint: disable=too-many-instance-attributes
 class Edge:
     def __init__(
-            self,
-            points: list[Point],
-            id_: str,
-            piece_id: str,
-            hough_vertices: Optional[List[Point]] = None,
+        self,
+        points: list[Point],
+        id_: str,
+        piece_id: str,
+        hough_vertices: Optional[List[Point]] = None,
     ):
         self.points: list[Point] = points
         self._id: str = id_
@@ -82,9 +82,9 @@ class Edge:
     def are_edges_compatible(edge1: "Edge", edge2: "Edge") -> bool:
         """Check if two edges can potentially match"""
         return (
-                edge1.type != edge2.type
-                and edge1.type != EdgeType.OUTER
-                and edge2.type != EdgeType.OUTER
+            edge1.type != edge2.type
+            and edge1.type != EdgeType.OUTER
+            and edge2.type != EdgeType.OUTER
         )
 
     @property
@@ -115,7 +115,7 @@ class Edge:
 
     @staticmethod
     def get_interpolating_point_count(
-            edges: List["Edge"], density_factor: float = 2.9
+        edges: List["Edge"], density_factor: float = 2.9
     ) -> int:  # density_factor is experimental
         """Estimates a suitable interpolating point count for a given list of edges"""
         count: int = 1
@@ -205,7 +205,7 @@ class Edge:
         p1, p2 = self.hough_vertices
         dx = p2.x - p1.x
         dy = p2.y - p1.y
-        return (dx ** 2 + dy ** 2) ** 0.5
+        return (dx**2 + dy**2) ** 0.5
 
     def get_edge_height(self, padding: float = 0) -> float:
         max_y = max([p.y for p in self.get_points()])  # pylint: disable=consider-using-generator

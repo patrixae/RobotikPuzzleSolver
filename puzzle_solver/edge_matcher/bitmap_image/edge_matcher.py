@@ -1,3 +1,5 @@
+from typing import List, Tuple
+
 import cv2
 import numpy as np
 from numpy.typing import NDArray  # type: ignore
@@ -80,8 +82,8 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
             mask = np.where(alpha > 0, 255, 0).astype(np.uint8)
         else:
             # if no alpha channel is available, the threshold determines the background
-            gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-            _, mask = cv2.threshold(gray, 41, 255, cv2.THRESH_BINARY)  # type: ignore
+            gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)  # pylint: disable=no-member
+            _, mask = cv2.threshold(gray, 41, 255, cv2.THRESH_BINARY)  # type: ignore # pylint: disable=no-member
 
         return mask  # type: ignore
 
@@ -143,27 +145,29 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
 
         return warped  # type: ignore
 
+    def _horizontal_mirror(self, points: List[Tuple[float, float]], height: int) -> NDArray:
+        return np.array([[x, height - y] for x, y in points], dtype=np.int32)
+
+    def _vertical_mirror(self, points: List[Tuple[float, float]], width: int) -> NDArray:
+        return np.array([[width - x, y] for x, y in points], dtype=np.int32)
+
     def get_convex_hull(
         self, edge1: Edge, edge2: Edge, image, y_offset: int = 0
     ) -> NDArray[np.uint8]:
         """
-        How does the Y-Offset work: The OpenCV Coordinate System starts with 0,0 at the top left corner.
-        We therefore need to add the max height of the largest edge to the normalised contour coords so that it aligns
-        with the middle of the result image (xor-height//2).
-        In the x axis doesnt need to be adjusted as the length of the image should be as wide a the widest edge in the
+        How does the Y-Offset work: The OpenCV Coordinate System starts with 0,0 at the
+        top left corner. We therefore need to add the max height of the largest edge
+        to the normalised contour coords so that it aligns with the middle of the result
+        image (xor-height//2). In the x axis doesnt need to be adjusted as the length
+        of the image should be as wide a the widest edge in the
         comparison.
         :param edge1:
         :param edge2:
         :return:
         """
-        horizontal_mirror = lambda points: np.array(
-            [[x, image.shape[0] - y] for x, y in points], dtype=np.int32
-        )
-        vertical_mirror = lambda points: np.array(
-            [[image.shape[1] - x, y] for x, y in points], dtype=np.int32
-        )
+
         padding = y_offset * 2 * 0.3
-        points_edge1 = [[point.x, point.y + y_offset] for point in edge1.get_points()]
+        points_edge1 = [(point.x, point.y + y_offset) for point in edge1.get_points()]
         offset_points_start_edge1 = [
             (edge1.get_points()[0].x, edge1.get_points()[0].y + y_offset + padding),
             (edge1.get_points()[0].x, edge1.get_points()[0].y + y_offset - padding),
@@ -171,7 +175,7 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
             (edge1.get_points()[-1].x, edge1.get_points()[-1].y + y_offset - padding),
         ]
         points_edge1 += offset_points_start_edge1
-        points_edge2 = [[point.x, point.y + y_offset] for point in edge2.get_points()]
+        points_edge2 = [(point.x, point.y + y_offset) for point in edge2.get_points()]
         offset_points_start_edge2 = [
             (edge2.get_points()[0].x, edge2.get_points()[0].y + y_offset + padding),
             (edge2.get_points()[0].x, edge2.get_points()[0].y + y_offset - padding),
@@ -180,20 +184,24 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         ]
         points_edge2 += offset_points_start_edge2
         if edge1.type == EdgeType.MALE:
-            contour1 = horizontal_mirror(points_edge1)
-            contour2 = horizontal_mirror(points_edge2)
+            contour1 = self._horizontal_mirror(points_edge1, image.shape[0])
+            contour2 = self._horizontal_mirror(points_edge2, image.shape[0])
         else:
             contour1 = np.array(points_edge1, dtype=np.int32)
-            contour2 = vertical_mirror(points_edge2)
+            contour2 = self._vertical_mirror(points_edge2, image.shape[1])
 
         combined_contour = np.concatenate((contour1, contour2))
-        hull = cv2.convexHull(combined_contour)
+        hull = cv2.convexHull(combined_contour)  # pylint: disable=no-member
         mask = np.zeros(image.shape[:2], dtype=np.uint8)
-        cv2.fillConvexPoly(mask, hull, 255)
+        cv2.fillConvexPoly(mask, hull, 255)  # pylint: disable=no-member
         result = image.copy()
         result[mask == 0] = 255  # make background white
-        cv2.polylines(mask, [hull], isClosed=False, color=(255, 0), thickness=2)
-        cv2.polylines(mask, [hull], isClosed=False, color=(0, 255), thickness=1)
+        cv2.polylines(
+            mask, [hull], isClosed=False, color=(255, 0), thickness=2
+        )  # pylint: disable=no-member
+        cv2.polylines(
+            mask, [hull], isClosed=False, color=(0, 255), thickness=1
+        )  # pylint: disable=no-member
         return result
 
     def crop_center_window(

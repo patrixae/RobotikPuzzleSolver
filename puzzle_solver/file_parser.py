@@ -38,7 +38,9 @@ def get_edge(raw_edge: dict[str, Any], piece_id: str, hough_vertices: List[Point
     return edge
 
 
-def get_piece(raw_piece: dict[str, Any], textures_path: str = "sample_01/textures/") -> PuzzlePiece:  # type: ignore
+def get_piece(
+    raw_piece: dict[str, Any], textures_path: str = "sample_01/textures/"
+) -> PuzzlePiece:  # type: ignore
     piece_id = raw_piece["texture_path"].split("/")[-1][:-4]
     hough_vertices = [
         Point(x=vertex["x"], y=vertex["y"]) for vertex in raw_piece["geometry"]["vertices"]
@@ -70,7 +72,14 @@ def get_puzzle(file: str, textures_path: str = "sample_01/textures/") -> Puzzle:
 
 
 def get_sample_1() -> Puzzle:
-    return get_puzzle(f"{Path(__file__).parent}/../sample_data/sample_01/data.json", textures_path="sample_01/textures/")
+    return get_puzzle(
+        f"{Path(__file__).parent}/../sample_data/sample_01/data.json",
+        textures_path="sample_01/textures/",
+    )
+
 
 def get_puzzle_104() -> Puzzle:
-    return get_puzzle(f"{Path(__file__).parent}/../sample_data/puzzle_104/data.json", textures_path="puzzle_104/textures_bg/")
+    return get_puzzle(
+        f"{Path(__file__).parent}/../sample_data/puzzle_104/data.json",
+        textures_path="puzzle_104/textures_bg/",
+    )

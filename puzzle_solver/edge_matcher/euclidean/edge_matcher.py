@@ -1,5 +1,5 @@
 # mypy: disable-error-code="assignment"
-from typing import Dict, List, Tuple, Optional, TypedDict, cast, Any
+from typing import Dict, List, Tuple, Optional, TypedDict, Any
 import numpy as np
 from numpy.typing import NDArray
 from puzzle_solver.model import Edge
@@ -48,7 +48,8 @@ class MaxPointDistanceEdgeMatcher(EdgeMatcher):
         cache_key = self._create_cache_key(points1, points2)
 
         if cache_key not in self.distance_cache:
-            # Calculate distances between corresponding points (point i in points1 to point i in points2)
+            # Calculate distances between corresponding points
+            # (point i in points1 to point i in points2)
             distances = np.sqrt(np.sum((points1 - points2) ** 2, axis=1))
 
             # Use array indices as closest indices for compatibility with existing code
