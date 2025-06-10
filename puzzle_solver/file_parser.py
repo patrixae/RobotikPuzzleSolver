@@ -33,7 +33,6 @@ def get_edge(raw_edge: dict[str, Any], piece_id: str, hough_vertices: List[Point
         id_=f"{piece_id}_{raw_edge['edge_id']}",
         piece_id=piece_id,
     )
-    edge.normalize()
     return edge
 
 

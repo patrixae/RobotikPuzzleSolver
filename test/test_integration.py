@@ -11,7 +11,7 @@ from puzzle_solver.model import Puzzle, PuzzlePiece
 
 class TestIntegration(unittest.TestCase):
     def test_integration(self):
-        puzzle = get_sample_1()
+        puzzle = get_sample_1().get_normalize()
         solved_puzzle = self.solve(puzzle)
         assert_sample1(solved_puzzle)
 

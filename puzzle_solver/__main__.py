@@ -74,6 +74,8 @@ def main() -> None:
         test_data.get_puzzle() if args.mock else file_parser.get_puzzle(args.DATA)  # type: ignore
     )
 
+    puzzle = puzzle.get_normalize()
+
     edge_matcher = CompositeEdgeMatcher(args.edge_matcher, puzzle)
     edge_match_matrix = create_edge_match_matrix(edge_matcher.match, puzzle)
     piece_matcher = PieceMatcher(edge_match_matrix)

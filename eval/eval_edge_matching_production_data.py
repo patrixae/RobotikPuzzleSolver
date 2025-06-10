@@ -180,7 +180,7 @@ class EdgeMatchAlgoEval:
 
 if __name__ == "__main__":
     path_to_puzzle_json_other = f"{Path(__file__).parent}/../sample_data/sample_01/data.json"
-    parsed_puzzle = get_parsed_puzzle(path_to_puzzle_json_other)
+    parsed_puzzle = get_parsed_puzzle(path_to_puzzle_json_other).get_normalize()
     GroundTruth(parsed_puzzle)
     edge_match_algorithms: List[EdgeMatchingAlgorithm] = [
         # EdgeMatchingAlgorithm.FRECHET,
