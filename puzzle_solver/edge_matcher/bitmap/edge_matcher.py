@@ -87,6 +87,3 @@ class BitmapEdgeMatcher(EdgeMatcher):
         _, mask = cv2.threshold(gray, 20, 255, cv2.THRESH_BINARY_INV)  # pylint: disable=no-member
         edge.mask = mask.astype(np.uint8, copy=False)
         return mask.astype(np.uint8, copy=False)
-
-    def straight_edge(self) -> Edge:
-        raise NotImplementedError

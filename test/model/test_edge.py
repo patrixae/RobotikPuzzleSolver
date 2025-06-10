@@ -23,7 +23,7 @@ class TestEdge(unittest.TestCase):
             Edge(points1, "t1", piece_id="p11"),
             Edge(points2, "t2", piece_id="p11"),
         ]
-        expected = 11
+        expected = 3
         result = Edge.get_interpolating_point_count(edges)
         self.assertEqual(result, expected)
 

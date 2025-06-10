@@ -50,8 +50,10 @@ class EdgeMatchMatrix:
             self.piece_ids.add(edge1.piece_id)
             self.meta_data_by_index.append(edge1)
             for j in range(i + 1, len(edges)):
+                prob: float = 0.0
                 edge2 = edges[j]
-                prob: float = matcher(edge1.edge, edge2.edge)
+                if edge1.piece_id != edge2.piece_id:
+                    prob = matcher(edge1.edge, edge2.edge)
                 self.matrix[i][j] = prob
                 self.matrix[j][i] = prob
                 calculations += 1

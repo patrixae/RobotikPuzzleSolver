@@ -16,6 +16,7 @@ class EdgeType(Enum):
     OUTER = auto()  # This is a straight edge on the puzzle border
 
 
+# pylint: disable=too-many-instance-attributes
 class Edge:
     def __init__(
         self,
@@ -31,6 +32,7 @@ class Edge:
         self.piece_id: str = piece_id
         self.hough_vertices: Optional[List[Point]] = hough_vertices
         self.equidistant_edge: Optional[Edge] = None
+        self.edge_window: Optional[NDArray[np.uint8]] = None
 
     def draw_points(self) -> None:
         points_x = [point.x for point in self.points]
@@ -112,16 +114,19 @@ class Edge:
         return self.cumulative_lengths[-1]
 
     @staticmethod
-    def get_interpolating_point_count(edges: List["Edge"]) -> int:
+    def get_interpolating_point_count(
+        edges: List["Edge"], density_factor: float = 2.9
+    ) -> int:  # density_factor is experimental
         """Estimates a suitable interpolating point count for a given list of edges"""
         count: int = 1
         for edge in edges:
             if len(edge.get_points()) < 2:
                 continue
-            min_segment_length = np.min(edge.segment_lengths)
-            if edge.total_length == 0 or min_segment_length == 0:
+            median_segment_length = np.median(edge.segment_lengths)
+            if edge.total_length == 0 or median_segment_length == 0:
                 continue
-            count = max(count, math.ceil(edge.total_length / min_segment_length) + 1)
+            effective_segment_length = median_segment_length * density_factor
+            count = max(count, math.ceil(edge.total_length / effective_segment_length) + 1)
         return count
 
     def get_edge_with_point_count(self, count: int) -> "Edge":
@@ -201,6 +206,10 @@ class Edge:
         dx = p2.x - p1.x
         dy = p2.y - p1.y
         return (dx**2 + dy**2) ** 0.5
+
+    def get_edge_height(self, padding: float = 0) -> float:
+        max_y = max([p.y for p in self.get_points()])  # pylint: disable=consider-using-generator
+        return max_y + padding
 
     def __iter__(self) -> Iterator[Point]:
         yield from self.points
