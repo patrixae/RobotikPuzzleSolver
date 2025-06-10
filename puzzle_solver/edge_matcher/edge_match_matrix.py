@@ -53,7 +53,7 @@ class EdgeMatchMatrix:
                 prob: float = 0.0
                 edge2 = edges[j]
                 if edge1.piece_id != edge2.piece_id:
-                    prob: float = matcher(edge1.edge, edge2.edge)
+                    prob = matcher(edge1.edge, edge2.edge)
                 self.matrix[i][j] = prob
                 self.matrix[j][i] = prob
                 calculations += 1
