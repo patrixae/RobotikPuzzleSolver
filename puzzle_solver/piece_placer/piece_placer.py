@@ -1,13 +1,15 @@
 import copy
+from copy import deepcopy
 
-from puzzle_solver.model import PuzzlePiece, Point, Edge
+from puzzle_solver.model import PuzzlePiece, Point, Puzzle
 from puzzle_solver.piece_placer.placed_piece import PlacedPiece
 
 
 class PiecePlacer:
 
-    def __init__(self, original_puzzle: list[PuzzlePiece], shift_between_pieces: float = 10):
+    def __init__(self, original_puzzle: Puzzle, shift_between_pieces: float = 10):
         self.shift_between_pieces = shift_between_pieces
+        self.original_puzzle = deepcopy(original_puzzle)
         self.piece_to_middle: dict[PuzzlePiece, Point] = {
             i: i.get_middle_point() for i in original_puzzle
         }
@@ -16,11 +18,9 @@ class PiecePlacer:
         self.height: float = -1.0
 
     @staticmethod
-    def get_rotation(edge_1: Edge, edge_2: Edge) -> float:
-        point_1_1 = edge_1.points[0]
-        point_1_2 = edge_1.points[-1]
-        point_2_1 = copy.deepcopy(edge_2.points[0])
-        point_2_2 = copy.deepcopy(edge_2.points[-1])
+    def get_rotation(
+        point_1_1: Point, point_1_2: Point, point_2_1: Point, point_2_2: Point
+    ) -> float:
         shifted_point_2_2 = point_2_2 - (point_2_1 - point_1_1)
         return point_1_1.get_angle(point_1_2) - point_1_1.get_angle(shifted_point_2_2)
 
@@ -39,37 +39,37 @@ class PiecePlacer:
         ru_corner = solved_puzzle[-1][-1]
 
         self.width = (
-            (lb_corner.get_middle_point().x - lb_corner.edges[-1].points[-1].x)
+            (lb_corner.get_middle_point().x - lb_corner.lower_left_corner.x)
             + (self.result[rb_corner.id][0].x - self.result[lb_corner.id][0].x)
-            + (rb_corner.edges[1].points[-1].x - rb_corner.get_middle_point().x)
+            + (rb_corner.lower_right_corner.x - rb_corner.get_middle_point().x)
         )
 
         self.width = max(
             self.width,
             (
-                (lu_corner.get_middle_point().x - lu_corner.edges[-1].points[0].x)
+                (lu_corner.get_middle_point().x - lu_corner.upper_left_corner.x)
                 + (self.result[ru_corner.id][0].x - self.result[lu_corner.id][0].x)
-                + (ru_corner.edges[0].points[-1].x - ru_corner.get_middle_point().x)
+                + (ru_corner.upper_right_corner.x - ru_corner.get_middle_point().x)
             ),
         )
 
         self.height = (
-            (lb_corner.edges[-1].points[-1].y - lb_corner.get_middle_point().y)
+            (lb_corner.lower_left_corner.y - lb_corner.get_middle_point().y)
             + (self.result[lu_corner.id][0].y - self.result[lb_corner.id][0].y)
-            + (lu_corner.get_middle_point().y - lu_corner.edges[-1].points[0].y)
+            + (lu_corner.get_middle_point().y - lu_corner.upper_left_corner.y)
         )
 
         self.height = max(
             self.height,
             (
-                (rb_corner.edges[-1].points[-1].y - rb_corner.get_middle_point().y)
+                (rb_corner.lower_left_corner.y - rb_corner.get_middle_point().y)
                 + (self.result[ru_corner.id][0].y - self.result[rb_corner.id][0].y)
-                + (ru_corner.get_middle_point().y - ru_corner.edges[-1].points[0].y)
+                + (ru_corner.get_middle_point().y - ru_corner.upper_left_corner.y)
             ),
         )
 
     def flatten_puzzle(self, bottom_right_piece: PuzzlePiece) -> None:
-        corner_point = bottom_right_piece.edges[1].points[-1]
+        corner_point = bottom_right_piece.lower_right_corner
         middle_point = bottom_right_piece.get_middle_point()
         offset_angle = -Point(0, 0).get_angle(
             Point(
@@ -98,17 +98,27 @@ class PiecePlacer:
         x_shift, y_shift = (0.0, 0.0)
         if i == 0:  # there is only a reference piece on the left
             # implicated: j != 0
-            own_corner = puzzle_piece.edges[-1].points[-1]
+            own_corner = puzzle_piece.lower_left_corner
             reference_piece = solved_puzzle[height - i - 1][j - 1]
-            reference_corner = reference_piece.edges[1].points[-1]
-            angle = self.get_rotation(reference_piece.edges[1], puzzle_piece.edges[-1])
+            reference_corner = reference_piece.lower_right_corner
+            angle = self.get_rotation(
+                reference_piece.upper_right_corner,
+                reference_piece.lower_right_corner,
+                puzzle_piece.upper_left_corner,
+                puzzle_piece.lower_left_corner,
+            )
             x_shift = self.shift_between_pieces
         else:  # there is at least the reference piece on the bottom
             # implicated: i != 0
-            own_corner = puzzle_piece.edges[2].points[-1]
+            own_corner = puzzle_piece.lower_left_corner
             reference_piece = solved_puzzle[height - i][j]
-            reference_corner = reference_piece.edges[0].points[-1]
-            angle = self.get_rotation(reference_piece.edges[0], puzzle_piece.edges[2])
+            reference_corner = reference_piece.upper_left_corner
+            angle = self.get_rotation(
+                reference_piece.upper_left_corner,
+                reference_piece.upper_right_corner,
+                puzzle_piece.lower_left_corner,
+                puzzle_piece.lower_right_corner,
+            )
             y_shift = self.shift_between_pieces
 
         reference_middle_point = reference_piece.get_middle_point()
@@ -142,19 +152,25 @@ class PiecePlacer:
         x and y are the coordinates of the piece
         rot is the rotation of the original piece in rad
         """
+        for i, line in enumerate(solved_puzzle):
+            for j, piece in enumerate(line):
+                og_piece = self.original_puzzle.get_piece(piece.id)
+                while og_piece.rotation != piece.rotation:
+                    og_piece.rotate_edges()
+                solved_puzzle[i][j] = og_piece
         self.result = {}
         height = len(solved_puzzle)
         for i, line in enumerate(reversed(solved_puzzle)):
             for j, puzzle_piece in enumerate(line):
                 if i == 0 and j == 0:  # first piece
                     middle_point = self.piece_to_middle[puzzle_piece]
-                    left_lower_corner = puzzle_piece.edges[-1].points[-1]
+                    lower_left_corner = puzzle_piece.lower_left_corner
                     self.result[puzzle_piece.id] = (
                         Point(
-                            middle_point.x - left_lower_corner.x,
-                            middle_point.y - left_lower_corner.y,
+                            middle_point.x - lower_left_corner.x,
+                            middle_point.y - lower_left_corner.y,
                         ),
-                        0,
+                        puzzle_piece.get_rotation_in_rad(),
                     )
                 else:
                     self.align_piece((i, j, puzzle_piece), height, solved_puzzle)

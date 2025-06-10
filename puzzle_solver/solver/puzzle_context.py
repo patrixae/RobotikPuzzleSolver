@@ -140,7 +140,7 @@ class PuzzleContext:
 
         for x, row in enumerate(self.context):
             for y, piece in enumerate(row):
-                if not piece or not piece.image_data:
+                if not piece or piece.image_data is None:
                     continue
 
                 img = piece.image_data  # type: ignore
