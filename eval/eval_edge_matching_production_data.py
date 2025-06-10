@@ -1,17 +1,14 @@
 import unittest
-from collections import defaultdict
 from copy import copy
-from pathlib import Path
 from typing import Dict, List
 
 import numpy as np
 import pandas as pd
 from numpy.typing import NDArray
+from plotly.graph_objs import Figure
 
 from eval.eval_ground_truth import GroundTruth
-from puzzle_solver.edge_matcher import EdgeMatcher
-from puzzle_solver.edge_matcher.bitmap.edge_matcher import BitmapEdgeMatcher
-from puzzle_solver.edge_matcher.bitmap_image.edge_matcher import ImageBitmapEdgeMatcher
+from eval.util import save_plotly
 from puzzle_solver.edge_matcher.composite_edge_matcher import instantiate
 from puzzle_solver.edge_matcher.edge_match_algorithm import EdgeMatchingAlgorithm
 from puzzle_solver.edge_matcher.edge_match_matrix import (
@@ -20,8 +17,8 @@ from puzzle_solver.edge_matcher.edge_match_matrix import (
 )
 import plotly.graph_objects as go
 
-from puzzle_solver.model import Puzzle, Edge
-from puzzle_solver.file_parser import get_puzzle as get_parsed_puzzle, get_puzzle_104, get_sample_1
+from puzzle_solver.model import Puzzle
+from puzzle_solver.file_parser import get_puzzle_104
 
 
 class EdgeMatchAlgoEval:
@@ -99,7 +96,7 @@ class EdgeMatchAlgoEval:
             row_names.append(idx)
             data.append((sorted_row.index.tolist(), sorted_row.values.tolist()))
 
-        fig = go.Figure()
+        fig: Figure = go.Figure()
 
         for i, (columns, values) in enumerate(data):
             row_name = row_names[i]
@@ -175,7 +172,7 @@ class EdgeMatchAlgoEval:
             annotations=annotations_by_row[0],
         )
 
-        fig.write_html(f"../test_results/{edge_match_matrix.name}.html")
+        save_plotly(fig=fig, filename=edge_match_matrix.name)
         if show_fig:
             fig.show()
 
