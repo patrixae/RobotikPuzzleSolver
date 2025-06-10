@@ -168,7 +168,7 @@ class EdgeMatchAlgoEval:
 
 class TestEvaluateMatchers(unittest.TestCase):
     def test_evaluate_bitmap_image_and_euclidean_on_puzzle_104(self):
-        puzzle = get_puzzle_104()
+        puzzle = get_puzzle_104().get_normalize()
         edge_match_algorithms: List[EdgeMatchingAlgorithm] = [
             EdgeMatchingAlgorithm.BITMAP_IMAGE,
             EdgeMatchingAlgorithm.EUCLIDEAN
