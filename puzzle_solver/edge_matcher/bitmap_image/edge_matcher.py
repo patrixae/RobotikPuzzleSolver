@@ -59,7 +59,7 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         xor_result = cv2.bitwise_xor(edge1.edge_window, rotated_mask2)  # pylint: disable=no-member
 
         # Step 5: Calculate score from a cropped center window
-        cropped_xor_result = self.crop_center_window(xor_result, edge1, edge2)
+        cropped_xor_result = self.crop_center_window(xor_result, edge1, edge2)  # type: ignore
         total_pixels = cropped_xor_result.size
         mismatched_pixels = np.count_nonzero(cropped_xor_result)
         score = mismatched_pixels / total_pixels
@@ -145,14 +145,14 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
 
         return warped  # type: ignore
 
-    def _horizontal_mirror(self, points: List[Tuple[float, float]], height: int) -> NDArray:
+    def _horizontal_mirror(self, points: List[Tuple[float, float]], height: int) -> NDArray[np.int32]:
         return np.array([[x, height - y] for x, y in points], dtype=np.int32)
 
-    def _vertical_mirror(self, points: List[Tuple[float, float]], width: int) -> NDArray:
+    def _vertical_mirror(self, points: List[Tuple[float, float]], width: int) -> NDArray[np.int32]:
         return np.array([[width - x, y] for x, y in points], dtype=np.int32)
 
     def get_convex_hull(
-        self, edge1: Edge, edge2: Edge, image, y_offset: int = 0
+        self, edge1: Edge, edge2: Edge, image: NDArray, y_offset: int = 0
     ) -> NDArray[np.uint8]:
         """
         How does the Y-Offset work: The OpenCV Coordinate System starts with 0,0 at the
