@@ -72,17 +72,6 @@ class EdgeMatchAlgoEval:
             "percent_in_top10": round((counts[10] / total_rows) * 100, 2)
         }
 
-    def get_composite_values(self, emms: List[EdgeMatchMatrix]) -> EdgeMatchMatrix:
-        matrix = emms[0].matrix
-        for emm in emms[1:]:
-            matrix += emm.matrix
-        matrix: NDArray[np.float64] = matrix / len(emms)
-        composite_emm: EdgeMatchMatrix = copy(emms[0])
-        composite_emm.matrix = matrix
-        composite_emm.name = EdgeMatchingAlgorithm.MOCK.name
-        self.emms.append(composite_emm)
-        return composite_emm
-
     def plot_interactive_histogram(self, edge_match_matrix: EdgeMatchMatrix, show_fig: bool = False):
         """
         Plots an interactive histogram for each row of the given DataFrame using Plotly.
