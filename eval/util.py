@@ -45,6 +45,7 @@ def plot_placed_puzzle(
             x_list.extend([i + x_shift for i in x])
             y_list.extend([i + y_shift for i in y])
         ax.scatter(x_list, y_list, s=5)
+        ax.text(middle_point.x + x_shift, middle_point.y + y_shift, piece.id)
     # ax.invert_yaxis()
     ax.grid(True)
     ax.set_aspect("equal", adjustable="box")

@@ -20,16 +20,15 @@ from robotik_interfaces.msg import (
 )
 
 # type: ignore
-from sensor_msgs.msg import CompressedImage
+from sensor_msgs.msg import Image
 
 # type: ignore
 from std_msgs.msg import Header
 from websockets.exceptions import ConnectionClosedOK
 
 import puzzle_solver.piece_placer.placed_piece
-from puzzle_solver.file_parser import get_sample_1
 from puzzle_solver.model import Puzzle, PuzzlePiece, Point, Edge
-from puzzle_solver.piece_placer.piece_placer import PiecePlacer
+from puzzle_solver.ros.ros_util import solve
 
 
 class MainNode(Node):
@@ -49,7 +48,7 @@ class MainNode(Node):
 
         # Subscribe to piece image
         self._image_subscription = self.create_subscription(
-            CompressedImage, "/digitalization/transparent_image", self._process_image, 10
+            Image, "/digitalization/internal_input_image", self._process_image, 10
         )
 
         self._puzzle: Puzzle = Puzzle([])
@@ -89,19 +88,6 @@ class MainNode(Node):
         self._puzzle_publisher.publish(metadata)
         self.get_logger().info("Published solution")
 
-    def solve(self):
-        # TODO: replace with actual solving
-        puzzle_pieces = get_sample_1().pieces
-        solved_puzzle: list[list[PuzzlePiece]] = []
-        for i in range(5):
-            solved_puzzle.append([])
-            for j in range(7):
-                solved_puzzle[-1].append(puzzle_pieces[i * 7 + j])
-
-        piece_placer = PiecePlacer(puzzle_pieces, 8)
-        placed_pieces = piece_placer.generate_piece_positions(solved_puzzle)
-        self.send_solved_puzzle(placed_pieces, piece_placer.width, piece_placer.height)
-
     def _process_image_metadata(self, msg: PuzzlePieceMetadata):
         puzzle_id: str = msg.header.frame_id
         self.get_logger().info(f"Got Metadata: {puzzle_id}")
@@ -115,31 +101,36 @@ class MainNode(Node):
                 )
                 self.destroy_subscription(self._image_subscription)
                 self.destroy_subscription(self._metadata_subscription)
-                self.solve()
+                self.send_solved_puzzle(*solve(self._puzzle))
             return
 
         center = Point(msg.geometric_center.x, msg.geometric_center.y)
         vertices = [Point(point.x, point.y) for point in msg.vertices]
         hough_vertices = [Point(point.x, point.y) for point in msg.hough_vertices]
+        hough_vertices = [
+            hough_vertices[0:2],
+            hough_vertices[1:3],
+            hough_vertices[2:4],
+            [hough_vertices[3], hough_vertices[0]],
+        ]
         edges: list[Edge] = [
             Edge(
-                [Point(point.point_int.x, point.point_int.y)],
+                [Point(point.point_int.x, point.point_int.y) for point in edge.control_points],
                 edge.edge_id,
                 puzzle_id,
-                hough_vertices,
+                hough_vertice,
             )
-            for edge in msg.edges
-            for point in edge.control_points
+            for edge, hough_vertice in zip(msg.edges, hough_vertices)
         ]
         self._puzzle.pieces.append(PuzzlePiece(edges, puzzle_id, vertices, _middle_point=center))
 
-    def _process_image(self, msg: CompressedImage):
+    def _process_image(self, msg: Image):
         if self.pending_data:
             matching_pieces = [
-                piece for piece in self._puzzle if piece.id == self.pending_data[0].puzzle_id
+                piece for piece in self._puzzle if piece.id == self.pending_data[0][0]
             ]
             if matching_pieces:
-                matching_pieces[0].image_data = self.pending_data[0].data
+                matching_pieces[0].image_data = self.pending_data[0][1]
                 self.pending_data.pop(0)
                 self._process_image(msg)
                 return
@@ -147,7 +138,7 @@ class MainNode(Node):
         puzzle_id: str = msg.header.frame_id
         self.get_logger().info(f"Got Puzzle Image: {puzzle_id}")
 
-        img = self.cv2_bridge.compressed_imgmsg_to_cv2(msg)
+        img = self.cv2_bridge.imgmsg_to_cv2(msg)
 
         matching_pieces = [piece for piece in self._puzzle if piece.id == puzzle_id]
         if matching_pieces:
