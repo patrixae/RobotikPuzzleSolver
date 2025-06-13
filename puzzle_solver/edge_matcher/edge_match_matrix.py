@@ -6,6 +6,7 @@ from typing import Callable, cast
 import numpy as np
 from numpy.typing import NDArray
 
+from puzzle_solver.edge_matcher.bounded_sorted_list import BoundedSortedList, Quadruple
 from puzzle_solver.model import Edge, PuzzlePiece, Puzzle, EdgeType
 from puzzle_solver.model.edge_index import EdgeIndex, to_edge_index
 
@@ -30,6 +31,7 @@ class EdgeMatchMatrix:
     ):
         self.index_by_id: dict[str, int] = {}
         self.piece_ids: set[str] = set()
+        self.edges_connecting_pieces: dict[str, dict[str, list[tuple[int, int]]]] = {}
         self.meta_data_by_index: list[EdgeAttributes] = []
         self.matrix: NDArray[np.float32] = cast(
             NDArray[np.float32],
@@ -37,6 +39,7 @@ class EdgeMatchMatrix:
         )
         self.name: str = name
         self._compute_edge_matrix(matcher, edges)
+        self.frame_piece_count = len([edge for edge in edges if edge.edge.type == EdgeType.OUTER]) - 4
 
     def _compute_edge_matrix(
         self, matcher: Callable[[Edge, Edge], float], edges: list[EdgeAttributes]
@@ -56,6 +59,14 @@ class EdgeMatchMatrix:
                     prob = matcher(edge1.edge, edge2.edge)
                 self.matrix[i][j] = prob
                 self.matrix[j][i] = prob
+                self.edges_connecting_pieces \
+                    .setdefault(edge1.piece_id, {}) \
+                    .setdefault(edge2.piece_id, []) \
+                    .extend([(i,j), (j,i)])
+                self.edges_connecting_pieces \
+                    .setdefault(edge2.piece_id, {}) \
+                    .setdefault(edge1.piece_id, []) \
+                    .extend([(i,j), (j,i)])
                 calculations += 1
                 progress = (calculations / total_calculations) * 100
                 if progress - last_print >= 5:
@@ -72,6 +83,39 @@ class EdgeMatchMatrix:
 
     def exponentiate(self) -> None:
         self.matrix = np.exp(self.matrix)
+
+    def quadruple_filter(self)->None:
+        self.exponentiate()
+        self.normalize_rows()
+        pmm, piece_ids = self.to_piece_match()
+        approx_quadruples = pmm.shape[0]*4 - 2 * self.frame_piece_count - 4 # every piece in the middle is in 4 quadruples (except for edges 2 and corners 1)
+        quadruples = BoundedSortedList(lambda q: q.match_val, approx_quadruples)
+        for x1 in range(pmm.shape[0]):
+            for y1 in range(pmm.shape[0]):
+                for x2 in range(x1+1, pmm.shape[0]):
+                    for y2 in range(y1+1, pmm.shape[0]):
+                        match_val = pmm[x1][y1] + pmm[x1][y2] + pmm[x2][y1] + pmm[x2][y2]
+                        quadruples.add(Quadruple(match_val, x1, x2, y1, y2))
+        mat = np.zeros_like(pmm, dtype=np.float32)
+        for i, quad in enumerate(quadruples):
+            fact = 1 + (1 - i / len(quadruples)) * 0.1
+            mat[quad.x1][quad.y1] = fact
+            mat[quad.x2][quad.y1] = fact
+            mat[quad.x1][quad.y2] = fact
+            mat[quad.x2][quad.y2] = fact
+        self.increase_quadruples(mat, piece_ids)
+
+    def increase_quadruples(self, quads: NDArray[np.float32], id_by_index: list[str])->None:
+        for i, row in enumerate(quads):
+            for j, fact in enumerate(row):
+                id_1 = id_by_index[i]
+                id_2 = id_by_index[j]
+                indices_to_increase = indices_to_increase = [
+                    *self.edges_connecting_pieces[id_1][id_2],
+                    *self.edges_connecting_pieces[id_2][id_1],
+                ]
+                for edge_i, edge_j in indices_to_increase:
+                    self.matrix[edge_i][edge_j]*=fact
 
     def cutoff(self, k: int = 10) -> None:
         """will set but the top k to 0"""

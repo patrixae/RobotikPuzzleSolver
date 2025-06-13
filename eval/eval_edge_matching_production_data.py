@@ -41,6 +41,7 @@ class EdgeMatchAlgoEval:
             edge_matcher = instantiate(alg=edge_match_algorithm, puzzle=self.puzzle)
             emm: EdgeMatchMatrix = create_edge_match_matrix(edge_matcher=edge_matcher.match, puzzle=self.puzzle,
                                                             name=edge_match_algorithm.name)
+            emm.quadruple_filter()
             emms[edge_match_algorithm.value] = emm
         return emms
 
@@ -192,4 +193,5 @@ class TestEvaluateMatchers(unittest.TestCase):
             emm = edge_eval.emms[emm_name]
             edge_eval.plot_interactive_histogram(emm)
             actual_result = edge_eval.calculate_overall_accuracy(emm)
+            print(emm_name, actual_result)
             assert actual_result == expected_results[emm_name]
