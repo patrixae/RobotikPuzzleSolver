@@ -52,7 +52,9 @@ class EdgeMatchMatrix:
             for j in range(i + 1, len(edges)):
                 prob: float = 0.0
                 edge2 = edges[j]
-                if edge1.piece_id != edge2.piece_id:
+                if edge1.piece_id == edge2.piece_id or edge1.edge.type == edge2.edge.type:
+                    prob = 0.0
+                else:
                     prob = matcher(edge1.edge, edge2.edge)
                 self.matrix[i][j] = prob
                 self.matrix[j][i] = prob

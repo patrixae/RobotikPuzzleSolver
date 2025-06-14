@@ -1,8 +1,10 @@
+import math
 import random
 from copy import deepcopy
+from typing import List
 from puzzle_solver.model.puzzle import Puzzle
 from puzzle_solver.model.point import Point
-from puzzle_solver.model.edge import Edge
+from puzzle_solver.model.edge import Edge, EdgeType
 from puzzle_solver.model.puzzle_piece import PuzzlePiece
 from .edge_generator import generate_edge_between, generate_straight_edge_between
 
@@ -28,14 +30,15 @@ class Generator:
     def flip_y(pieces: list[PuzzlePiece]) -> list[PuzzlePiece]:
         new_pieces: list[PuzzlePiece] = []
         for piece in pieces:
-            edges = [
-                Edge(
+            edges: List[Edge] = []
+            for edge in piece.edges:
+                new_edge = Edge(
                     [Point(point.x, -point.y) for point in edge.points],
                     edge.id,
                     piece_id=piece.id,
                 )
-                for edge in piece.edges
-            ]
+                new_edge.type = edge.type
+                edges.append(new_edge)
             edges[1].points = list(reversed(edges[1].points))
             edges[3].points = list(reversed(edges[3].points))
             new_pieces.append(PuzzlePiece(edges, piece.id))
@@ -117,12 +120,75 @@ class Generator:
         result_edges.append(deepcopy(edges_v[row][col + 1]))
         result_edges.append(deepcopy(edges_h[row][col]))
         result_edges.append(deepcopy(edges_v[row][col]))
+        piece_center = get_center_of_points(*[edge.points for edge in result_edges])
         for edge in result_edges:
             edge.id = str(self.current_edge_id)
             self.current_edge_id += 1
+            edge.type = calculate_edge_type(edge.points, piece_center)
 
         return PuzzlePiece(edges=result_edges, id=str(number), vertices=[])
 
 
 def random_boolean() -> bool:
     return random.random() < 0.5
+
+
+def get_center_of_points(*point_lists: List[Point]) -> Point:
+    """Calculate the average center point of all points from any number of point lists."""
+    total_x = 0.0
+    total_y = 0.0
+    count = 0
+
+    for sublist in point_lists:
+        for point in sublist:
+            total_x += point.x
+            total_y += point.y
+            count += 1
+
+    if count == 0:
+        raise ValueError("No points provided")
+
+    return Point(total_x / count, total_y / count)
+
+
+def calculate_edge_type(points: List[Point], piece_center: Point) -> EdgeType:
+    """Determine type based on deviation from line with adaptive tolerance"""
+    if len(points) < 2:
+        return EdgeType.OUTER
+
+    start = points[0]
+    end = points[-1]
+
+    dx = end.x - start.x
+    dy = end.y - start.y
+    straight_length = math.hypot(dx, dy)
+
+    # Short circuit for very short edges
+    if straight_length < 1e-6 or len(points) < 3:
+        return EdgeType.OUTER
+
+    # Calculate maximum deviation from straight line
+    max_deviation = 0.0
+    total_deviation = 0.0
+    point_with_max_deviation = start
+
+    for p in points[1:-1]:  # Skip endpoints
+        # Calculate perpendicular distance from line
+        signed_deviation = (dy * (p.x - start.x) - dx * (p.y - start.y)) / straight_length
+
+        abs_deviation = abs(signed_deviation)
+        if abs_deviation > max_deviation:
+            max_deviation = abs_deviation
+            point_with_max_deviation = p
+        total_deviation += signed_deviation
+
+    # Adaptive tolerance based on edge length (5% of length)
+    tolerance = straight_length * 0.05
+
+    # Classification logic
+    if max_deviation < tolerance:
+        return EdgeType.OUTER
+    # if total_deviation > 0:
+    if piece_center.is_on_same_side(point_with_max_deviation, start, end):
+        return EdgeType.FEMALE
+    return EdgeType.MALE
