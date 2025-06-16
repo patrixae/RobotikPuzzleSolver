@@ -83,3 +83,19 @@ All tests in the `./test` folder can be run with:
 ```bash
 make test
 ```
+
+## Rosbag
+
+In order to use the rosbag container you need:
+
+- image: gitlab.lrz.de:5005/robotikss25/loesung/rosbag
+- volume: folder where the ros bags will be saved (rosbag/bags)
+- command: record | play
+- arguments: bag-name topics | bag-name
+
+Rosbag container could be run with:
+
+```bash
+docker run -it -v ./rosbag/bags:/ros2/bags gitlab.lrz.de:5005/robotikss25/loesung/rosbag record bag-name /test/topic1 /test/topic2
+docker run -it -v ./rosbag/bags:/ros2/bags gitlab.lrz.de:5005/robotikss25/loesung/rosbag play bag-name
+```

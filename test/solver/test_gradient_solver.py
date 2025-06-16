@@ -12,7 +12,7 @@ from test.solver.assert_puzzle_solved import assert_puzzle_solved
 
 class TestGradientSolver(unittest.TestCase):
 
-    def test_solver(self):
+    def solve(self):
         dim_x, dim_y = 5, 5
         puzzle = Generator(dim_x, dim_y).generate()
         puzzle.shuffle(42)

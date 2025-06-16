@@ -1,10 +1,7 @@
 import unittest
-from copy import copy
 from typing import Dict, List
 
-import numpy as np
 import pandas as pd
-from numpy.typing import NDArray
 from plotly.graph_objs import Figure
 
 from eval.eval_ground_truth import GroundTruth
@@ -49,7 +46,7 @@ class EdgeMatchAlgoEval:
         gt_edges = self.gt.fit_edges
         outer_edges = self.gt.outer_edges_amount
 
-        counts = {1: 0, 2: 0, 3: 0, 5: 0, 10: 0}
+        counts = {1: 0, 2: 0, 3: 0, 5: 0, 10: 0, 11: 0, 12:0, 13:0, 14:0, 20:0}
         total_rows = len(df) - outer_edges
 
         for row_label, row in df.iterrows():
@@ -59,6 +56,9 @@ class EdgeMatchAlgoEval:
             for k in counts.keys():
                 if correct_match in sorted_indices[:k]:
                     counts[k] += 1
+                elif correct_match is not None and k == 20:
+                    print(correct_match)
+                    print(f"row_label: {row_label}")
 
         return {
             "top1_count": counts[1],
@@ -192,4 +192,5 @@ class TestEvaluateMatchers(unittest.TestCase):
             emm = edge_eval.emms[emm_name]
             edge_eval.plot_interactive_histogram(emm)
             actual_result = edge_eval.calculate_overall_accuracy(emm)
+            print(emm_name, actual_result)
             assert actual_result == expected_results[emm_name]

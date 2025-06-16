@@ -58,4 +58,10 @@ docker-image:
     - if [ "$CI_COMMIT_REF_NAME" = "main" ]; then LATEST_TAG="latest"; else LATEST_TAG="dev"; fi
     - if [ -z ${CI_COMMIT_TAG+set} ]; then VERSION_TAG="$CI_COMMIT_SHORT_SHA"; else VERSION_TAG="$CI_COMMIT_TAG"; fi
     - echo "{\"auths\":{\"$CI_REGISTRY\":{\"username\":\"$CI_REGISTRY_USER\",\"password\":\"$CI_REGISTRY_PASSWORD\"}}}" > /kaniko/.docker/config.json
-    - /kaniko/executor --context $CI_PROJECT_DIR --dockerfile $CI_PROJECT_DIR/Dockerfile --destination $CI_REGISTRY_IMAGE/solution:$VERSION_TAG --destination $CI_REGISTRY_IMAGE/solution:$LATEST_TAG
+    - /kaniko/executor --context $CI_PROJECT_DIR --dockerfile $CI_PROJECT_DIR/$DOCKERFILE --destination $CI_REGISTRY_IMAGE/$NAME:$VERSION_TAG --destination $CI_REGISTRY_IMAGE/$NAME:$LATEST_TAG
+  parallel:
+    matrix:
+      - NAME: "solution"
+        DOCKERFILE: "Dockerfile"
+      - NAME: "rosbag"
+        DOCKERFILE: "Dockerfile_rosbag"
