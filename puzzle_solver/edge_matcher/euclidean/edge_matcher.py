@@ -13,7 +13,7 @@ class DistanceResult(TypedDict):
     mean_distance: float
 
 
-class EuclideanEdgeMatcher(EdgeMatcher):
+class EuclideanEdgeMatcher(EdgeMatcher):  # pylint: disable=too-many-instance-attributes
     """Edge matcher using point-to-point euclidean distance calculation"""
 
     # Distance calculation weights
@@ -108,10 +108,10 @@ class EuclideanEdgeMatcher(EdgeMatcher):
         max_weight = mean_std / (max_std + mean_std)
         mean_weight = max_std / (max_std + mean_std)
 
-        print(f"adaptive weights - max: {max_weight:.3f}, mean: {mean_weight:.3f}")
-        print(f"max_std: {max_std:.3f}, mean_std: {mean_std:.3f}")
         print(
-            f"weight change from defaults: max {max_weight - self.DEFAULT_MAX_WEIGHT:+.3f}, mean {mean_weight - self.DEFAULT_MEAN_WEIGHT:+.3f}"
+            f"weight change from defaults: "
+            f"max {max_weight - self.DEFAULT_MAX_WEIGHT:+.3f}, "
+            f"mean {mean_weight - self.DEFAULT_MEAN_WEIGHT:+.3f}"
         )
 
         return float(max_weight), float(mean_weight)
