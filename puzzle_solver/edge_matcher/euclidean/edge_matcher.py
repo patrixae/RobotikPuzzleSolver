@@ -1,5 +1,6 @@
 # mypy: disable-error-code="assignment"
-from typing import Dict, List, Tuple, Optional, TypedDict, Any
+import itertools
+from typing import Dict, List, Tuple, Optional, TypedDict
 import numpy as np
 from numpy.typing import NDArray
 from puzzle_solver.model import Edge
@@ -8,104 +9,39 @@ from ..edge_matcher import EdgeMatcher
 
 
 class DistanceResult(TypedDict):
-    distances: NDArray[np.float64]
     max_distance: float
-    closest_indices: NDArray[np.int_]
+    mean_distance: float
 
 
-class MaxPointDistanceEdgeMatcher(EdgeMatcher):
-    def __init__(self, edges: Optional[List[Edge]] = None) -> None:
+class EuclideanEdgeMatcher(EdgeMatcher):  # pylint: disable=too-many-instance-attributes
+    """Edge matcher using point-to-point euclidean distance calculation"""
+
+    # Distance calculation weights
+    DEFAULT_MAX_WEIGHT = 0.39
+    DEFAULT_MEAN_WEIGHT = 0.61
+
+    def __init__(self, edges: Optional[List[Edge]] = None, adaptive_weights: bool = True) -> None:
+        """Initialize the edge matcher"""
+        self.edges = edges
+        self.adaptive_weights = adaptive_weights
         self.array_cache: Dict[str, NDArray[np.float64]] = {}
         self.distance_cache: Dict[str, DistanceResult] = {}
-        self._last_comparison: Dict[str, Any] = {}
-        self._last_match_data = None
 
-        if edges is not None:
-            self.interpolation_point_count = Edge.get_interpolating_point_count(edges)
-            print(f"interpolation point count: {self.interpolation_point_count}")
-            self.decay_factor = self.calculate_optimal_decay_factor(edges)
+        self._interpolation_point_count: Optional[int] = None
+        self._decay_factor: Optional[float] = None
+        self._max_weight: Optional[float] = None
+        self._mean_weight: Optional[float] = None
+        self._sampling_result: Optional[List[DistanceResult]] = None
 
-            # Cache edge data
-            for edge in edges:
-                self._get_edge_array(edge)
-        else:
-            self.interpolation_point_count = 30
-            self.decay_factor = 0.5  # Default decay factor
+    def match(self, edge1: Edge, edge2: Edge) -> float:
+        """
+        Compares two edges and returns a similarity score between 0.0 (no match)
+        and 1.0 (perfect match)
+        """
+        return self._calc_similarity_score(edge1, edge2)
 
-    def _create_cache_key(self, points1: NDArray[np.float64], points2: NDArray[np.float64]) -> str:
-        """Create a stable cache key using array content hash"""
-        hash1 = hash(points1.tobytes())
-        hash2 = hash(points2.tobytes())
-        return f"{hash1}_{hash2}"
-
-    def _get_distance(
-        self,
-        points1: NDArray[np.float64],
-        points2: NDArray[np.float64],
-    ) -> DistanceResult:
-        """Calculate or retrieve cached distances between point arrays"""
-        # unique cache key
-        cache_key = self._create_cache_key(points1, points2)
-
-        if cache_key not in self.distance_cache:
-            # Calculate distances between corresponding points
-            # (point i in points1 to point i in points2)
-            distances = np.sqrt(np.sum((points1 - points2) ** 2, axis=1))
-
-            # Use array indices as closest indices for compatibility with existing code
-            closest_indices = np.arange(len(distances), dtype=int)
-
-            max_distance = float(np.max(distances))
-            self.distance_cache[cache_key] = {
-                "distances": distances,
-                "max_distance": max_distance,
-                "closest_indices": closest_indices,
-            }
-
-        return self.distance_cache[cache_key]
-
-    def calc_edge_distance(self, edge_from: Edge, edge_to: Edge) -> float:
-        """Calculates the euclidean distance between edges using cached numpy arrays"""
-        from_array = self._get_edge_array(edge_from)
-        to_array = self._get_edge_array(edge_to)
-
-        point_count = min(len(from_array), len(to_array))
-        if point_count == 0:
-            return float("inf")
-
-        result = self._get_distance(from_array[:point_count], to_array[:point_count])
-        return result["max_distance"]
-
-    def calculate_optimal_decay_factor(self, edges: List[Edge]) -> float:
-        """Calculate decay factor"""
-        male_edges = [e for e in edges if e.type == EdgeType.MALE]
-        female_edges = [e for e in edges if e.type == EdgeType.FEMALE]
-
-        if not male_edges or not female_edges:
-            return 1.0
-
-        distances = []
-        for male in male_edges[:100]:
-            for female in female_edges[:100]:
-                male_pts, female_pts, compatible = self._prepare_edges_for_comparison(male, female)
-                if compatible:
-                    result = self._get_distance(male_pts, female_pts)
-                    mean_dist = np.mean(result["distances"])
-                    distances.append(mean_dist)
-
-        if not distances:
-            return 1.0
-
-        try:
-            reference_distance = max(np.median(distances), 0.1)
-            decay = 0.5 / reference_distance
-
-            return decay
-        except (ValueError, TypeError):
-            return 1.0
-
-    def calc_similarity_score(self, edge_from: Edge, edge_to: Edge) -> float:
-        """Improved similarity calculation with outlier rejection"""
+    def _calc_similarity_score(self, edge_from: Edge, edge_to: Edge) -> float:
+        """Calculate similarity score between two edges."""
         # Prepare edges for comparison
         male_points, female_points, compatible = self._prepare_edges_for_comparison(
             edge_from, edge_to
@@ -113,114 +49,183 @@ class MaxPointDistanceEdgeMatcher(EdgeMatcher):
         if not compatible:
             return 0.0
 
-        self._last_comparison = {
-            "male_points": male_points,
-            "female_points": female_points,
-            "distances": None,
-            "max_distance": None,
-            "mean_distance": None,
-            "closest_indices": None,
-        }
-
         # Calculate point-to-point distances
         result = self._get_distance(male_points, female_points)
-        distances = result["distances"]
-        closest_indices = result["closest_indices"]
 
-        max_distance = np.max(distances)
-        mean_distance = np.mean(distances)
-        median_distance = np.median(distances)
-
-        self._last_comparison.update(
-            {
-                "distances": distances,
-                "max_distance": max_distance,
-                "mean_distance": mean_distance,
-                "closest_indices": closest_indices,
-            }
+        # Combine distance metrics
+        combined_distance = (
+            self.max_weight * result["max_distance"] + self.mean_weight * result["mean_distance"]
         )
 
-        combined_distance = 0.2 * max_distance + 0.5 * mean_distance + 0.3 * median_distance
-
-        effective_decay = self.decay_factor
-
-        # Calculate similarity score
-        similarity = np.exp(-effective_decay * combined_distance)
-
+        # Calculate similarity score using exponential decay
+        similarity = np.exp(-self.decay_factor * combined_distance)
         return similarity
 
-    def match(self, edge1: Edge, edge2: Edge) -> float:
-        """Returns the matching result for the two given edges"""
-        similarity = self.calc_similarity_score(edge1, edge2)
-        comparison_data = getattr(self, "_last_comparison", None)
-        self._last_match_data = comparison_data
-        return similarity
+    def _get_sampling_data(self) -> List[DistanceResult]:
+        """Perform edge sampling once and cache the results for reuse."""
+        if self._sampling_result is not None:
+            return self._sampling_result
 
-    def match_with_data(self, edge1: Edge, edge2: Edge) -> tuple[float, Optional[Dict[str, Any]]]:
-        """Version of match that returns both similarity and comparison data"""
-        similarity = self.match(edge1, edge2)
-        return similarity, self._last_match_data
+        if not self.edges:
+            self._sampling_result = []
+            return self._sampling_result
+
+        male_edges = [e for e in self.edges if e.type == EdgeType.MALE]
+        female_edges = [e for e in self.edges if e.type == EdgeType.FEMALE]
+
+        if not male_edges or not female_edges:
+            self._sampling_result = []
+            return self._sampling_result
+
+        distance_results = []
+
+        # Single sampling loop used by both adaptive weights and decay factor
+        edge_pairs = itertools.product(male_edges[:50], female_edges[:50])
+        for male, female in edge_pairs:
+            male_pts, female_pts, compatible = self._prepare_edges_for_comparison(male, female)
+            if compatible:
+                result = self._get_distance(male_pts, female_pts)
+                distance_results.append(result)
+
+        self._sampling_result = distance_results
+        return self._sampling_result
+
+    def _calc_adaptive_weights(self) -> Tuple[float, float]:
+        """Calculate adaptive weights using simplified scale-normalized approach."""
+        sampling_data = self._get_sampling_data()
+        max_distances = [result["max_distance"] for result in sampling_data]
+        mean_distances = [result["mean_distance"] for result in sampling_data]
+
+        # Calculate standard deviations
+        max_std = np.std(max_distances)
+        mean_std = np.std(mean_distances)
+
+        # Avoid division by zero
+        if max_std < 1e-6 or mean_std < 1e-6:
+            return self.DEFAULT_MAX_WEIGHT, self.DEFAULT_MEAN_WEIGHT
+
+        # Lower std gets higher weight
+        max_weight = mean_std / (max_std + mean_std)
+        mean_weight = max_std / (max_std + mean_std)
+
+        print(
+            f"weight change from defaults: "
+            f"max {max_weight - self.DEFAULT_MAX_WEIGHT:+.3f}, "
+            f"mean {mean_weight - self.DEFAULT_MEAN_WEIGHT:+.3f}"
+        )
+
+        return float(max_weight), float(mean_weight)
+
+    def _calc_decay_factor(self) -> float:
+        """Calculate optimal decay factor based on edge samples."""
+        sampling_data = self._get_sampling_data()
+        mean_distances = [result["mean_distance"] for result in sampling_data]
+
+        if not mean_distances:
+            return 1.0
+
+        try:
+            reference_distance = max(float(np.median(mean_distances)), 0.1)
+            return 0.5 / reference_distance
+        except (ValueError, TypeError):
+            return 1.0
+
+    def _ensure_weights_calculated(self) -> None:
+        """Ensure both weights are calculated together in a single call."""
+        if self._max_weight is None or self._mean_weight is None:
+            if self.adaptive_weights and self.edges is not None:
+                self._max_weight, self._mean_weight = self._calc_adaptive_weights()
+            else:
+                self._max_weight = self.DEFAULT_MAX_WEIGHT
+                self._mean_weight = self.DEFAULT_MEAN_WEIGHT
+
+    def _get_distance(
+        self,
+        points1: NDArray[np.float64],
+        points2: NDArray[np.float64],
+    ) -> DistanceResult:
+        """Calculate or retrieve cached distances between point arrays"""
+        cache_key = self._create_cache_key(points1, points2)
+
+        if cache_key not in self.distance_cache:
+            # Calculate point-to-point distances
+            distances = np.sqrt(np.sum((points1 - points2) ** 2, axis=1))
+
+            # Calculate and cache all metrics
+            self.distance_cache[cache_key] = {
+                "max_distance": float(np.max(distances)),
+                "mean_distance": float(np.mean(distances)),
+            }
+
+        return self.distance_cache[cache_key]
+
+    def _get_edge_array(self, edge: Edge) -> NDArray[np.float64]:
+        """Get or create cached array for an edge"""
+        if edge.id not in self.array_cache:
+            # Cache miss - create interpolated edge and cache it
+            interp_edge = edge.get_edge_with_point_count(self.interpolation_point_count)
+            self.array_cache[edge.id] = interp_edge.ndarray_points
+
+        return self.array_cache[edge.id]
 
     def _prepare_edges_for_comparison(self, edge1: Edge, edge2: Edge) -> Tuple[
         NDArray[np.float64],
         NDArray[np.float64],
         bool,
     ]:
+        """Prepare edges for comparison, ensuring correct male/female pairing"""
         if edge1.type == EdgeType.MALE and edge2.type == EdgeType.FEMALE:
             male_edge, female_edge = edge1, edge2
         elif edge2.type == EdgeType.MALE and edge1.type == EdgeType.FEMALE:
             male_edge, female_edge = edge2, edge1
         else:
+            # Incompatible edge types
             return np.array([]), np.array([]), False
-        male_points_raw = self._get_edge_array(male_edge)
-        female_points_raw = self._get_edge_array(female_edge)
 
-        male_points = self._normalize_for_matching(male_points_raw)
-        female_points = self._normalize_for_matching(female_points_raw)
-
+        male_points = self._get_edge_array(male_edge)
+        female_points = self._get_edge_array(female_edge)
         return male_points, female_points, True
 
-    def _normalize_for_matching(self, points: NDArray[np.float64]) -> NDArray[np.float64]:
-        """Normalize edge for comparison with rotation"""
-        if len(points) < 2:
-            return points
+    @staticmethod
+    def _create_cache_key(points1: NDArray[np.float64], points2: NDArray[np.float64]) -> str:
+        """Create a cache key using array content hash"""
+        hash1 = hash(points1.tobytes())
+        hash2 = hash(points2.tobytes())
+        return f"{hash1}_{hash2}"
 
-        # Convert to numpy array
-        points = np.array(points, dtype=np.float64)
+    @property
+    def interpolation_point_count(self) -> int:
+        """Get interpolation point count"""
+        if self._interpolation_point_count is None:
+            if self.edges is not None:
+                self._interpolation_point_count = Edge.get_interpolating_point_count(self.edges)
+                print(f"interpolation point count: {self._interpolation_point_count}")
+            else:
+                self._interpolation_point_count = 30
+        return self._interpolation_point_count
 
-        # Translate to origin
-        translated = points - points[0]
+    @property
+    def decay_factor(self) -> float:
+        """Get decay factor"""
+        if self._decay_factor is None:
+            if self.edges is not None:
+                self._decay_factor = self._calc_decay_factor()
+                for edge in self.edges:
+                    self._get_edge_array(edge)
+            else:
+                self._decay_factor = 0.5
+        return self._decay_factor
 
-        # Rotate to horizontal axis
-        dx = translated[-1, 0]
-        dy = translated[-1, 1]
-        angle = np.arctan2(dy, dx)
-        rotation_matrix = np.array(
-            [[np.cos(angle), -np.sin(angle)], [np.sin(angle), np.cos(angle)]], dtype=np.float64
-        )
-        rotated = np.dot(translated, rotation_matrix).astype(np.float64)
+    @property
+    def max_weight(self) -> float:
+        """Get max weight (adaptive or default)"""
+        self._ensure_weights_calculated()
+        assert self._max_weight is not None
+        return self._max_weight
 
-        normalized = rotated
-        # Ensure upward bulge
-        middle_idx = len(normalized) // 2
-        avg_y = np.mean(normalized[middle_idx - 2 : middle_idx + 2, 1])
-        if avg_y < 0:
-            normalized[:, 1] *= -1  # Flip Y-axis
-        return normalized
-
-    def _get_edge_array(self, edge: Edge) -> NDArray[np.float64]:
-        """Get or create array for an edge"""
-        # Create a unique cache key using the full edge ID
-        if edge.id not in self.array_cache:
-            # Cache miss - create interpolated edge and cache it
-            interp_edge = edge.get_edge_with_point_count(self.interpolation_point_count)
-            # Use ndarray_points cached property directly
-            self.array_cache[edge.id] = interp_edge.ndarray_points
-
-        return self.array_cache[edge.id]
-
-    def straight_edge(self) -> Edge:
-        raise NotImplementedError
-
-    def __str__(self) -> str:
-        return f"MaxPointDistanceEdgeMatcher(decay_factor={self.decay_factor:.6f})"
+    @property
+    def mean_weight(self) -> float:
+        """Get mean weight (adaptive or default)"""
+        self._ensure_weights_calculated()
+        assert self._mean_weight is not None
+        return self._mean_weight

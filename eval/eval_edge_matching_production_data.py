@@ -178,11 +178,11 @@ class TestEvaluateMatchers(unittest.TestCase):
         )
 
         expected_results = {
-            EdgeMatchingAlgorithm.EUCLIDEAN.value: {'top1_count': 303, 'top5_count': 368, 'top10_count': 371,
+            EdgeMatchingAlgorithm.EUCLIDEAN.value: {'top1_count': 311, 'top5_count': 368, 'top10_count': 372,
                                                     'total_rows': 374,
-                                                    'percent_in_top1': 81.02, 'percent_in_top2': 93.05,
+                                                    'percent_in_top1': 83.16, 'percent_in_top2': 93.85,
                                                     'percent_in_top3': 97.06,
-                                                    'percent_in_top5': 98.4, 'percent_in_top10': 99.2},
+                                                    'percent_in_top5': 98.4, 'percent_in_top10': 99.47},
             EdgeMatchingAlgorithm.BITMAP_IMAGE.value: {'top1_count': 334, 'top5_count': 374, 'top10_count': 374,
                                                        'total_rows': 374, 'percent_in_top1': 89.3,
                                                        'percent_in_top2': 96.79,
