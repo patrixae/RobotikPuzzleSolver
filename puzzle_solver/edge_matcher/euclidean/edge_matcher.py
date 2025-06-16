@@ -1,4 +1,5 @@
 # mypy: disable-error-code="assignment"
+import itertools
 from typing import Dict, List, Tuple, Optional, TypedDict
 import numpy as np
 from numpy.typing import NDArray
@@ -16,17 +17,21 @@ class EuclideanEdgeMatcher(EdgeMatcher):
     """Edge matcher using point-to-point euclidean distance calculation"""
 
     # Distance calculation weights
-    MAX_WEIGHT = 0.39
-    MEAN_WEIGHT = 0.61
+    DEFAULT_MAX_WEIGHT = 0.39
+    DEFAULT_MEAN_WEIGHT = 0.61
 
-    def __init__(self, edges: Optional[List[Edge]] = None) -> None:
+    def __init__(self, edges: Optional[List[Edge]] = None, adaptive_weights: bool = True) -> None:
         """Initialize the edge matcher"""
         self.edges = edges
+        self.adaptive_weights = adaptive_weights
         self.array_cache: Dict[str, NDArray[np.float64]] = {}
         self.distance_cache: Dict[str, DistanceResult] = {}
 
         self._interpolation_point_count: Optional[int] = None
         self._decay_factor: Optional[float] = None
+        self._max_weight: Optional[float] = None
+        self._mean_weight: Optional[float] = None
+        self._sampling_result: Optional[List[DistanceResult]] = None
 
     def match(self, edge1: Edge, edge2: Edge) -> float:
         """
@@ -49,38 +54,90 @@ class EuclideanEdgeMatcher(EdgeMatcher):
 
         # Combine distance metrics
         combined_distance = (
-            self.MAX_WEIGHT * result["max_distance"] + self.MEAN_WEIGHT * result["mean_distance"]
+            self.max_weight * result["max_distance"] + self.mean_weight * result["mean_distance"]
         )
 
         # Calculate similarity score using exponential decay
         similarity = np.exp(-self.decay_factor * combined_distance)
         return similarity
 
-    def _calc_decay_factor(self, edges: List[Edge]) -> float:
-        """Calculate optimal decay factor based on edge samples."""
-        male_edges = [e for e in edges if e.type == EdgeType.MALE]
-        female_edges = [e for e in edges if e.type == EdgeType.FEMALE]
+    def _get_sampling_data(self) -> List[DistanceResult]:
+        """Perform edge sampling once and cache the results for reuse."""
+        if self._sampling_result is not None:
+            return self._sampling_result
+
+        if not self.edges:
+            self._sampling_result = []
+            return self._sampling_result
+
+        male_edges = [e for e in self.edges if e.type == EdgeType.MALE]
+        female_edges = [e for e in self.edges if e.type == EdgeType.FEMALE]
 
         if not male_edges or not female_edges:
-            return 1.0
+            self._sampling_result = []
+            return self._sampling_result
 
-        distances = []
-        # Sample edge pairs for efficiency
-        for male in male_edges[:70]:
-            for female in female_edges[:70]:
-                male_pts, female_pts, compatible = self._prepare_edges_for_comparison(male, female)
-                if compatible:
-                    result = self._get_distance(male_pts, female_pts)
-                    distances.append(result["mean_distance"])
+        distance_results = []
 
-        if not distances:
+        # Single sampling loop used by both adaptive weights and decay factor
+        edge_pairs = itertools.product(male_edges[:50], female_edges[:50])
+        for male, female in edge_pairs:
+            male_pts, female_pts, compatible = self._prepare_edges_for_comparison(male, female)
+            if compatible:
+                result = self._get_distance(male_pts, female_pts)
+                distance_results.append(result)
+
+        self._sampling_result = distance_results
+        return self._sampling_result
+
+    def _calc_adaptive_weights(self) -> Tuple[float, float]:
+        """Calculate adaptive weights using simplified scale-normalized approach."""
+        sampling_data = self._get_sampling_data()
+        max_distances = [result["max_distance"] for result in sampling_data]
+        mean_distances = [result["mean_distance"] for result in sampling_data]
+
+        # Calculate standard deviations
+        max_std = np.std(max_distances)
+        mean_std = np.std(mean_distances)
+
+        # Avoid division by zero
+        if max_std < 1e-6 or mean_std < 1e-6:
+            return self.DEFAULT_MAX_WEIGHT, self.DEFAULT_MEAN_WEIGHT
+
+        # Lower std gets higher weight
+        max_weight = mean_std / (max_std + mean_std)
+        mean_weight = max_std / (max_std + mean_std)
+
+        print(f"adaptive weights - max: {max_weight:.3f}, mean: {mean_weight:.3f}")
+        print(f"max_std: {max_std:.3f}, mean_std: {mean_std:.3f}")
+        print(
+            f"weight change from defaults: max {max_weight - self.DEFAULT_MAX_WEIGHT:+.3f}, mean {mean_weight - self.DEFAULT_MEAN_WEIGHT:+.3f}"
+        )
+
+        return float(max_weight), float(mean_weight)
+
+    def _calc_decay_factor(self) -> float:
+        """Calculate optimal decay factor based on edge samples."""
+        sampling_data = self._get_sampling_data()
+        mean_distances = [result["mean_distance"] for result in sampling_data]
+
+        if not mean_distances:
             return 1.0
 
         try:
-            reference_distance = max(float(np.median(distances)), 0.1)
+            reference_distance = max(float(np.median(mean_distances)), 0.1)
             return 0.5 / reference_distance
         except (ValueError, TypeError):
             return 1.0
+
+    def _ensure_weights_calculated(self) -> None:
+        """Ensure both weights are calculated together in a single call."""
+        if self._max_weight is None or self._mean_weight is None:
+            if self.adaptive_weights and self.edges is not None:
+                self._max_weight, self._mean_weight = self._calc_adaptive_weights()
+            else:
+                self._max_weight = self.DEFAULT_MAX_WEIGHT
+                self._mean_weight = self.DEFAULT_MEAN_WEIGHT
 
     def _get_distance(
         self,
@@ -152,9 +209,23 @@ class EuclideanEdgeMatcher(EdgeMatcher):
         """Get decay factor"""
         if self._decay_factor is None:
             if self.edges is not None:
-                self._decay_factor = self._calc_decay_factor(self.edges)
+                self._decay_factor = self._calc_decay_factor()
                 for edge in self.edges:
                     self._get_edge_array(edge)
             else:
                 self._decay_factor = 0.5
         return self._decay_factor
+
+    @property
+    def max_weight(self) -> float:
+        """Get max weight (adaptive or default)"""
+        self._ensure_weights_calculated()
+        assert self._max_weight is not None
+        return self._max_weight
+
+    @property
+    def mean_weight(self) -> float:
+        """Get mean weight (adaptive or default)"""
+        self._ensure_weights_calculated()
+        assert self._mean_weight is not None
+        return self._mean_weight

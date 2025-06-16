@@ -1,6 +1,3 @@
-import json
-import math
-import os
 import pytest
 from puzzle_solver.model import Edge, Point
 from puzzle_solver.model.edge import EdgeType
