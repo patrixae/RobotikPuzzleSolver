@@ -35,9 +35,6 @@ class EuclideanEdgeMatcher(EdgeMatcher):
         """
         return self._calc_similarity_score(edge1, edge2)
 
-    def straight_edge(self) -> Edge:
-        raise NotImplementedError("straight_edge() not implemented")
-
     def _calc_similarity_score(self, edge_from: Edge, edge_to: Edge) -> float:
         """Calculate similarity score between two edges."""
         # Prepare edges for comparison
