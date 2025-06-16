@@ -5,13 +5,13 @@ import pytest
 from puzzle_solver.model import Edge, Point
 from puzzle_solver.model.edge import EdgeType
 from puzzle_solver.edge_matcher.euclidean.edge_matcher import (
-    MaxPointDistanceEdgeMatcher,
+    EuclideanEdgeMatcher
 )
 
 
 class TestMaxPointDistanceEdgeMatcher:
     def setup_method(self) -> None:
-        self.matcher = MaxPointDistanceEdgeMatcher()
+        self.matcher = EuclideanEdgeMatcher()
 
         # Create points for our test edges
         male_points = [
@@ -63,20 +63,29 @@ class TestMaxPointDistanceEdgeMatcher:
         assert self.matcher.match(self.straight_edge, self.female_edge) == 0
 
     def test_edge_distance_calculation(self) -> None:
-        distance = self.matcher.calc_edge_distance(self.male_edge, self.female_edge)
+        # Get prepared arrays for comparison
+        male_pts, female_pts, compatible = self.matcher._prepare_edges_for_comparison(
+            self.male_edge, self.female_edge
+        )
+        assert compatible
+        
+        distance = self.matcher._get_distance(male_pts, female_pts)
         # The maximum point distance should be positive
-        assert distance > 0
+        assert distance["max_distance"] > 0
+        assert distance["mean_distance"] > 0
 
-        # Distance to self should be 0
-        assert self.matcher.calc_edge_distance(self.male_edge, self.male_edge) == 0
+        # Test with the same edge arrays
+        distance_self = self.matcher._get_distance(male_pts, male_pts)
+        assert distance_self["max_distance"] == 0
+        assert distance_self["mean_distance"] == 0
 
     def test_edge_similarity_calculation(self)-> None:
         # For compatible edges - male and female
-        similarity = self.matcher.calc_similarity_score(self.male_edge, self.female_edge)
+        similarity = self.matcher._calc_similarity_score(self.male_edge, self.female_edge)
         assert 0 < similarity <= 1.0         
         # Same result should be returned by the match method
         assert self.matcher.match(self.male_edge, self.female_edge) == pytest.approx(similarity)
         
         # The current implementation returns 0 for same type edges (no longer 1.0)
-        assert self.matcher.calc_similarity_score(self.male_edge, self.male_edge) == 0
+        assert self.matcher._calc_similarity_score(self.male_edge, self.male_edge) == 0
 

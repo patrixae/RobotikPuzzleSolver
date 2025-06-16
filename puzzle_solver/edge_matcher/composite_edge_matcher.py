@@ -7,7 +7,7 @@ from .bitmap.edge_matcher import BitmapEdgeMatcher
 from .bitmap_image.edge_matcher import ImageBitmapEdgeMatcher
 from .frechet.edge_matcher import FrechetEdgeMatcher
 from .hausdorff.edge_matcher import HausdorffEdgeMatcher
-from .euclidean.edge_matcher import MaxPointDistanceEdgeMatcher
+from .euclidean.edge_matcher import EuclideanEdgeMatcher
 from .edge_distance.edge_matcher import EdgeDistanceEdgeMatcher
 from .mock.edge_matcher import MockEdgeMatcher
 from .edge_matcher import EdgeMatcher
@@ -29,7 +29,7 @@ def instantiate(alg: EdgeMatchingAlgorithm, puzzle: Puzzle) -> EdgeMatcher:
         case EdgeMatchingAlgorithm.HAUSDORFF:
             return HausdorffEdgeMatcher()
         case EdgeMatchingAlgorithm.EUCLIDEAN:
-            return MaxPointDistanceEdgeMatcher(puzzle.get_edges())
+            return EuclideanEdgeMatcher(puzzle.get_edges())
         case EdgeMatchingAlgorithm.EDGEDISTANCE:
             return EdgeDistanceEdgeMatcher(puzzle)
         case _:
