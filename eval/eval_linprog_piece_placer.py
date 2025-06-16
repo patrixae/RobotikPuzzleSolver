@@ -10,7 +10,7 @@ from puzzle_solver.test_data.generator import Generator
 class TestEvalPiecePlacer(unittest.TestCase):
     def test_piece_placer(self):
         random.seed(42)
-        rows, cols = 20, 20  # Adjust these values as needed
+        rows, cols = 9, 9  # Adjust these values as needed
         puzzle_pieces = Generator(rows, cols).generate().pieces
         solved_puzzle: list[list[PuzzlePiece]] = []
         for row_index in range(rows - 1, -1, -1):

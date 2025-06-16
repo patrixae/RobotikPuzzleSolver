@@ -1,4 +1,5 @@
 import math
+from copy import copy
 from dataclasses import dataclass
 from dataclasses import field
 from typing import Iterator, Literal, Optional, Any
@@ -39,6 +40,30 @@ class PuzzlePiece:  # type: ignore
     @property
     def left_edge(self) -> Edge:
         return self.edges[3]
+
+    @property
+    def upper_left_corner(self) -> Point:
+        temp = copy(self.top_edge.points[-1 if 1 <= self.rotation <= 2 else 0])
+        temp.rotate_point(self.get_middle_point(), self.get_rotation_in_rad())
+        return temp
+
+    @property
+    def upper_right_corner(self) -> Point:
+        temp = copy(self.top_edge.points[0 if 1 <= self.rotation <= 2 else -1])
+        temp.rotate_point(self.get_middle_point(), self.get_rotation_in_rad())
+        return temp
+
+    @property
+    def lower_left_corner(self) -> Point:
+        temp = copy(self.bottom_edge.points[-1 if 1 <= self.rotation <= 2 else 0])
+        temp.rotate_point(self.get_middle_point(), self.get_rotation_in_rad())
+        return temp
+
+    @property
+    def lower_right_corner(self) -> Point:
+        temp = copy(self.bottom_edge.points[0 if 1 <= self.rotation <= 2 else -1])
+        temp.rotate_point(self.get_middle_point(), self.get_rotation_in_rad())
+        return temp
 
     @property
     def is_frame(self) -> bool:
@@ -122,3 +147,6 @@ class PuzzlePiece:  # type: ignore
 
     def __hash__(self) -> int:
         return hash(self.id)
+
+    def __eq__(self, other: Any) -> bool:
+        return isinstance(other, PuzzlePiece) and other.id == self.id

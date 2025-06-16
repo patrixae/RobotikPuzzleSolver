@@ -52,3 +52,13 @@ class Puzzle:
             if piece.id == piece_id:
                 return piece
         raise PieceNotFoundError(piece_id)
+
+    def get_max_edge_height_and_length(self) -> tuple[float, float]:
+        max_edge_height: float = 0.0
+        max_edge_length: float = 0.0
+        for edge in self.get_edges():
+            edge_length = edge.get_edge_length()
+            max_edge_length = max(max_edge_length, edge_length)
+            edge_height = edge.get_edge_height()
+            max_edge_height = max(max_edge_height, edge_height)
+        return max_edge_height, max_edge_length

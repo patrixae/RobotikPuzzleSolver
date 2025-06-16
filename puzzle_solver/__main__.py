@@ -4,12 +4,14 @@ import sys
 from typing import Any
 
 from puzzle_solver import file_parser
-from puzzle_solver.model import Edge
+from puzzle_solver.edge_matcher.edge_match_matrix import (
+    create_edge_match_matrices,
+)
 from puzzle_solver.test_data import test_data
 from puzzle_solver.edge_matcher.composite_edge_matcher import CompositeEdgeMatcher
 from puzzle_solver.edge_matcher.edge_match_algorithm import EdgeMatchingAlgorithm
-from puzzle_solver.piece_matcher import PieceMatcherImpl
-from puzzle_solver.solver.bottom_up_solver import BottomUpSolver
+from puzzle_solver.piece_matcher import PieceMatcher
+from puzzle_solver.solver.backtracking.solver import Solver
 
 
 def arg_parse() -> ArgumentParser:
@@ -73,11 +75,15 @@ def main() -> None:
         test_data.get_puzzle() if args.mock else file_parser.get_puzzle(args.DATA)  # type: ignore
     )
 
-    edge_matcher = CompositeEdgeMatcher(args.edge_matcher, puzzle)
-    piece_matcher = PieceMatcherImpl(edge_matcher)
-    BottomUpSolver(
-        piece_matcher, puzzle, Edge([], "straight", "straight_piece_id")
-    )  # todo give straight edge to solver
+    normalized_puzzle = puzzle.get_normalize()
+
+    edge_matcher = CompositeEdgeMatcher([EdgeMatchingAlgorithm.BITMAP_IMAGE], normalized_puzzle)
+    frame_matrix, inner_matrix = create_edge_match_matrices(edge_matcher.match, normalized_puzzle)
+
+    piece_matcher_frame = PieceMatcher(frame_matrix, puzzle)
+    piece_matcher_inner = PieceMatcher(inner_matrix, puzzle)
+    straight_edge = piece_matcher_frame.get_straight_edge()
+    Solver(piece_matcher_frame, piece_matcher_inner, normalized_puzzle, straight_edge).solve()
 
 
 if __name__ == "__main__":

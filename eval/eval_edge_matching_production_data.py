@@ -1,12 +1,11 @@
-from copy import copy
-from pathlib import Path
+import unittest
 from typing import Dict, List
 
-import numpy as np
 import pandas as pd
-from numpy.typing import NDArray
+from plotly.graph_objs import Figure
 
 from eval.eval_ground_truth import GroundTruth
+from eval.util import save_plotly
 from puzzle_solver.edge_matcher.composite_edge_matcher import instantiate
 from puzzle_solver.edge_matcher.edge_match_algorithm import EdgeMatchingAlgorithm
 from puzzle_solver.edge_matcher.edge_match_matrix import (
@@ -16,8 +15,7 @@ from puzzle_solver.edge_matcher.edge_match_matrix import (
 import plotly.graph_objects as go
 
 from puzzle_solver.model import Puzzle
-from puzzle_solver.file_parser import get_puzzle as get_parsed_puzzle
-
+from puzzle_solver.file_parser import get_puzzle_104
 
 
 class EdgeMatchAlgoEval:
@@ -25,7 +23,7 @@ class EdgeMatchAlgoEval:
         self.gt: GroundTruth = GroundTruth(puzzle=puzzle)
         self.edge_match_algorithms: List[EdgeMatchingAlgorithm] = edge_match_algorithms
         self.puzzle: Puzzle = puzzle
-        self.emms: List[EdgeMatchMatrix] = self.get_emms()
+        self.emms: Dict[str, EdgeMatchMatrix] = self.get_emms()
 
     def get_df_from_emm(self, emm: EdgeMatchMatrix) -> pd.DataFrame:
         name_by_index = {v: k for k, v in emm.index_by_id.items()}
@@ -34,60 +32,47 @@ class EdgeMatchAlgoEval:
         df.columns = [name_by_index[i] for i in df.columns]
         return df
 
-    def get_emms(self) -> List[EdgeMatchMatrix]:
-        emms: List[EdgeMatchMatrix] = []
+    def get_emms(self) -> Dict[str, EdgeMatchMatrix]:
+        emms: Dict[str, EdgeMatchMatrix] = {}
         for edge_match_algorithm in self.edge_match_algorithms:
             edge_matcher = instantiate(alg=edge_match_algorithm, puzzle=self.puzzle)
             emm: EdgeMatchMatrix = create_edge_match_matrix(edge_matcher=edge_matcher.match, puzzle=self.puzzle,
                                                             name=edge_match_algorithm.name)
-            emms.append(emm)
+            emms[edge_match_algorithm.value] = emm
         return emms
 
     def calculate_overall_accuracy(self, emm: EdgeMatchMatrix) -> Dict[str, float]:
-        print(f"Accuracy for {emm.name}")
         df = self.get_df_from_emm(emm=emm)
-        top1_count = 0
-        top5_count = 0
-        top10_count = 0
+        gt_edges = self.gt.fit_edges
+        outer_edges = self.gt.outer_edges_amount
 
-        total_rows = len(df) - self.gt.outer_edges_amount
+        counts = {1: 0, 2: 0, 3: 0, 5: 0, 10: 0, 11: 0, 12:0, 13:0, 14:0, 20:0}
+        total_rows = len(df) - outer_edges
+
         for row_label, row in df.iterrows():
-            sorted_row = row.sort_values(ascending=False)
-            top_1 = sorted_row.head(1).index.tolist()
-            top_5 = sorted_row.head(5).index.tolist()
-            top_10 = sorted_row.head(10).index.tolist()
-            if self.gt.fit_edges.get(row_label) in top_1:
-                top1_count += 1
-            if self.gt.fit_edges.get(row_label) in top_5:
-                top5_count += 1
-            if self.gt.fit_edges.get(row_label) in top_10:
-                top10_count += 1
+            sorted_indices = row.sort_values(ascending=False).index.tolist()
+            correct_match = gt_edges.get(row_label)
 
-        percent_in_top1 = (top1_count / total_rows) * 100
-        percent_in_top5 = (top5_count / total_rows) * 100
-        percent_in_top10 = (top10_count / total_rows) * 100
+            for k in counts.keys():
+                if correct_match in sorted_indices[:k]:
+                    counts[k] += 1
+                elif correct_match is not None and k == 20:
+                    print(correct_match)
+                    print(f"row_label: {row_label}")
+
         return {
-            "top1_count": top1_count,
-            "top5_count": top5_count,
-            "top10_count": top10_count,
+            "top1_count": counts[1],
+            "top5_count": counts[5],
+            "top10_count": counts[10],
             "total_rows": total_rows,
-            "percent_in_top1": percent_in_top1,
-            "percent_in_top5": percent_in_top5,
-            "percent_in_top10": percent_in_top10
+            "percent_in_top1": round((counts[1] / total_rows) * 100, 2),
+            "percent_in_top2": round((counts[2] / total_rows) * 100, 2),
+            "percent_in_top3": round((counts[3] / total_rows) * 100, 2),
+            "percent_in_top5": round((counts[5] / total_rows) * 100, 2),
+            "percent_in_top10": round((counts[10] / total_rows) * 100, 2)
         }
 
-    def get_composite_values(self, emms: List[EdgeMatchMatrix]) -> EdgeMatchMatrix:
-        matrix = emms[0].matrix
-        for emm in emms[1:]:
-            matrix += emm.matrix
-        matrix: NDArray[np.float64] = matrix / len(emms)
-        composite_emm: EdgeMatchMatrix = copy(emms[0])
-        composite_emm.matrix = matrix
-        composite_emm.name = EdgeMatchingAlgorithm.MOCK.name
-        self.emms.append(composite_emm)
-        return composite_emm
-
-    def plot_interactive_histogram(self, edge_match_matrix: EdgeMatchMatrix):
+    def plot_interactive_histogram(self, edge_match_matrix: EdgeMatchMatrix, show_fig: bool = False):
         """
         Plots an interactive histogram for each row of the given DataFrame using Plotly.
         Dropdown allows selection of rows. Bars are annotated and have custom hover info.
@@ -100,7 +85,7 @@ class EdgeMatchAlgoEval:
             row_names.append(idx)
             data.append((sorted_row.index.tolist(), sorted_row.values.tolist()))
 
-        fig = go.Figure()
+        fig: Figure = go.Figure()
 
         for i, (columns, values) in enumerate(data):
             row_name = row_names[i]
@@ -176,23 +161,36 @@ class EdgeMatchAlgoEval:
             annotations=annotations_by_row[0],
         )
 
-        fig.show()
+        save_plotly(fig=fig, filename=edge_match_matrix.name)
+        if show_fig:
+            fig.show()
 
-if __name__ == "__main__":
-    path_to_puzzle_json_other = f"{Path(__file__).parent}/../sample_data/sample_01/data.json"
-    parsed_puzzle = get_parsed_puzzle(path_to_puzzle_json_other)
-    GroundTruth(parsed_puzzle)
-    edge_match_algorithms: List[EdgeMatchingAlgorithm] = [
-        # EdgeMatchingAlgorithm.FRECHET,
-        # EdgeMatchingAlgorithm.HAUSDORFF,
-        # EdgeMatchingAlgorithm.EDGEDISTANCE,
-        EdgeMatchingAlgorithm.EUCLIDEAN,
-        # EdgeMatchingAlgorithm.BITMAP,
-        # EdgeMatchingAlgorithm.BITMAP_IMAGE,
-    ]
-    edge_eval: EdgeMatchAlgoEval = EdgeMatchAlgoEval(
-        puzzle=parsed_puzzle, edge_match_algorithms=edge_match_algorithms
-    )
-    for emm in edge_eval.emms:
-        edge_eval.plot_interactive_histogram(emm)
-        print(edge_eval.calculate_overall_accuracy(emm))
+
+class TestEvaluateMatchers(unittest.TestCase):
+    def test_evaluate_bitmap_image_and_euclidean_on_puzzle_104(self):
+        puzzle = get_puzzle_104().get_normalize()
+        edge_match_algorithms: List[EdgeMatchingAlgorithm] = [
+            EdgeMatchingAlgorithm.BITMAP_IMAGE,
+            EdgeMatchingAlgorithm.EUCLIDEAN
+        ]
+        edge_eval: EdgeMatchAlgoEval = EdgeMatchAlgoEval(
+            puzzle=puzzle, edge_match_algorithms=edge_match_algorithms
+        )
+
+        expected_results = {
+            EdgeMatchingAlgorithm.EUCLIDEAN.value: {'top1_count': 303, 'top5_count': 368, 'top10_count': 371,
+                                                    'total_rows': 374,
+                                                    'percent_in_top1': 81.02, 'percent_in_top2': 93.05,
+                                                    'percent_in_top3': 97.06,
+                                                    'percent_in_top5': 98.4, 'percent_in_top10': 99.2},
+            EdgeMatchingAlgorithm.BITMAP_IMAGE.value: {'top1_count': 334, 'top5_count': 374, 'top10_count': 374,
+                                                       'total_rows': 374, 'percent_in_top1': 89.3,
+                                                       'percent_in_top2': 96.79,
+                                                       'percent_in_top3': 99.2, 'percent_in_top5': 100.0,
+                                                       'percent_in_top10': 100.0}}
+        for emm_name in edge_eval.emms:
+            emm = edge_eval.emms[emm_name]
+            edge_eval.plot_interactive_histogram(emm)
+            actual_result = edge_eval.calculate_overall_accuracy(emm)
+            print(emm_name, actual_result)
+            assert actual_result == expected_results[emm_name]

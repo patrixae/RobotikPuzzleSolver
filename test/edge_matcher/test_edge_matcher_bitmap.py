@@ -1,7 +1,7 @@
 import unittest
 
 from puzzle_solver.edge_matcher.bitmap.edge_matcher import BitmapEdgeMatcher
-from puzzle_solver.model import Edge, Point
+from puzzle_solver.model import Edge, Point, Puzzle
 
 
 def create_edge(coords, id_: str) -> Edge:

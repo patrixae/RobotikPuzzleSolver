@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 from typing import Any, List
 
 import cv2
@@ -33,17 +34,17 @@ def get_edge(raw_edge: dict[str, Any], piece_id: str, hough_vertices: List[Point
         id_=f"{piece_id}_{raw_edge['edge_id']}",
         piece_id=piece_id,
     )
-    edge.normalize()
     return edge
 
 
-def get_piece(raw_piece: dict[str, Any]) -> PuzzlePiece:  # type: ignore
-    # Todo: Wont work with more then 2 identifiers
+def get_piece(
+    raw_piece: dict[str, Any], textures_path: str = "sample_01/textures/"
+) -> PuzzlePiece:  # type: ignore
     piece_id = raw_piece["texture_path"].split("/")[-1][:-4]
     hough_vertices = [
         Point(x=vertex["x"], y=vertex["y"]) for vertex in raw_piece["geometry"]["vertices"]
     ]
-    image_path = f"sample_data/sample_01/images/{piece_id}.png"
+    image_path = f"{Path(__file__).parent}/../sample_data/{textures_path}{piece_id}.png"
     img = cv2.imread(image_path, cv2.IMREAD_UNCHANGED)  # pylint: disable=no-member
     return PuzzlePiece(
         id=piece_id,
@@ -57,17 +58,27 @@ def get_piece(raw_piece: dict[str, Any]) -> PuzzlePiece:  # type: ignore
     )
 
 
-def get_puzzle(file: str) -> Puzzle:
+def get_puzzle(file: str, textures_path: str = "sample_01/textures/") -> Puzzle:
     with open(file, encoding="utf-8") as f:
         raw = json.load(f)
 
         pieces: list[PuzzlePiece] = []
         for raw_piece in raw:
-            pieces.append(get_piece(raw_piece))
+            pieces.append(get_piece(raw_piece, textures_path=textures_path))
             pieces[-1].rotate_point_lists()
 
         return Puzzle(pieces)
 
 
 def get_sample_1() -> Puzzle:
-    return get_puzzle("sample_data/sample_01/data.json")
+    return get_puzzle(
+        f"{Path(__file__).parent}/../sample_data/sample_01/data.json",
+        textures_path="sample_01/textures/",
+    )
+
+
+def get_puzzle_104() -> Puzzle:
+    return get_puzzle(
+        f"{Path(__file__).parent}/../sample_data/puzzle_104/data.json",
+        textures_path="puzzle_104/textures_bg/",
+    )

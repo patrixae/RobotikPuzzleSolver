@@ -4,7 +4,6 @@ from puzzle_solver.edge_matcher.edge_match_algorithm import EdgeMatchingAlgorith
 from puzzle_solver.edge_matcher.edge_match_matrix import create_edge_match_matrices
 from puzzle_solver.model.edge import Edge
 from puzzle_solver.model.puzzle import Puzzle
-from puzzle_solver.piece_matcher.mock_piece_matcher import MockPieceMatcher
 from puzzle_solver.piece_matcher.piece_matcher import PieceMatcher
 from puzzle_solver.solver.backtracking.solver import FrameSolver
 from puzzle_solver.edge_matcher.composite_edge_matcher import CompositeEdgeMatcher
@@ -18,7 +17,7 @@ def get_setup(seed: int, dim_x: int, dim_y: int) -> tuple[PieceMatcher, Puzzle, 
     normalized_puzzle = puzzle.get_normalize()
     edge_matcher = CompositeEdgeMatcher([EdgeMatchingAlgorithm.MOCK], puzzle)
     frame_matrix, _ = create_edge_match_matrices(edge_matcher.match, normalized_puzzle)
-    piece_matcher_frame = MockPieceMatcher(frame_matrix)
+    piece_matcher_frame = PieceMatcher(frame_matrix, puzzle)
     straight_edge = piece_matcher_frame.get_straight_edge()
     return piece_matcher_frame, puzzle, straight_edge
 

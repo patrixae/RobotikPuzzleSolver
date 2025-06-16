@@ -1,25 +1,35 @@
 import os
+from typing import Any
 import matplotlib.pyplot as plot
+from matplotlib.figure import Figure as PltFigure
 import networkx as nx
-from uuid import uuid4
+
+from plotly.graph_objs import Figure
 
 from puzzle_solver.edge_matcher.edge_match_matrix import EdgeMatchMatrix
 from puzzle_solver.model import PuzzlePiece
 from puzzle_solver.piece_placer import PlacedPiece
-from puzzle_solver.solver.backtracking import backtracking
+from puzzle_solver.solver.backtracking.backtracking import Node
 
 
-def save_plot(fig, filename: str, dpi: int = 100):
+def save_plot(fig: PltFigure, filename: str, dpi: int = 100) -> None:
     base_dir = os.path.dirname(os.path.abspath(__file__))
     path = os.path.join(base_dir, f"../test_results/{filename}.png")
     os.makedirs(os.path.dirname(path), exist_ok=True)
     fig.savefig(path, bbox_inches="tight", dpi=dpi)
+
+
+def save_plotly(fig: Figure, filename: str) -> None: # type: ignore
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    path = os.path.join(base_dir, f"../test_results/{filename}.html")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    fig.write_html(path)
     print(f"File written: {path}")
 
 
 def plot_placed_puzzle(
-    placed_pieces: dict[str, PlacedPiece], pieces: list[PuzzlePiece], filename: str
-):
+        placed_pieces: dict[str, PlacedPiece], pieces: list[PuzzlePiece], filename: str
+) -> None:
     fig, ax = plot.subplots(figsize=(16, 12))
 
     for id, placed_piece in placed_pieces.items():
@@ -35,6 +45,7 @@ def plot_placed_puzzle(
             x_list.extend([i + x_shift for i in x])
             y_list.extend([i + y_shift for i in y])
         ax.scatter(x_list, y_list, s=5)
+        ax.text(middle_point.x + x_shift, middle_point.y + y_shift, piece.id)
     # ax.invert_yaxis()
     ax.grid(True)
     ax.set_aspect("equal", adjustable="box")
@@ -43,7 +54,7 @@ def plot_placed_puzzle(
     plot.close(fig)
 
 
-def plot_edge_match_heat_map(edge_match_matrix: EdgeMatchMatrix, file_name: str):
+def plot_edge_match_heat_map(edge_match_matrix: EdgeMatchMatrix, file_name: str) -> None:
     fig, ax = plot.subplots()
     matrix: list[list[float]] = edge_match_matrix.matrix.tolist()  # type: ignore
     ax.imshow(matrix)
@@ -68,7 +79,7 @@ def plot_edge_match_heat_map(edge_match_matrix: EdgeMatchMatrix, file_name: str)
             ax.text(
                 j,
                 i,
-                f".{round(float(value)*10)}",
+                f".{round(float(value) * 10)}",
                 ha="center",
                 va="center",
                 color="w",
@@ -78,12 +89,12 @@ def plot_edge_match_heat_map(edge_match_matrix: EdgeMatchMatrix, file_name: str)
     save_plot(fig, f"heatmap-{file_name}", dpi=1000)
 
 
-def plot_tree(root: backtracking.Node, filename: str = "backtracking-tree-graph"):
-    def add_nodes_edges(
-        graph: nx.DiGraph,
-        node: backtracking.Node | None,
-        edge_labels: dict[tuple[str, str], str],
-    ):
+def plot_tree(root: Node, filename: str = "backtracking-tree-graph") -> None:
+    def add_nodes_edges( #type: ignore
+            graph: nx.DiGraph,
+            node: Node | None,
+            edge_labels: dict[tuple[str, str], str],
+    )->None:
         if node is None:
             return
         node_label = f"{node.piece_id}-{node.depth}-{node.parent.piece_id if node.parent else "root"}"
