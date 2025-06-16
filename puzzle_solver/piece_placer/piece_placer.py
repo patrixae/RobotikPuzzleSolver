@@ -331,9 +331,13 @@ class LinProgPiecePlacer:
 
                 # extract corners (to connect left upper-lower and right upper-lower)
                 upper_left_corner = get_relative_coords(upper_piece, upper_piece.lower_left_corner)
-                upper_right_corner = get_relative_coords(upper_piece, upper_piece.lower_right_corner)
+                upper_right_corner = get_relative_coords(
+                    upper_piece, upper_piece.lower_right_corner
+                )
                 lower_left_corner = get_relative_coords(lower_piece, lower_piece.upper_left_corner)
-                lower_right_corner = get_relative_coords(lower_piece, lower_piece.upper_right_corner)
+                lower_right_corner = get_relative_coords(
+                    lower_piece, lower_piece.upper_right_corner
+                )
 
                 # we need to insert the constraints at the right position in the constraint matrix
                 upper_piece_offset = index_of_piece_at(i, column)
