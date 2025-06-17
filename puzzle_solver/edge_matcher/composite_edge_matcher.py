@@ -42,8 +42,62 @@ class CompositeEdgeMatcher(EdgeMatcher):
         self.edge_matcher = [instantiate(alg, puzzle) for alg in chosen_algs]
 
     def match(self, edge1: Edge, edge2: Edge) -> float:
-        res = [matcher.match(edge1, edge2) for matcher in self.edge_matcher]
-        return sum(res) / len(res)  # Replace in case a weighted approach is wanted
+        if len(self.edge_matcher) == 1:
+            return self.edge_matcher[0].match(edge1, edge2)  # return bitmap_image
 
-    def straight_edge(self) -> Edge:
-        raise NotImplementedError
+        if len(self.edge_matcher) >= 2:
+            # Get scores from both algorithms
+            bitmap_score = self.edge_matcher[0].match(edge1, edge2)
+            euclidean_score = self.edge_matcher[1].match(edge1, edge2)
+
+            # Calculate agreement between the algorithms
+            agreement = self._calculate_agreement(euclidean_score, bitmap_score)
+
+            # Adaptive weight adjustment based on agreement
+            euclidean_weight, bitmap_weight = self._get_adaptive_weights(agreement)
+
+            # Weighted combination
+            final_score = euclidean_weight * euclidean_score + bitmap_weight * bitmap_score
+
+            return final_score
+
+        return 0.0
+
+    def _calculate_agreement(self, score1: float, score2: float) -> float:
+        """
+        Calculate the agreenesss: 1.0 = perfect agreement, 0.0 = complete disagreement
+        """
+        # Handle edge cases
+        if score1 == 0 and score2 == 0:
+            return 1.0  # agreement
+
+        if score1 == 0 or score2 == 0:
+            return 0.0  # disagreement
+
+        max_score = max(score1, score2)
+        min_score = min(score1, score2)
+
+        return min_score / max_score if max_score > 0 else 0.0
+
+    def _get_adaptive_weights(self, agreement: float) -> tuple[float, float]:
+        """
+        Get adaptive weights based on algorithm agreement
+        Returns (euclidean_weight, bitmap_weight)
+        """
+        if agreement > 0.85:
+            # High agreement, can trust Euclidean
+            euclidean_weight = 0.6
+            bitmap_weight = 0.4
+
+        elif agreement < 0.5:
+            # Low agreement, trust the accurate Bitmap more
+            euclidean_weight = 0.2
+            bitmap_weight = 0.8
+
+        else:
+            # Medium agreement, use eval-based weights
+            # Eval: Euclidean 83.16%, Bitmap 89.3%
+            euclidean_weight = 0.3
+            bitmap_weight = 0.7
+
+        return euclidean_weight, bitmap_weight

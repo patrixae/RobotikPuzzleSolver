@@ -77,7 +77,9 @@ def main() -> None:
 
     normalized_puzzle = puzzle.get_normalize()
 
-    edge_matcher = CompositeEdgeMatcher([EdgeMatchingAlgorithm.BITMAP_IMAGE], normalized_puzzle)
+    edge_matcher = CompositeEdgeMatcher(
+        [EdgeMatchingAlgorithm.BITMAP_IMAGE, EdgeMatchingAlgorithm.EUCLIDEAN], normalized_puzzle
+    )
     frame_matrix, inner_matrix = create_edge_match_matrices(edge_matcher.match, normalized_puzzle)
 
     piece_matcher_frame = PieceMatcher(frame_matrix, puzzle)
