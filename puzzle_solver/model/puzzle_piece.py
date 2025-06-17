@@ -105,10 +105,10 @@ class PuzzlePiece:  # type: ignore
         if self._middle_point:
             return self._middle_point
         # from https://en.wikipedia.org/wiki/Line-line_intersection
-        corner_1 = self.edges[0].get_points()[0]
-        corner_2 = self.edges[2].get_points()[-1]
-        corner_3 = self.edges[0].get_points()[-1]
-        corner_4 = self.edges[2].get_points()[0]
+        corner_1 = self.bottom_edge.points[0]
+        corner_2 = self.top_edge.points[-1]
+        corner_3 = self.bottom_edge.points[-1]
+        corner_4 = self.top_edge.points[0]
 
         x1 = corner_1.x
         y1 = corner_1.y
