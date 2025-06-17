@@ -1,6 +1,4 @@
-import copy
 from copy import deepcopy
-
 from puzzle_solver.model import PuzzlePiece, Point, Puzzle
 from puzzle_solver.piece_placer.placed_piece import PlacedPiece
 
@@ -122,7 +120,7 @@ class PiecePlacer:
             y_shift = self.shift_between_pieces
 
         reference_middle_point = reference_piece.get_middle_point()
-        own_corner = copy.deepcopy(own_corner)
+        own_corner = deepcopy(own_corner)
         own_corner.rotate_point(middle_point, angle)
         self.result[puzzle_piece.id] = (
             Point(

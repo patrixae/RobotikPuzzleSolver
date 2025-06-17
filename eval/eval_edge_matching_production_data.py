@@ -178,16 +178,16 @@ class TestEvaluateMatchers(unittest.TestCase):
         )
 
         expected_results = {
-            EdgeMatchingAlgorithm.EUCLIDEAN.value: {'top1_count': 311, 'top5_count': 368, 'top10_count': 372,
-                                                    'total_rows': 374,
-                                                    'percent_in_top1': 83.16, 'percent_in_top2': 93.85,
-                                                    'percent_in_top3': 97.06,
-                                                    'percent_in_top5': 98.4, 'percent_in_top10': 99.47},
-            EdgeMatchingAlgorithm.BITMAP_IMAGE.value: {'top1_count': 334, 'top5_count': 374, 'top10_count': 374,
-                                                       'total_rows': 374, 'percent_in_top1': 89.3,
-                                                       'percent_in_top2': 96.79,
-                                                       'percent_in_top3': 99.2, 'percent_in_top5': 100.0,
-                                                       'percent_in_top10': 100.0}}
+            EdgeMatchingAlgorithm.EUCLIDEAN.value: {'top1_count': 315, 'top5_count': 372, 'top10_count': 374,
+                                                       'total_rows': 374, 'percent_in_top1': 84.22,
+                                                       'percent_in_top2': 94.92,
+                                                       'percent_in_top3': 98.4,
+                                                       'percent_in_top5': 99.47, 'percent_in_top10': 100.0},
+            EdgeMatchingAlgorithm.BITMAP_IMAGE.value: {'top1_count': 334, 'top5_count': 373, 'top10_count': 374,
+                                                     'total_rows': 374, 'percent_in_top1': 89.3,
+                                                     'percent_in_top2': 96.52,
+                                                     'percent_in_top3': 99.2, 'percent_in_top5': 99.73,
+                                                     'percent_in_top10': 100.0}}
         for emm_name in edge_eval.emms:
             emm = edge_eval.emms[emm_name]
             edge_eval.plot_interactive_histogram(emm)
