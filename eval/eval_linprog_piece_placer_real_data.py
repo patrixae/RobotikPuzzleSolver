@@ -3,7 +3,7 @@ import unittest
 from eval.util import plot_placed_puzzle
 from puzzle_solver.file_parser import get_sample_1
 from puzzle_solver.model import PuzzlePiece
-from puzzle_solver.piece_placer.piece_placer import LinProgPiecePlacer
+from puzzle_solver.piece_placer.lin_alg import LinProgPiecePlacer
 
 
 class TestEvalPiecePlacerRealData(unittest.TestCase):
