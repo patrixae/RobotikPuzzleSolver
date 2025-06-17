@@ -21,6 +21,7 @@ def get_relative_coords(piece: PuzzlePiece, point: Point) -> Point:
     return point - piece.get_middle_point()
 
 
+# pylint: disable=too-many-instance-attributes
 class LinProgPiecePlacer:
     def __init__(self, pieces: list[PuzzlePiece]):
         self.unsorted_pieces = pieces
@@ -31,6 +32,9 @@ class LinProgPiecePlacer:
 
         self.puzzle_row_count = 0
         self.puzzle_column_count = 0
+
+        self.width: float = -1.0
+        self.height: float = -1.0
 
     @staticmethod
     def horizontal_minimal_distance_constraint(
@@ -213,18 +217,22 @@ class LinProgPiecePlacer:
         """
 
         # minimizes horizontal distance between two corners
-        hor_constraint_a, hor_constraint_b, hor_epsilon = (
-            LinProgPiecePlacer.horizontal_minimal_distance_constraint(corner_a, corner_b)
-        )
+        (
+            hor_constraint_a,
+            hor_constraint_b,
+            hor_epsilon,
+        ) = LinProgPiecePlacer.horizontal_minimal_distance_constraint(corner_a, corner_b)
         self.next_constraint_row()
         self.insert_into_constraint_row(piece_a_offset, hor_constraint_a)
         self.insert_into_constraint_row(piece_b_offset, hor_constraint_b)
         self.set_constraint_row_epsilon(hor_epsilon)
 
         # minimizes vertical distance between two corners
-        ver_constraint_a, ver_constraint_b, ver_epsilon = (
-            LinProgPiecePlacer.vertical_minimal_distance_constraint(corner_a, corner_b)
-        )
+        (
+            ver_constraint_a,
+            ver_constraint_b,
+            ver_epsilon,
+        ) = LinProgPiecePlacer.vertical_minimal_distance_constraint(corner_a, corner_b)
         self.next_constraint_row()
         self.insert_into_constraint_row(piece_a_offset, ver_constraint_a)
         self.insert_into_constraint_row(piece_b_offset, ver_constraint_b)
@@ -243,16 +251,18 @@ class LinProgPiecePlacer:
         upper_left_corner = get_relative_coords(piece, piece.upper_left_corner)
         lower_left_corner = get_relative_coords(piece, piece.lower_left_corner)
 
-        constraint_upper_corner, epsilon_upper_corner = (
-            LinProgPiecePlacer.align_with_vertical_axis_constraint(upper_left_corner)
-        )
+        (
+            constraint_upper_corner,
+            epsilon_upper_corner,
+        ) = LinProgPiecePlacer.align_with_vertical_axis_constraint(upper_left_corner)
         self.next_constraint_row()
         self.insert_into_constraint_row(piece_offset, constraint_upper_corner)
         self.set_constraint_row_epsilon(epsilon_upper_corner)
 
-        constraint_lower_corner, epsilon_lower_corner = (
-            LinProgPiecePlacer.align_with_vertical_axis_constraint(lower_left_corner)
-        )
+        (
+            constraint_lower_corner,
+            epsilon_lower_corner,
+        ) = LinProgPiecePlacer.align_with_vertical_axis_constraint(lower_left_corner)
         self.next_constraint_row()
         self.insert_into_constraint_row(piece_offset, constraint_lower_corner)
         self.set_constraint_row_epsilon(epsilon_lower_corner)
@@ -270,16 +280,18 @@ class LinProgPiecePlacer:
         left_bottom_corner = get_relative_coords(piece, piece.lower_left_corner)
         right_bottom_corner = get_relative_coords(piece, piece.lower_right_corner)
 
-        constraint_left_corner, epsilon_left_corner = (
-            LinProgPiecePlacer.align_with_horizontal_axis_constraint(left_bottom_corner)
-        )
+        (
+            constraint_left_corner,
+            epsilon_left_corner,
+        ) = LinProgPiecePlacer.align_with_horizontal_axis_constraint(left_bottom_corner)
         self.next_constraint_row()
         self.insert_into_constraint_row(piece_offset, constraint_left_corner)
         self.set_constraint_row_epsilon(epsilon_left_corner)
 
-        constraint_right_corner, epsilon_right_corner = (
-            LinProgPiecePlacer.align_with_horizontal_axis_constraint(right_bottom_corner)
-        )
+        (
+            constraint_right_corner,
+            epsilon_right_corner,
+        ) = LinProgPiecePlacer.align_with_horizontal_axis_constraint(right_bottom_corner)
         self.next_constraint_row()
         self.insert_into_constraint_row(piece_offset, constraint_right_corner)
         self.set_constraint_row_epsilon(epsilon_right_corner)
@@ -298,7 +310,6 @@ class LinProgPiecePlacer:
         # step through rows and add horizontal constraints
         for row in range(self.puzzle_row_count):
             for i in range(self.puzzle_column_count - 1):
-
                 # neighboring pieces (horizontal)
                 left_piece = solved_puzzle[row][i]
                 right_piece = solved_puzzle[row][i + 1]
@@ -323,7 +334,6 @@ class LinProgPiecePlacer:
         # step through columns and add vertical constraints
         for column in range(self.puzzle_column_count):
             for i in range(self.puzzle_row_count - 1):
-
                 # neighboring pieces (vertical)
                 upper_piece = solved_puzzle[i][column]
                 lower_piece = solved_puzzle[i + 1][column]
@@ -385,6 +395,8 @@ class LinProgPiecePlacer:
 
                 self.result[piece.id] = PlacedPiece(x, y, angle)
 
+        # calculate width and height
+        self.calculation_dimension(solved_puzzle)
         return self.result
 
     def new_constraint_matrix(self) -> None:
@@ -404,3 +416,40 @@ class LinProgPiecePlacer:
         self.constraint_matrix = np.zeros((constraint_count, param_count))
         self.epsilon_vector = np.zeros(constraint_count)
         self.current_constraint_row = -1
+
+    # pylint: disable=R0801
+    def calculation_dimension(self, solved_puzzle: list[list[PuzzlePiece]]) -> None:
+        lb_corner = solved_puzzle[0][0]
+        rb_corner = solved_puzzle[0][-1]
+        lu_corner = solved_puzzle[-1][0]
+        ru_corner = solved_puzzle[-1][-1]
+
+        self.width = (
+            (lb_corner.get_middle_point().x - lb_corner.lower_left_corner.x)
+            + (self.result[rb_corner.id].x - self.result[lb_corner.id].x)
+            + (rb_corner.lower_right_corner.x - rb_corner.get_middle_point().x)
+        )
+
+        self.width = max(
+            self.width,
+            (
+                (lu_corner.get_middle_point().x - lu_corner.upper_left_corner.x)
+                + (self.result[ru_corner.id].x - self.result[lu_corner.id].x)
+                + (ru_corner.upper_right_corner.x - ru_corner.get_middle_point().x)
+            ),
+        )
+
+        self.height = (
+            (lb_corner.lower_left_corner.y - lb_corner.get_middle_point().y)
+            + (self.result[lu_corner.id].y - self.result[lb_corner.id].y)
+            + (lu_corner.get_middle_point().y - lu_corner.upper_left_corner.y)
+        )
+
+        self.height = max(
+            self.height,
+            (
+                (rb_corner.lower_left_corner.y - rb_corner.get_middle_point().y)
+                + (self.result[ru_corner.id].y - self.result[rb_corner.id].y)
+                + (ru_corner.get_middle_point().y - ru_corner.upper_left_corner.y)
+            ),
+        )

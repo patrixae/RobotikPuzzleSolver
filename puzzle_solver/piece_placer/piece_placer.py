@@ -4,7 +4,6 @@ from puzzle_solver.piece_placer.placed_piece import PlacedPiece
 
 
 class PiecePlacer:
-
     def __init__(self, original_puzzle: Puzzle, shift_between_pieces: float = 10):
         self.shift_between_pieces = shift_between_pieces
         self.original_puzzle = deepcopy(original_puzzle)
