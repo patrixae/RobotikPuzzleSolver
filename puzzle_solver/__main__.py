@@ -71,12 +71,14 @@ def main() -> None:
         parser.print_help()
         sys.exit(-1)
 
-    puzzle = test_data.get_puzzle() if args.mock else file_parser.get_puzzle_104()  # type: ignore
+    puzzle = (
+        test_data.get_puzzle() if args.mock else file_parser.get_puzzle(args.DATA)  # type: ignore
+    )
 
     normalized_puzzle = puzzle.get_normalize()
 
     edge_matcher = CompositeEdgeMatcher(
-        [EdgeMatchingAlgorithm.EUCLIDEAN, EdgeMatchingAlgorithm.BITMAP_IMAGE], normalized_puzzle
+        [EdgeMatchingAlgorithm.BITMAP_IMAGE, EdgeMatchingAlgorithm.EUCLIDEAN], normalized_puzzle
     )
     frame_matrix, inner_matrix = create_edge_match_matrices(edge_matcher.match, normalized_puzzle)
 

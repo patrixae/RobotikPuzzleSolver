@@ -42,20 +42,26 @@ class CompositeEdgeMatcher(EdgeMatcher):
         self.edge_matcher = [instantiate(alg, puzzle) for alg in chosen_algs]
 
     def match(self, edge1: Edge, edge2: Edge) -> float:
-        # Get scores from both algorithms
-        euclidean_score = self.edge_matcher[0].match(edge1, edge2)
-        bitmap_score = self.edge_matcher[1].match(edge1, edge2)
+        if len(self.edge_matcher) == 1:
+            return self.edge_matcher[0].match(edge1, edge2)  # return bitmap_image
 
-        # Calculate agreement between the algorithms
-        agreement = self._calculate_agreement(euclidean_score, bitmap_score)
+        if len(self.edge_matcher) >= 2:
+            # Get scores from both algorithms
+            bitmap_score = self.edge_matcher[0].match(edge1, edge2)
+            euclidean_score = self.edge_matcher[1].match(edge1, edge2)
 
-        # Adaptive weight adjustment based on agreement
-        euclidean_weight, bitmap_weight = self._get_adaptive_weights(agreement)
+            # Calculate agreement between the algorithms
+            agreement = self._calculate_agreement(euclidean_score, bitmap_score)
 
-        # Weighted combination
-        final_score = euclidean_weight * euclidean_score + bitmap_weight * bitmap_score
+            # Adaptive weight adjustment based on agreement
+            euclidean_weight, bitmap_weight = self._get_adaptive_weights(agreement)
 
-        return final_score
+            # Weighted combination
+            final_score = euclidean_weight * euclidean_score + bitmap_weight * bitmap_score
+
+            return final_score
+
+        return 0.0
 
     def _calculate_agreement(self, score1: float, score2: float) -> float:
         """
