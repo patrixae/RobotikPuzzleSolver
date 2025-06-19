@@ -1,7 +1,7 @@
 # pylint: disable=duplicate-code
 
 from puzzle_solver.model import Puzzle, PuzzlePiece, Edge
-from puzzle_solver.piece_matcher import PieceContext, PieceMatcher
+from puzzle_solver.piece_matcher import PieceMatcher
 from puzzle_solver.solver.backtracking import backtracking
 from puzzle_solver.solver.backtracking.base_solver import BaseSolver
 from puzzle_solver.solver.puzzle_context import PuzzleContext

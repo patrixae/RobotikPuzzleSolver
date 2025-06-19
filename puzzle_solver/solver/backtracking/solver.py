@@ -1,8 +1,6 @@
 import os
 from pathlib import Path
 import pickle
-from typing import Optional
-from eval.util import plot_tree
 from puzzle_solver.model import Puzzle, PuzzlePiece, Edge
 from puzzle_solver.piece_matcher import PieceMatcher
 from puzzle_solver.solver.backtracking.frame_solver import FrameSolver
@@ -42,21 +40,14 @@ class Solver:
         if self.use_frame_cache:
             return
         f = FrameSolver(self.frame_piece_matcher, self.puzzle, self.ctx, self.straight_edge)
-        try:
-            f.solve()
-            self.store_ctx()
-        finally:
-            plot_tree(f.root, filename="frame_tree")
+        f.solve()
+        self.store_ctx()
 
     def solve_inner(self) -> None:
         i = InnerSolver(self.inner_piece_matcher, self.puzzle, self.ctx, self.straight_edge)
-        try:
-            i.solve()
-        finally:
-            plot_tree(i.root, filename="inner_tree")
+        i.solve()
 
     def solve(self) -> list[list[PuzzlePiece]]:
-        i: Optional[InnerSolver] = None
         try:
             self.solve_frame()
             self.solve_inner()

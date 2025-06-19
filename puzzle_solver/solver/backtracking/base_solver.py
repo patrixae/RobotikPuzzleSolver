@@ -22,7 +22,6 @@ class BaseSolver(ABC):
     @abstractmethod
     def solved(self, _depth: int = 0) -> bool:
         """check weather or not the puzzle has been solved"""
-        ...
 
     @abstractmethod
     def step(self, node: backtracking.Node) -> None:
@@ -32,7 +31,6 @@ class BaseSolver(ABC):
         Raises:
             NoSolutionError: the puzzle cannot be solved in the current context.
         """
-        ...
 
     def reset(self) -> None:
         """called when the backtracking is initiated"""
@@ -46,36 +44,36 @@ class BaseSolver(ABC):
         node: backtracking.Node = initial_node
         while node is not None and not self.solved(node.depth):
             try:
-                self.set_context(node.get_ancestry())
-                end_node = self.solve_path(node)
+                self._set_context(node.get_ancestry())
+                end_node = self._solve_path(node)
                 tree_base = end_node.get_ancestry()[-7]  # solve the complete tree with height 7
-                self.solve_tree(tree_base)
-                base_of_best_path = self.find_best_path(tree_base, end_node)
-                self.set_context(base_of_best_path.get_ancestry())
-                self.visualize()
+                self._solve_tree(tree_base)
+                base_of_best_path = self.__find_best_path(tree_base, end_node)
+                self._set_context(base_of_best_path.get_ancestry())
+                self._visualize()
                 break  # found solution
             except NoSolutionError as e:
-                self.invalidate_node(e.node)
+                self._invalidate_node(e.node)
             node = backtracking.find_best(self.root)  # type: ignore
             if node == initial_node and all(child is None for child in node.children):
                 raise NoSolutionError(node)
 
-    def solve_tree(self, base: backtracking.Node) -> None:
+    def _solve_tree(self, base: backtracking.Node) -> None:
         try:
-            self.set_context(base.get_ancestry())
+            self._set_context(base.get_ancestry())
             if self.solved(base.depth):
                 return
-            self.visualize()
-            matches = self.get_matches()
-            self.add_nodes(base, matches)
+            self._visualize()
+            matches = self._get_matches()
+            self._add_nodes(base, matches)
             for child in base.children:
                 if child is not None:
-                    self.solve_tree(child)
+                    self._solve_tree(child)
         except NoSolutionError:
             # do nothing end of this path has been found
             pass
 
-    def find_best_path(
+    def __find_best_path(
         self, base: backtracking.Node, end_node: backtracking.Node
     ) -> backtracking.Node:
         best_probability: float = 0.0
@@ -101,15 +99,15 @@ class BaseSolver(ABC):
         assert best_node is not None
         return best_node
 
-    def solve_path(self, node: backtracking.Node) -> backtracking.Node:
+    def _solve_path(self, node: backtracking.Node) -> backtracking.Node:
         """
         Returns:
             the final node in the solve path
         """
         current_node = node
         while not self.solved(current_node.depth):
-            possible_matches = self.get_matches()
-            self.add_nodes(current_node, possible_matches)
+            possible_matches = self._get_matches()
+            self._add_nodes(current_node, possible_matches)
             children = [
                 (i, child) for i, child in enumerate(current_node.children) if child is not None
             ]
@@ -118,25 +116,25 @@ class BaseSolver(ABC):
                 raise NoSolutionError(current_node)
 
             _, next_node = max(children, key=lambda x: x[1].probability)
-            self.append_node(next_node)
+            self._append_node(next_node)
             current_node = next_node
-            self.visualize()
+            self._visualize()
         return current_node
 
-    def get_matches(self) -> list[PieceMatchResult]:
+    def _get_matches(self) -> list[PieceMatchResult]:
         piece_context = self.get_context()
         possible_matches = self.piece_matcher.match_piece(piece_context)
-        return self.clean_matches(possible_matches)
+        return self._clean_matches(possible_matches)
 
-    def invalidate_node(self, node: backtracking.Node) -> None:
+    def _invalidate_node(self, node: backtracking.Node) -> None:
         if node.parent is None:
             return
         node_idx = node.parent.children.index(node)
         node.parent.children[node_idx] = None
         if all(child is None for child in node.children):
-            self.invalidate_node(node.parent)
+            self._invalidate_node(node.parent)
 
-    def clean_matches(self, matches: list[PieceMatchResult]) -> list[PieceMatchResult]:
+    def _clean_matches(self, matches: list[PieceMatchResult]) -> list[PieceMatchResult]:
         """Filter matches"""
         # OPTIMIZATION: add this to the mock piece matcher
         # currently the piece matcher does not know which pieces are already placed
@@ -145,24 +143,24 @@ class BaseSolver(ABC):
         placed = self.ctx.contained_pieces()
         return [m for m in matches if m.probability > 0.25 and m.id not in placed]
 
-    def append_node(self, node: backtracking.Node) -> None:
+    def _append_node(self, node: backtracking.Node) -> None:
         piece = deepcopy(self.puzzle.get_piece(node.piece_id))
         piece.rotate_n_times(node.orientation)
         self.ctx.set_piece_at(piece, self.x, self.y)
         self.step(node)
 
-    def visualize(self) -> None:
+    def _visualize(self) -> None:
         if os.getenv("SOLVER_DEBUG", None):
             self.ctx.draw()
         self.ctx.pretty_print_2d()
 
-    def set_context(self, ancestry: list[backtracking.Node]) -> None:
+    def _set_context(self, ancestry: list[backtracking.Node]) -> None:
         self.reset()
         self.ctx.clear()
         for node in ancestry:
-            self.append_node(node)
+            self._append_node(node)
 
-    def add_nodes(self, node: backtracking.Node, possible_matches: list[PieceMatchResult]) -> None:
+    def _add_nodes(self, node: backtracking.Node, possible_matches: list[PieceMatchResult]) -> None:
         # min_prob = min(probability.probability for probability in possible_matches)
         # max_prob = max(probability.probability for probability in possible_matches)
         # prob_diff = max_prob - min_prob
