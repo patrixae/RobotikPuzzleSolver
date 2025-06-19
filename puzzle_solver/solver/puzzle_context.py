@@ -1,4 +1,5 @@
 # pylint: disable=no-member
+# pylint: disable=too-many-instance-attributes
 
 import math
 from typing import Optional, cast
@@ -33,12 +34,12 @@ class PuzzleContext:
             [None for _ in range(self.max_side_length)] for _ in range(self.max_side_length)
         ]
         plt.ion()  # type: ignore
-        self.fig, self.axs = plt.subplots(
+        self._fig, self._axs = plt.subplots(
             self.max_side_length, self.max_side_length
         )  # type: ignore
-        self.fig.subplots_adjust(left=0, right=0.5, top=0.7, bottom=0, wspace=0, hspace=0)
+        self._fig.subplots_adjust(left=0, right=0.5, top=0.7, bottom=0, wspace=0, hspace=0)
 
-        for axs in self.axs:
+        for axs in self._axs:
             for axe in axs:
                 axe.axis("off")
         plt.show()  # type: ignore
@@ -163,13 +164,13 @@ class PuzzleContext:
                     img = cv2.rotate(img, cv2.ROTATE_90_CLOCKWISE)  # type: ignore
 
                 self.images.append(
-                    self.axs[self.max_side_length - 1 - x][y].imshow(img)
+                    self._axs[self.max_side_length - 1 - x][y].imshow(img)
                 )  # type: ignore
-        self.fig.canvas.draw()  # type: ignore
-        self.fig.canvas.flush_events()  # type: ignore
+        self._fig.canvas.draw()  # type: ignore
+        self._fig.canvas.flush_events()  # type: ignore
 
     def store_image(self) -> None:
         path = Path(__file__).parent / Path("../../test_results/context_solved_puzzle_vis.png")
         path.parent.mkdir(exist_ok=True)
-        self.fig.savefig(path, dpi=1400, bbox_inches="tight", pad_inches=0)
+        self._fig.savefig(path, dpi=1400, bbox_inches="tight", pad_inches=0)
         print(f"File saved: {path}")
