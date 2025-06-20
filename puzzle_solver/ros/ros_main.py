@@ -20,7 +20,7 @@ from robotik_interfaces.msg import (
 )
 
 # type: ignore
-from sensor_msgs.msg import Image
+from sensor_msgs.msg import CompressedImage
 
 # type: ignore
 from std_msgs.msg import Header
@@ -48,7 +48,7 @@ class MainNode(Node):
 
         # Subscribe to piece image
         self._image_subscription = self.create_subscription(
-            Image, "/digitalization/internal_input_image", self._process_image, 10
+            CompressedImage, "/digitalization/original_image", self._process_image, 10
         )
 
         self._puzzle: Puzzle = Puzzle([])
@@ -124,7 +124,7 @@ class MainNode(Node):
         ]
         self._puzzle.pieces.append(PuzzlePiece(edges, puzzle_id, vertices, _middle_point=center))
 
-    def _process_image(self, msg: Image):
+    def _process_image(self, msg: CompressedImage):
         if self.pending_data:
             matching_pieces = [
                 piece for piece in self._puzzle if piece.id == self.pending_data[0][0]
@@ -138,7 +138,7 @@ class MainNode(Node):
         puzzle_id: str = msg.header.frame_id
         self.get_logger().info(f"Got Puzzle Image: {puzzle_id}")
 
-        img = self.cv2_bridge.imgmsg_to_cv2(msg)
+        img = self.cv2_bridge.compressed_imgmsg_to_cv2(msg)
 
         matching_pieces = [piece for piece in self._puzzle if piece.id == puzzle_id]
         if matching_pieces:
