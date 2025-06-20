@@ -33,9 +33,6 @@ class LinProgPiecePlacer:
         self.puzzle_row_count = 0
         self.puzzle_column_count = 0
 
-        self.width: float = -1.0
-        self.height: float = -1.0
-
     @staticmethod
     def horizontal_minimal_distance_constraint(
         a: Point, b: Point
@@ -395,8 +392,6 @@ class LinProgPiecePlacer:
 
                 self.result[piece.id] = PlacedPiece(x, y, angle)
 
-        # calculate width and height
-        self.calculation_dimension(solved_puzzle)
         return self.result
 
     def new_constraint_matrix(self) -> None:
@@ -416,40 +411,3 @@ class LinProgPiecePlacer:
         self.constraint_matrix = np.zeros((constraint_count, param_count))
         self.epsilon_vector = np.zeros(constraint_count)
         self.current_constraint_row = -1
-
-    # pylint: disable=R0801
-    def calculation_dimension(self, solved_puzzle: list[list[PuzzlePiece]]) -> None:
-        lb_corner = solved_puzzle[0][0]
-        rb_corner = solved_puzzle[0][-1]
-        lu_corner = solved_puzzle[-1][0]
-        ru_corner = solved_puzzle[-1][-1]
-
-        self.width = (
-            (lb_corner.get_middle_point().x - lb_corner.lower_left_corner.x)
-            + (self.result[rb_corner.id].x - self.result[lb_corner.id].x)
-            + (rb_corner.lower_right_corner.x - rb_corner.get_middle_point().x)
-        )
-
-        self.width = max(
-            self.width,
-            (
-                (lu_corner.get_middle_point().x - lu_corner.upper_left_corner.x)
-                + (self.result[ru_corner.id].x - self.result[lu_corner.id].x)
-                + (ru_corner.upper_right_corner.x - ru_corner.get_middle_point().x)
-            ),
-        )
-
-        self.height = (
-            (lb_corner.lower_left_corner.y - lb_corner.get_middle_point().y)
-            + (self.result[lu_corner.id].y - self.result[lb_corner.id].y)
-            + (lu_corner.get_middle_point().y - lu_corner.upper_left_corner.y)
-        )
-
-        self.height = max(
-            self.height,
-            (
-                (rb_corner.lower_left_corner.y - rb_corner.get_middle_point().y)
-                + (self.result[ru_corner.id].y - self.result[rb_corner.id].y)
-                + (ru_corner.get_middle_point().y - ru_corner.upper_left_corner.y)
-            ),
-        )

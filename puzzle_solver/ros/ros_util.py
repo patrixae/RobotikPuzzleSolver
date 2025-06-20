@@ -12,6 +12,7 @@ from puzzle_solver.piece_matcher import PieceMatcher
 from puzzle_solver.piece_placer import PlacedPiece
 from puzzle_solver.piece_placer.lin_alg import LinProgPiecePlacer
 from puzzle_solver.piece_placer.piece_placer import PiecePlacer
+from puzzle_solver.piece_placer.calc_dimension import calculation_dimension
 from puzzle_solver.solver.backtracking.solver import Solver
 
 
@@ -47,4 +48,6 @@ def solve(puzzle: Puzzle) -> tuple[dict[str, PlacedPiece], float, float]:
         piece_placer = LinProgPiecePlacer(original_puzzle.pieces)
 
     placed_pieces = piece_placer.generate_piece_positions(solved_puzzle)
-    return placed_pieces, piece_placer.width, piece_placer.height
+    width, height = calculation_dimension(solved_puzzle, placed_pieces)
+
+    return placed_pieces, width, height
