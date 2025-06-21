@@ -83,8 +83,8 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         #    alpha = img[:, :, 3]
         # non transparent parts are white
         #    mask = np.where(alpha > 0, 255, 0).astype(np.uint8)
-        #else:
-            # if no alpha channel is available, the threshold determines the background
+        # else:
+        # if no alpha channel is available, the threshold determines the background
         gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
         _, mask = cv2.threshold(gray, 41, 255, cv2.THRESH_BINARY)  # type: ignore
 
