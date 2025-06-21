@@ -116,7 +116,7 @@ class MainNode(Node):
         edges: list[Edge] = [
             Edge(
                 [Point(point.point_int.x, point.point_int.y) for point in edge.control_points],
-                edge.edge_id,
+                f"{puzzle_id}_{edge.edge_id}",
                 puzzle_id,
                 hough_vertice,
             )
