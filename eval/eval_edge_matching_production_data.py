@@ -49,16 +49,16 @@ class EdgeMatchAlgoEval:
         counts = {1: 0, 2: 0, 3: 0, 5: 0, 10: 0, 11: 0, 12:0, 13:0, 14:0, 20:0}
         total_rows = len(df) - outer_edges
 
-        for row_label, row in df.iterrows():
-            sorted_indices = row.sort_values(ascending=False).index.tolist()
-            correct_match = gt_edges.get(row_label)
+        for k in counts.keys():
+            print(f"accuraccy: {k}")
+            for row_label, row in df.iterrows():
+                sorted_indices = row.sort_values(ascending=False).index.tolist()
+                correct_match = gt_edges.get(row_label)
 
-            for k in counts.keys():
                 if correct_match in sorted_indices[:k]:
                     counts[k] += 1
-                elif correct_match is not None and k == 20:
-                    print(correct_match)
-                    print(f"row_label: {row_label}")
+                elif correct_match is not None:
+                    print(f"edge {row_label} should be matched with: {correct_match} correct match at nr: {sorted_indices.index(correct_match)}")
 
         return {
             "top1_count": counts[1],
