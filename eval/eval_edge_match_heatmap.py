@@ -1,7 +1,7 @@
 import os
 import random
 import unittest
-from eval.util import plot_edge_match_heat_map
+from puzzle_solver.util import plot_edge_match_heat_map
 from puzzle_solver.edge_matcher.edge_match_matrix import (
     create_edge_match_matrix,
     create_edge_match_matrices,

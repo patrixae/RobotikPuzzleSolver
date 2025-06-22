@@ -1,7 +1,7 @@
 import random
 import unittest
 
-from eval.util import plot_placed_puzzle
+from puzzle_solver.util import plot_placed_puzzle
 from puzzle_solver.model import PuzzlePiece
 from puzzle_solver.piece_placer.piece_placer import PiecePlacer
 from puzzle_solver.test_data.generator import Generator

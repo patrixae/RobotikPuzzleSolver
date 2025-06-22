@@ -59,6 +59,7 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
 
         # Step 4: XOR comparison
         xor_result = cv2.bitwise_xor(edge1.edge_window, rotated_mask2)
+        #cv2.imwrite("/tmp/test.png", xor_result)
 
         # Step 5: Calculate score from a cropped center window
         cropped_xor_result = self.crop_center_window(xor_result, edge1, edge2)  # type: ignore

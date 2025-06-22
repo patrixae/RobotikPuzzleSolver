@@ -10,7 +10,7 @@ from puzzle_solver.solver.backtracking.solver import Solver
 from test.solver.assert_puzzle_solved import assert_sample1
 from puzzle_solver.file_parser import get_puzzle_104
 from puzzle_solver.model import Puzzle, PuzzlePiece
-from eval.util import plot_placed_puzzle
+from puzzle_solver.util import plot_placed_puzzle
 
 
 class TestIntegration(unittest.TestCase):

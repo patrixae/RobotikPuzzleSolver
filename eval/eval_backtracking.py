@@ -2,7 +2,7 @@ import unittest
 import random
 import string
 
-from eval.util import plot_tree
+from puzzle_solver.util import plot_tree
 from puzzle_solver.solver.backtracking import backtracking
 from puzzle_solver.piece_matcher import PieceMatchResult
 

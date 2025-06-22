@@ -8,6 +8,7 @@
     <node pkg="puzzle_solver"
           exec="main"
           name="$(var node_name)"
-          output="$(var output)">
+          output="$(var output)"
+          launch-prefix="python3 -Xfrozen_modules=off">
     </node>
 </launch>

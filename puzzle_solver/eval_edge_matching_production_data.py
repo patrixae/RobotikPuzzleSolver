@@ -4,8 +4,8 @@ from typing import Dict, List
 import pandas as pd
 from plotly.graph_objs import Figure
 
-from eval.eval_ground_truth import GroundTruth
-from eval.util import save_plotly
+from puzzle_solver.eval_ground_truth import GroundTruth
+from puzzle_solver.util import save_plotly
 from puzzle_solver.edge_matcher.composite_edge_matcher import instantiate
 from puzzle_solver.edge_matcher.edge_match_algorithm import EdgeMatchingAlgorithm
 from puzzle_solver.edge_matcher.edge_match_matrix import (

@@ -1,0 +1,50 @@
+0102 hough_vertices from data.json:
+
+        {
+          "x": 1008.23095703125,
+          "y": 114.642578125,
+          "color": {
+            "r": 0,
+            "g": 0,
+            "b": 0,
+            "a": 0
+          }
+        },
+        {
+          "x": 109.32334899902344,
+          "y": 106.31961059570312,
+          "color": {
+            "r": 0,
+            "g": 0,
+            "b": 0,
+            "a": 0
+          }
+        },
+        {
+          "x": 114.84242248535156,
+          "y": 1196.751708984375,
+          "color": {
+            "r": 0,
+            "g": 0,
+            "b": 0,
+            "a": 0
+          }
+        },
+        {
+          "x": 999.6746215820312,
+          "y": 1203.9642333984375,
+          "color": {
+            "r": 33,
+            "g": 36,
+            "b": 39,
+            "a": 255
+          }
+        }
+
+0102 hough_vertices from ros msg:
+[
+robotik_interfaces.msg.Point2D(x=31, y=1113),
+robotik_interfaces.msg.Point2D(x=927, y=30),
+robotik_interfaces.msg.Point2D(x=23, y=21),
+robotik_interfaces.msg.Point2D(x=918, y=1118)
+]

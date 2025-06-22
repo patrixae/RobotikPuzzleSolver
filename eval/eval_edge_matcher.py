@@ -1,7 +1,7 @@
 import unittest
 import matplotlib.pyplot as plot
 
-from eval.util import save_plot
+from puzzle_solver.util import save_plot
 from puzzle_solver.edge_matcher.composite_edge_matcher import CompositeEdgeMatcher
 from puzzle_solver.edge_matcher.edge_match_algorithm import EdgeMatchingAlgorithm
 from puzzle_solver.edge_matcher.edge_match_matrix import (

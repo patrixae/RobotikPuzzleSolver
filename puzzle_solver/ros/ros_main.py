@@ -5,6 +5,8 @@ import rclpy
 from cv_bridge import CvBridge
 from numpy import ndarray, dtype
 from rclpy.action.server import RCLError
+from typing import Dict, List
+
 
 # type: ignore
 from rclpy.node import Node
@@ -29,6 +31,12 @@ from websockets.exceptions import ConnectionClosedOK
 import puzzle_solver.piece_placer.placed_piece
 from puzzle_solver.model import Puzzle, PuzzlePiece, Point, Edge
 from puzzle_solver.ros.ros_util import solve
+from puzzle_solver.eval_edge_matching_production_data import EdgeMatchAlgoEval
+from puzzle_solver.edge_matcher.edge_match_algorithm import EdgeMatchingAlgorithm
+
+import debugpy
+debugpy.listen(("0.0.0.0", 5678))
+debugpy.wait_for_client()
 
 
 class MainNode(Node):
@@ -101,12 +109,13 @@ class MainNode(Node):
                 )
                 self.destroy_subscription(self._image_subscription)
                 self.destroy_subscription(self._metadata_subscription)
+                self._eval_puzzle()
                 self.send_solved_puzzle(*solve(self._puzzle))
             return
 
         center = Point(msg.geometric_center.x, msg.geometric_center.y)
         vertices = [Point(point.x, point.y) for point in msg.vertices]
-        hough_vertices = [Point(point.x, point.y) for point in msg.hough_vertices]
+        hough_vertices = [Point(point.x, point.y) for point in msg.vertices]
         hough_vertices = [
             hough_vertices[0:2],
             hough_vertices[1:3],
@@ -146,6 +155,18 @@ class MainNode(Node):
         else:
             self.pending_data.append((puzzle_id, img))
 
+        
+    def _eval_puzzle(self):
+        edge_match_algorithms: List[EdgeMatchingAlgorithm] = [
+            EdgeMatchingAlgorithm.BITMAP_IMAGE,
+        ]
+        edge_eval: EdgeMatchAlgoEval = EdgeMatchAlgoEval(
+            puzzle=self._puzzle.get_normalize(), edge_match_algorithms=edge_match_algorithms
+        )
+        for emm_name in edge_eval.emms:
+            emm = edge_eval.emms[emm_name]
+            actual_result = edge_eval.calculate_overall_accuracy(emm)
+            print(emm_name, actual_result)
 
 def main() -> None:
     rclpy.init()
