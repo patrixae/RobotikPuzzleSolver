@@ -16,18 +16,16 @@ from puzzle_solver.piece_placer.calc_dimension import calculation_dimension
 from puzzle_solver.solver.backtracking.solver import Solver
 
 
-def solve(puzzle: Puzzle) -> tuple[dict[str, PlacedPiece], float, float]:
-    use_bitmap_image: bool = os.getenv("USE_BITMAP_IMAGE", "False").lower() in ("true", "1", "t")
-    use_euclidean: bool = os.getenv("USE_EUCLIDEAN", "False").lower() in ("true", "1", "t")
-    placer = os.getenv("PIECE_PLACER", "LINALG")
-
+def solve(
+    puzzle: Puzzle, use_bitmap_image: bool, use_euclidean: bool, use_linear_placer: bool
+) -> tuple[dict[str, PlacedPiece], float, float]:
     original_puzzle = deepcopy(puzzle)
     puzzle = puzzle.get_normalize()
     if use_bitmap_image and use_euclidean:
         edge_matcher = CompositeEdgeMatcher(
             [EdgeMatchingAlgorithm.BITMAP_IMAGE, EdgeMatchingAlgorithm.EUCLIDEAN], puzzle
         )
-    if use_euclidean:
+    elif use_euclidean:
         edge_matcher = CompositeEdgeMatcher([EdgeMatchingAlgorithm.EUCLIDEAN], puzzle)
     else:
         edge_matcher = CompositeEdgeMatcher([EdgeMatchingAlgorithm.BITMAP_IMAGE], puzzle)
@@ -40,12 +38,10 @@ def solve(puzzle: Puzzle) -> tuple[dict[str, PlacedPiece], float, float]:
     solved_puzzle: list[list[PuzzlePiece]] = solver.solve()
     solved_puzzle = list(reversed(solved_puzzle))
     piece_placer: Union[PiecePlacer, LinProgPiecePlacer]
-    if placer == "LINALG":
+    if use_linear_placer:
         piece_placer = LinProgPiecePlacer(original_puzzle.pieces)
-    elif placer == "SHIFT":
-        piece_placer = PiecePlacer(original_puzzle, 8)
     else:
-        piece_placer = LinProgPiecePlacer(original_puzzle.pieces)
+        piece_placer = PiecePlacer(original_puzzle, 8)
 
     placed_pieces = piece_placer.generate_piece_positions(solved_puzzle)
     width, height = calculation_dimension(solved_puzzle, placed_pieces)

@@ -30,6 +30,10 @@ import puzzle_solver.piece_placer.placed_piece
 from puzzle_solver.model import Puzzle, PuzzlePiece, Point, Edge
 from puzzle_solver.ros.ros_util import solve
 
+use_bitmap_image: bool = os.getenv("USE_BITMAP_IMAGE", "False").lower() in ("true", "1", "t")
+use_euclidean: bool = os.getenv("USE_EUCLIDEAN", "False").lower() in ("true", "1", "t")
+use_linear_placer = os.getenv("PIECE_PLACER", "LINALG").lower() is "linalg"
+
 
 class MainNode(Node):
     def __init__(self):
@@ -101,7 +105,9 @@ class MainNode(Node):
                 )
                 self.destroy_subscription(self._image_subscription)
                 self.destroy_subscription(self._metadata_subscription)
-                self.send_solved_puzzle(*solve(self._puzzle))
+                self.send_solved_puzzle(
+                    *solve(self._puzzle, use_bitmap_image, use_euclidean, use_linear_placer)
+                )
             return
 
         center = Point(msg.geometric_center.x, msg.geometric_center.y)
