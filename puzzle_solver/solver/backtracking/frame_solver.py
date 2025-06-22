@@ -2,12 +2,10 @@
 
 from copy import deepcopy
 from functools import cached_property
-import os
-from typing import List, Optional, Tuple
+from typing import Optional, Tuple
 from puzzle_solver.model import Puzzle, PuzzlePiece, Edge
 from puzzle_solver.model.edge import EdgeType
 from puzzle_solver.piece_matcher import PieceContext, PieceMatcher
-from puzzle_solver.piece_matcher.piece_match_result import PieceMatchResult
 from puzzle_solver.solver.auxiliary.dimensions import calculate_dimensions
 from puzzle_solver.solver.backtracking import backtracking
 from puzzle_solver.solver.backtracking.base_solver import BaseSolver

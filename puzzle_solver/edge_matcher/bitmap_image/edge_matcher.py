@@ -78,15 +78,15 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         img = [piece for piece in self.puzzle if piece.id == edge.piece_id][0].image_data
         if img is None:
             raise ValueError("Puzzle piece doesn't have image data.")
-        if img.shape[2] == 4:
-            # extract transparent mask
-            alpha = img[:, :, 3]
-            # non transparent parts are white
-            mask = np.where(alpha > 0, 255, 0).astype(np.uint8)
-        else:
-            # if no alpha channel is available, the threshold determines the background
-            gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-            _, mask = cv2.threshold(gray, 41, 255, cv2.THRESH_BINARY)  # type: ignore
+        # if img.shape[2] == 4:
+        # extract transparent mask
+        #    alpha = img[:, :, 3]
+        # non transparent parts are white
+        #    mask = np.where(alpha > 0, 255, 0).astype(np.uint8)
+        # else:
+        # if no alpha channel is available, the threshold determines the background
+        gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+        _, mask = cv2.threshold(gray, 41, 255, cv2.THRESH_BINARY)  # type: ignore
 
         return mask  # type: ignore
 
