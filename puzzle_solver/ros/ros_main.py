@@ -1,6 +1,8 @@
 # type: ignore
 from typing import Any
 
+import os
+
 import rclpy
 from cv_bridge import CvBridge
 from numpy import ndarray, dtype
