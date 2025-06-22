@@ -34,7 +34,7 @@ from puzzle_solver.ros.ros_util import solve
 
 use_bitmap_image: bool = os.getenv("USE_BITMAP_IMAGE", "False").lower() in ("true", "1", "t")
 use_euclidean: bool = os.getenv("USE_EUCLIDEAN", "False").lower() in ("true", "1", "t")
-use_linear_placer = os.getenv("PIECE_PLACER", "LINALG").lower() is "linalg"
+use_linear_placer = os.getenv("PIECE_PLACER", "LINALG").lower() == "linalg"
 
 
 class MainNode(Node):
