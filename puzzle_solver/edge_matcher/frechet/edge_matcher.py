@@ -9,7 +9,6 @@ from puzzle_solver.model import Edge
 
 
 class FrechetEdgeMatcher(EdgeMatcher):
-
     def match(self, edge1: Edge, edge2: Edge) -> float:
         """
         Calculates the discrete Frechet distance between two edges/their points.

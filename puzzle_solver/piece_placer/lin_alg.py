@@ -21,6 +21,7 @@ def get_relative_coords(piece: PuzzlePiece, point: Point) -> Point:
     return point - piece.get_middle_point()
 
 
+# pylint: disable=too-many-instance-attributes
 class LinProgPiecePlacer:
     def __init__(self, pieces: list[PuzzlePiece]):
         self.unsorted_pieces = pieces
@@ -213,18 +214,22 @@ class LinProgPiecePlacer:
         """
 
         # minimizes horizontal distance between two corners
-        hor_constraint_a, hor_constraint_b, hor_epsilon = (
-            LinProgPiecePlacer.horizontal_minimal_distance_constraint(corner_a, corner_b)
-        )
+        (
+            hor_constraint_a,
+            hor_constraint_b,
+            hor_epsilon,
+        ) = LinProgPiecePlacer.horizontal_minimal_distance_constraint(corner_a, corner_b)
         self.next_constraint_row()
         self.insert_into_constraint_row(piece_a_offset, hor_constraint_a)
         self.insert_into_constraint_row(piece_b_offset, hor_constraint_b)
         self.set_constraint_row_epsilon(hor_epsilon)
 
         # minimizes vertical distance between two corners
-        ver_constraint_a, ver_constraint_b, ver_epsilon = (
-            LinProgPiecePlacer.vertical_minimal_distance_constraint(corner_a, corner_b)
-        )
+        (
+            ver_constraint_a,
+            ver_constraint_b,
+            ver_epsilon,
+        ) = LinProgPiecePlacer.vertical_minimal_distance_constraint(corner_a, corner_b)
         self.next_constraint_row()
         self.insert_into_constraint_row(piece_a_offset, ver_constraint_a)
         self.insert_into_constraint_row(piece_b_offset, ver_constraint_b)
@@ -243,16 +248,18 @@ class LinProgPiecePlacer:
         upper_left_corner = get_relative_coords(piece, piece.upper_left_corner)
         lower_left_corner = get_relative_coords(piece, piece.lower_left_corner)
 
-        constraint_upper_corner, epsilon_upper_corner = (
-            LinProgPiecePlacer.align_with_vertical_axis_constraint(upper_left_corner)
-        )
+        (
+            constraint_upper_corner,
+            epsilon_upper_corner,
+        ) = LinProgPiecePlacer.align_with_vertical_axis_constraint(upper_left_corner)
         self.next_constraint_row()
         self.insert_into_constraint_row(piece_offset, constraint_upper_corner)
         self.set_constraint_row_epsilon(epsilon_upper_corner)
 
-        constraint_lower_corner, epsilon_lower_corner = (
-            LinProgPiecePlacer.align_with_vertical_axis_constraint(lower_left_corner)
-        )
+        (
+            constraint_lower_corner,
+            epsilon_lower_corner,
+        ) = LinProgPiecePlacer.align_with_vertical_axis_constraint(lower_left_corner)
         self.next_constraint_row()
         self.insert_into_constraint_row(piece_offset, constraint_lower_corner)
         self.set_constraint_row_epsilon(epsilon_lower_corner)
@@ -270,16 +277,18 @@ class LinProgPiecePlacer:
         left_bottom_corner = get_relative_coords(piece, piece.lower_left_corner)
         right_bottom_corner = get_relative_coords(piece, piece.lower_right_corner)
 
-        constraint_left_corner, epsilon_left_corner = (
-            LinProgPiecePlacer.align_with_horizontal_axis_constraint(left_bottom_corner)
-        )
+        (
+            constraint_left_corner,
+            epsilon_left_corner,
+        ) = LinProgPiecePlacer.align_with_horizontal_axis_constraint(left_bottom_corner)
         self.next_constraint_row()
         self.insert_into_constraint_row(piece_offset, constraint_left_corner)
         self.set_constraint_row_epsilon(epsilon_left_corner)
 
-        constraint_right_corner, epsilon_right_corner = (
-            LinProgPiecePlacer.align_with_horizontal_axis_constraint(right_bottom_corner)
-        )
+        (
+            constraint_right_corner,
+            epsilon_right_corner,
+        ) = LinProgPiecePlacer.align_with_horizontal_axis_constraint(right_bottom_corner)
         self.next_constraint_row()
         self.insert_into_constraint_row(piece_offset, constraint_right_corner)
         self.set_constraint_row_epsilon(epsilon_right_corner)
@@ -298,7 +307,6 @@ class LinProgPiecePlacer:
         # step through rows and add horizontal constraints
         for row in range(self.puzzle_row_count):
             for i in range(self.puzzle_column_count - 1):
-
                 # neighboring pieces (horizontal)
                 left_piece = solved_puzzle[row][i]
                 right_piece = solved_puzzle[row][i + 1]
@@ -323,7 +331,6 @@ class LinProgPiecePlacer:
         # step through columns and add vertical constraints
         for column in range(self.puzzle_column_count):
             for i in range(self.puzzle_row_count - 1):
-
                 # neighboring pieces (vertical)
                 upper_piece = solved_puzzle[i][column]
                 lower_piece = solved_puzzle[i + 1][column]
