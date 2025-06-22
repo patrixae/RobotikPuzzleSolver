@@ -1,6 +1,8 @@
 # type: ignore
 from typing import Any
 
+import time
+
 import rclpy
 from cv_bridge import CvBridge
 from numpy import ndarray, dtype
@@ -85,8 +87,10 @@ class MainNode(Node):
 
         metadata.placed_pieces = placed_pieces_metadata
 
-        self._puzzle_publisher.publish(metadata)
-        self.get_logger().info("Published solution")
+        while True:
+            self._puzzle_publisher.publish(metadata)
+            self.get_logger().info("Published solution")
+            time.sleep(1)
 
     def _process_image_metadata(self, msg: PuzzlePieceMetadata):
         puzzle_id: str = msg.header.frame_id

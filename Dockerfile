@@ -34,7 +34,4 @@ RUN sed --in-place --expression \
 
 ENV ROS_DOMAIN_ID=0
 
-# TODO: Remove once ros main is done
-COPY sample_data/sample_01 sample_data/sample_01
-
 CMD ["ros2", "launch", "puzzle_solver", "solution.launch"]
