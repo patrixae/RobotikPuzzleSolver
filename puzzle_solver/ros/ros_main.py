@@ -106,7 +106,7 @@ class MainNode(Node):
 
         center = Point(msg.geometric_center.x, msg.geometric_center.y)
         vertices = [Point(point.x, point.y) for point in msg.vertices]
-        hough_vertices = [Point(point.x, point.y) for point in msg.hough_vertices]
+        hough_vertices = [Point(point.x, point.y) for point in msg.vertices]
         hough_vertices = [
             hough_vertices[0:2],
             hough_vertices[1:3],
