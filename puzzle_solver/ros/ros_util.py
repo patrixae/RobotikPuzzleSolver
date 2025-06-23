@@ -38,7 +38,7 @@ def solve(
     solved_puzzle = list(reversed(solved_puzzle))
     piece_placer: Union[PiecePlacer, LinProgPiecePlacer]
     if use_linear_placer:
-        piece_placer = LinProgPiecePlacer(original_puzzle.pieces)
+        piece_placer = LinProgPiecePlacer(original_puzzle)
     else:
         piece_placer = PiecePlacer(original_puzzle, 8)
 

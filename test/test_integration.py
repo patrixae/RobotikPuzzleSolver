@@ -20,7 +20,7 @@ class TestIntegration(unittest.TestCase):
         solved_puzzle = self.solve(puzzle)
         assert_sample1(solved_puzzle)
         solved_puzzle = list(reversed(solved_puzzle))
-        piece_placer = LinProgPiecePlacer(og_puzzle.pieces)
+        piece_placer = LinProgPiecePlacer(og_puzzle)
         placed_pieces = piece_placer.generate_piece_positions(solved_puzzle)
         plot_placed_puzzle(placed_pieces, og_puzzle.pieces, "integration_test")
 

@@ -8,12 +8,12 @@ from puzzle_solver.piece_placer.lin_alg import LinProgPiecePlacer
 
 class TestEvalPiecePlacerRealData(unittest.TestCase):
     def test_piece_placer(self):
-        puzzle_pieces = get_puzzle_104().pieces
+        puzzle = get_puzzle_104()
         solved_puzzle: list[list[PuzzlePiece]] = list()
         for i in range(8):
             solved_puzzle.append(list())
             for j in range(13):
-                solved_puzzle[-1].append(puzzle_pieces[i * 13 + j])
+                solved_puzzle[-1].append(puzzle.pieces[i * 13 + j])
 
         def trans(M):
             return [[M[j][i] for j in reversed(range(len(M)))] for i in range(len(M[0]))]
@@ -23,7 +23,7 @@ class TestEvalPiecePlacerRealData(unittest.TestCase):
             for piece in piece_list:
                 piece.rotate_edges()
 
-        placed_pieces = LinProgPiecePlacer(puzzle_pieces).generate_piece_positions(
+        placed_pieces = LinProgPiecePlacer(puzzle).generate_piece_positions(
             solved_puzzle
         )
-        plot_placed_puzzle(placed_pieces, puzzle_pieces, "linprog-piece-placer-eval-real-data")
+        plot_placed_puzzle(placed_pieces, puzzle, "linprog-piece-placer-eval-real-data")
