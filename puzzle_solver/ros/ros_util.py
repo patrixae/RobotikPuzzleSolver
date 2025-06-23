@@ -11,7 +11,7 @@ from puzzle_solver.piece_matcher import PieceMatcher
 from puzzle_solver.piece_placer import PlacedPiece
 from puzzle_solver.piece_placer.lin_alg import LinProgPiecePlacer
 from puzzle_solver.piece_placer.piece_placer import PiecePlacer
-from puzzle_solver.piece_placer.calc_dimension import calculation_dimension
+from puzzle_solver.piece_placer.util import calculation_dimension
 from puzzle_solver.solver.backtracking.solver import Solver
 
 

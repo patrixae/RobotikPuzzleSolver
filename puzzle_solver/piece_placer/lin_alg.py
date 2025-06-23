@@ -3,6 +3,7 @@ import numpy.typing as npt
 
 from puzzle_solver.model import PuzzlePiece, Point
 from puzzle_solver.piece_placer.placed_piece import PlacedPiece
+from puzzle_solver.piece_placer.util import shift_puzzle, calculation_dimension
 
 
 def get_relative_coords(piece: PuzzlePiece, point: Point) -> Point:
@@ -388,10 +389,12 @@ class LinProgPiecePlacer:
                 piece_offset = index_of_piece_at(row, column) * 3
                 x = v[piece_offset]
                 y = v[piece_offset + 1]
-                angle = v[piece_offset + 2]
+                angle = v[piece_offset + 2] + piece.get_rotation_in_rad()
 
                 self.result[piece.id] = PlacedPiece(x, y, angle)
 
+        _, h = calculation_dimension(solved_puzzle, self.result)
+        shift_puzzle(self.result, h)
         return self.result
 
     def new_constraint_matrix(self) -> None:

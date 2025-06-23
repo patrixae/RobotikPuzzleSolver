@@ -2,6 +2,11 @@ from puzzle_solver.model.puzzle_piece import PuzzlePiece
 from puzzle_solver.piece_placer.placed_piece import PlacedPiece
 
 
+def shift_puzzle(placed_pieces: dict[str, PlacedPiece], height: float) -> None:
+    for (key, piece) in placed_pieces.items():
+        piece.y += height
+
+
 def calculation_dimension(
     solved_puzzle: list[list[PuzzlePiece]], placed_pieces: dict[str, PlacedPiece]
 ) -> tuple[float, float]:

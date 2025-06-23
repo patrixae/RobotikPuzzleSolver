@@ -15,6 +15,14 @@ class TestEvalPiecePlacerRealData(unittest.TestCase):
             for j in range(13):
                 solved_puzzle[-1].append(puzzle_pieces[i * 13 + j])
 
+        def trans(M):
+            return [[M[j][i] for j in reversed(range(len(M)))] for i in range(len(M[0]))]
+
+        solved_puzzle = trans(solved_puzzle)
+        for piece_list in solved_puzzle:
+            for piece in piece_list:
+                piece.rotate_edges()
+
         placed_pieces = LinProgPiecePlacer(puzzle_pieces).generate_piece_positions(
             solved_puzzle
         )

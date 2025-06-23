@@ -1,6 +1,6 @@
 from copy import deepcopy
 from puzzle_solver.model import PuzzlePiece, Point, Puzzle
-from puzzle_solver.piece_placer.calc_dimension import calculation_dimension
+from puzzle_solver.piece_placer.util import calculation_dimension, shift_puzzle
 from puzzle_solver.piece_placer.placed_piece import PlacedPiece
 
 
@@ -138,5 +138,5 @@ class PiecePlacer:
         self.flatten_puzzle(solved_puzzle[-1][-1])
         placed_pieces = {i: PlacedPiece(j[0].x, j[0].y, j[1]) for (i, j) in self.result.items()}
         _, h = calculation_dimension(solved_puzzle, placed_pieces)
-        self.shift_puzzle(h)
+        shift_puzzle(placed_pieces, h)
         return placed_pieces
