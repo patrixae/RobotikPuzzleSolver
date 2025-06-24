@@ -2,7 +2,9 @@ import numpy as np
 import numpy.typing as npt
 
 from puzzle_solver.model import PuzzlePiece, Point
+from puzzle_solver.model.puzzle import Puzzle
 from puzzle_solver.piece_placer.placed_piece import PlacedPiece
+from puzzle_solver.piece_placer.util import shift_puzzle, calculation_dimension
 
 
 def get_relative_coords(piece: PuzzlePiece, point: Point) -> Point:
@@ -23,8 +25,8 @@ def get_relative_coords(piece: PuzzlePiece, point: Point) -> Point:
 
 # pylint: disable=too-many-instance-attributes
 class LinProgPiecePlacer:
-    def __init__(self, pieces: list[PuzzlePiece]):
-        self.unsorted_pieces = pieces
+    def __init__(self, unsolved_puzzle: Puzzle):
+        self.unsolved_puzzle = unsolved_puzzle
         self.result: dict[str, PlacedPiece] = {}
         self.constraint_matrix: npt.NDArray[np.float64] = np.zeros((0, 0))
         self.epsilon_vector: npt.NDArray[np.float64] = np.zeros((0, 0))
@@ -296,6 +298,16 @@ class LinProgPiecePlacer:
     def generate_piece_positions(
         self, solved_puzzle: list[list[PuzzlePiece]]
     ) -> dict[str, PlacedPiece]:
+
+        # The solver modifies points in the puzzle pieces, so we need to copy
+        # the solved rotations over to the original pieces and work with them.
+        for i, line in enumerate(solved_puzzle):
+            for j, piece in enumerate(line):
+                original_piece = self.unsolved_puzzle.get_piece(piece.id)
+                while original_piece.rotation != piece.rotation:
+                    original_piece.rotate_edges()
+                solved_puzzle[i][j] = original_piece
+
         self.puzzle_row_count = len(solved_puzzle)
         self.puzzle_column_count = len(solved_puzzle[0])
         self.new_constraint_matrix()
@@ -388,15 +400,18 @@ class LinProgPiecePlacer:
                 piece_offset = index_of_piece_at(row, column) * 3
                 x = v[piece_offset]
                 y = v[piece_offset + 1]
-                angle = v[piece_offset + 2]
+                angle = v[piece_offset + 2] + piece.get_rotation_in_rad()
 
                 self.result[piece.id] = PlacedPiece(x, y, angle)
 
+        _, h = calculation_dimension(solved_puzzle, self.result)
+        shift_puzzle(self.result, h)
         return self.result
 
     def new_constraint_matrix(self) -> None:
         # width of the matrix (= number of parameters)
-        param_count = len(self.unsorted_pieces) * 3  # x, y, angle
+        piece_count = self.puzzle_row_count * self.puzzle_column_count
+        param_count = piece_count * 3  # x, y, angle
 
         # constraints for spaces between pieces (vertical and horizontal)
         constraint_count = (

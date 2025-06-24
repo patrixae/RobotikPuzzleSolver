@@ -5,7 +5,7 @@ from puzzle_solver.edge_matcher.edge_match_matrix import create_edge_match_matri
 from puzzle_solver.piece_matcher.piece_matcher import PieceMatcher
 from puzzle_solver.edge_matcher.edge_match_algorithm import EdgeMatchingAlgorithm
 from puzzle_solver.edge_matcher.composite_edge_matcher import CompositeEdgeMatcher
-from puzzle_solver.piece_placer.piece_placer import PiecePlacer
+from puzzle_solver.piece_placer.lin_alg import LinProgPiecePlacer
 from puzzle_solver.solver.backtracking.solver import Solver
 from test.solver.assert_puzzle_solved import assert_sample1
 from puzzle_solver.file_parser import get_puzzle_104
@@ -20,7 +20,7 @@ class TestIntegration(unittest.TestCase):
         solved_puzzle = self.solve(puzzle)
         assert_sample1(solved_puzzle)
         solved_puzzle = list(reversed(solved_puzzle))
-        piece_placer = PiecePlacer(og_puzzle, 8)
+        piece_placer = LinProgPiecePlacer(og_puzzle)
         placed_pieces = piece_placer.generate_piece_positions(solved_puzzle)
         plot_placed_puzzle(placed_pieces, og_puzzle.pieces, "integration_test")
 
