@@ -100,3 +100,28 @@ Rosbag container could be run with:
 docker run -it -v ./rosbag/bags:/ros2/bags gitlab.lrz.de:5005/robotikss25/loesung/rosbag record bag-name /test/topic1 /test/topic2
 docker run -it -v ./rosbag/bags:/ros2/bags gitlab.lrz.de:5005/robotikss25/loesung/rosbag play bag-name
 ```
+
+
+## Solver Debug Visualization
+
+The solver currently offers two types of visualization.
+
+### Command Line Visualization of the Puzzle Context
+
+This prints the current piece ids stored in the puzzle context to the CLI.
+
+Activate with:
+
+```sh
+export SOLVER_VISUALIZE="ON"
+```
+
+### Graphical Representation including Images
+
+This visualizes the Puzzle Context including the images of the placed puzzle pieces using matplotlib.
+
+Activate with:
+
+```sh
+export SOLVER_VISUALIZE_GUI="ON"
+```

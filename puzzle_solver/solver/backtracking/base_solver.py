@@ -150,9 +150,10 @@ class BaseSolver(ABC):
         self.step(node)
 
     def _visualize(self) -> None:
-        if os.getenv("SOLVER_DEBUG", None):
+        if os.getenv("SOLVER_VISUALIZE_GUI", None):
             self.ctx.draw()
-        self.ctx.pretty_print_2d()
+        if os.getenv("SOLVER_VISUALIZE", None):
+            self.ctx.pretty_print_2d()
 
     def _set_context(self, ancestry: list[backtracking.Node]) -> None:
         self.reset()
