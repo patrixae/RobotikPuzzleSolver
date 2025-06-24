@@ -134,6 +134,7 @@ class MainNode(Node):
             for edge, hough_vertice in zip(msg.edges, hough_vertices)
         ]
         self._puzzle.pieces.append(PuzzlePiece(edges, puzzle_id, vertices, _middle_point=center))
+        self._puzzle.pieces[-1].rotate_point_lists()
 
     def _process_image(self, msg: CompressedImage):
         if self.pending_data:
