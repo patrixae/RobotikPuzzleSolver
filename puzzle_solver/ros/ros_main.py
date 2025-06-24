@@ -68,7 +68,6 @@ class MainNode(Node):
         width: float,
         height: float,
     ):
-        self.get_logger().info(str(placed_pieces))
         assert width > 0 and height > 0
         metadata: PlacedPiecesMetadata = PlacedPiecesMetadata()
 
