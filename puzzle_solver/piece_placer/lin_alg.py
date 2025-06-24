@@ -1,5 +1,7 @@
+import copy
 import numpy as np
 import numpy.typing as npt
+import math
 
 from puzzle_solver.model import PuzzlePiece, Point
 from puzzle_solver.model.puzzle import Puzzle
@@ -295,18 +297,66 @@ class LinProgPiecePlacer:
         self.insert_into_constraint_row(piece_offset, constraint_right_corner)
         self.set_constraint_row_epsilon(epsilon_right_corner)
 
-    def generate_piece_positions(
-        self, solved_puzzle: list[list[PuzzlePiece]]
-    ) -> dict[str, PlacedPiece]:
+    def generate_piece_positions(self, orig_solved_puzzle: list[list[PuzzlePiece]], max_iterations = 10, angle_threshold = 0.2) -> dict[str, PlacedPiece]:
+        """
+        Generates the positions of the pieces in the solved puzzle using linear programming.
+        The pieces are placed in a way that minimizes the distance between neighboring pieces
+        and aligns the edges with the axes.
 
+        Args:
+            solved_puzzle: The solved puzzle with pieces in their final positions
+            max_iterations: Maximum number of iterations to refine piece positions
+            angle_threshold: Threshold for angle adjustment
+
+        Returns:
+            A dictionary mapping piece IDs to their placed positions
+        """
+        self.result = {}
+        max_iterations = max(1, max_iterations)  # Ensure at least one iteration
+    
         # The solver modifies points in the puzzle pieces, so we need to copy
         # the solved rotations over to the original pieces and work with them.
-        for i, line in enumerate(solved_puzzle):
+        solved_puzzle = copy.deepcopy(orig_solved_puzzle)
+        for i, line in enumerate(orig_solved_puzzle):
             for j, piece in enumerate(line):
-                original_piece = self.unsolved_puzzle.get_piece(piece.id)
+                original_piece = copy.deepcopy(self.unsolved_puzzle.get_piece(piece.id))
                 while original_piece.rotation != piece.rotation:
                     original_piece.rotate_edges()
                 solved_puzzle[i][j] = original_piece
+
+        piece_rotations = {piece.id: 0.0 for line in solved_puzzle for piece in line}
+
+        for _ in range(max_iterations):
+            self.result = self.solver_iteration(solved_puzzle)
+
+            # Get pieces with angles that exceed the threshold
+            exceeding_threshold = [placed for placed in self.result.values() if abs(placed.angle) >= math.radians(angle_threshold)]
+            max_angle = math.degrees(max(abs(placed.angle) for placed in self.result.values()))
+            print (f"Max angle in iteration: {max_angle:.2f} degrees with {len(exceeding_threshold)} pieces exceeding threshold {angle_threshold:.2f} degrees")
+
+            # Apply angles to the pieces in the solved puzzle
+            for i, line in enumerate(solved_puzzle):
+                for j, piece in enumerate(line):
+                    placed = self.result.get(piece.id)
+                    piece.rotate_points(placed.angle)
+                    piece_rotations[piece.id] += placed.angle
+                    solved_puzzle[i][j] = piece
+
+            # Check if angles are within threshold, if not, adjust
+            if len(exceeding_threshold) == 0:
+                break
+        
+        # after the last iteration, we need to set the final angles
+        for line in solved_puzzle:
+            for piece in line:
+                placed = self.result.get(piece.id)
+                placed.angle = piece_rotations[piece.id] + piece.get_rotation_in_rad()
+
+        return self.result
+
+    def solver_iteration(
+        self, solved_puzzle: list[list[PuzzlePiece]]
+    ) -> dict[str, PlacedPiece]:
 
         self.puzzle_row_count = len(solved_puzzle)
         self.puzzle_column_count = len(solved_puzzle[0])
@@ -386,27 +436,23 @@ class LinProgPiecePlacer:
         # after all constraints have been added, we can solve
         v, *_ = np.linalg.lstsq(self.constraint_matrix, self.epsilon_vector, rcond=None)
 
-        # errors = self.constraint_matrix @ v - self.epsilon_vector
-        # Print error floats in decimal form, not exponential
-        # np.set_printoptions(suppress=True, formatter={'float_kind': '{:.8f}'.format})
-        # print("Constraint errors (should be close to zero):")
-        # print(errors)
-
         # iterate over our result vector and snatch everything we need
+        result = {}
         for row in range(self.puzzle_row_count):
             for column in range(self.puzzle_column_count):
                 piece = solved_puzzle[row][column]
 
+                # extract optimal position and angle from the result vector
                 piece_offset = index_of_piece_at(row, column) * 3
                 x = v[piece_offset]
                 y = v[piece_offset + 1]
-                angle = v[piece_offset + 2] + piece.get_rotation_in_rad()
+                angle = v[piece_offset + 2]  # relative to the piece's current rotation
 
-                self.result[piece.id] = PlacedPiece(x, y, angle)
+                result[piece.id] = PlacedPiece(x, y, angle)
 
-        _, h = calculation_dimension(solved_puzzle, self.result)
-        shift_puzzle(self.result, h)
-        return self.result
+        _, h = calculation_dimension(solved_puzzle, result)
+        shift_puzzle(result, h)
+        return result
 
     def new_constraint_matrix(self) -> None:
         # width of the matrix (= number of parameters)

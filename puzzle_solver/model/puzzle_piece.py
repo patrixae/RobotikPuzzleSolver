@@ -88,6 +88,17 @@ class PuzzlePiece:  # type: ignore
         self._rotation = (self._rotation + 1) % 4  # type: ignore
         self.edges[:] = self.edges[-1:] + self.edges[:-1]
 
+    def rotate_points(self, radians: float) -> None:
+        quarter_turns = int(radians / math.radians(90))
+        leftover_radians = radians - quarter_turns * math.radians(90)
+
+        for _ in range(quarter_turns):
+            self.rotate_edges()
+
+        for edge in self.edges:
+            for point in edge.points:
+                point.rotate_point(self.get_middle_point(), leftover_radians)
+
     def normalize_edges(self) -> None:
         for edge in self.edges:
             edge.normalize()
@@ -150,3 +161,14 @@ class PuzzlePiece:  # type: ignore
 
     def __eq__(self, other: Any) -> bool:
         return isinstance(other, PuzzlePiece) and other.id == self.id
+    
+    def __deepcopy__(self, memo) -> "PuzzlePiece":
+        new_piece = PuzzlePiece(
+            edges=[edge.__deepcopy__(memo) for edge in self.edges],
+            id=self.id,
+            vertices=[Point(point.x, point.y) for point in self.vertices],
+            image_data=self.image_data.copy() if self.image_data is not None else None,
+            _rotation=self._rotation,
+            _middle_point=copy(self._middle_point) if self._middle_point else None
+        )
+        return new_piece
