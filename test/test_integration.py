@@ -14,21 +14,19 @@ from eval.util import plot_placed_puzzle
 
 
 class TestIntegration(unittest.TestCase):
-    def test_integration(self):
-        puzzle = get_puzzle_104()
-        og_puzzle = deepcopy(puzzle)
-        solved_puzzle = self.solve(puzzle)
-        assert_sample1(solved_puzzle)
-        solved_puzzle = list(reversed(solved_puzzle))
-        piece_placer = LinProgPiecePlacer(og_puzzle)
-        placed_pieces = piece_placer.generate_piece_positions(solved_puzzle)
-        plot_placed_puzzle(placed_pieces, og_puzzle.pieces, "integration_test")
+    def test_integration_both(self):
+        self._run_test([EdgeMatchingAlgorithm.BITMAP_IMAGE, EdgeMatchingAlgorithm.EUCLIDEAN], "integration_test_both")
 
-    def solve(self, puzzle: Puzzle) -> list[list[PuzzlePiece]]:
+    def test_integration_bitmap_image(self):
+        self._run_test([EdgeMatchingAlgorithm.BITMAP_IMAGE], "integration_test_bitmap_image")
+
+    def test_integration_euclidean(self):
+        self._run_test([EdgeMatchingAlgorithm.EUCLIDEAN], "integration_test_euclidean")
+
+    def solve(self, puzzle: Puzzle, algorithms: list[EdgeMatchingAlgorithm]) -> list[list[PuzzlePiece]]:
         normalized_puzzle = puzzle.get_normalize()
-        edge_matcher = CompositeEdgeMatcher(
-            [EdgeMatchingAlgorithm.BITMAP_IMAGE], normalized_puzzle
-        )
+        edge_matcher = CompositeEdgeMatcher(algorithms, normalized_puzzle)
+
         frame_matrix, inner_matrix = create_edge_match_matrices(
             edge_matcher.match, normalized_puzzle
         )
@@ -40,3 +38,14 @@ class TestIntegration(unittest.TestCase):
             piece_matcher_frame, piece_matcher_inner, normalized_puzzle, straight_edge
         )
         return solver.solve()
+
+    def _run_test(self, algorithms:list[EdgeMatchingAlgorithm], test_name: str):
+        puzzle = get_puzzle_104()
+        og_puzzle = deepcopy(puzzle)
+        solved_puzzle = self.solve(puzzle, algorithms)
+        assert_sample1(solved_puzzle)
+        solved_puzzle = list(reversed(solved_puzzle))
+        piece_placer = LinProgPiecePlacer(og_puzzle)
+        placed_pieces = piece_placer.generate_piece_positions(solved_puzzle)
+        plot_placed_puzzle(placed_pieces, og_puzzle.pieces, test_name)
+
