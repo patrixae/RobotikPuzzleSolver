@@ -245,7 +245,9 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
 
         # 1. Die Kontur der Kante einzeichnen (z.B. von edge1)
         #    (alle Punkte entlang der Kante, als geschlossene rote Linie)
-        contour_points = np.array([(int(pt.x), int(pt.y + y_offset)) for pt in edge1.get_points()], dtype=np.int32)
+        h = result_vis.shape[0]
+        contour_points = np.array([(int(pt.x), int(h - (pt.y + y_offset))) for pt in edge1.get_points()],
+                                  dtype=np.int32)
         cv2.polylines(result_vis, [contour_points], isClosed=False, color=(0, 0, 255), thickness=2)  # rot
 
         # 2. Die konvexe Hülle (Hull) einzeichnen
