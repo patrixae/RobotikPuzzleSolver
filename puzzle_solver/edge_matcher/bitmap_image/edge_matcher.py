@@ -9,6 +9,7 @@ from numpy.typing import NDArray  # type: ignore
 from puzzle_solver.edge_matcher.edge_matcher import EdgeMatcher
 from puzzle_solver.model import Edge, Puzzle, EdgeType
 
+import matplotlib.pyplot as plt
 
 class ImageBitmapEdgeMatcher(EdgeMatcher):
     def __init__(self, puzzle: Puzzle):
@@ -21,8 +22,8 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         Compares two edges and returns a similarity score between 0.0 (no match)
         and 1.0 (perfect match).
         """
-        edge1.normalize()
-        edge2.normalize()
+        #edge1.normalize()
+        #edge2.normalize()
         if (
             (edge1.type == edge2.type)
             or (edge1.type == EdgeType.OUTER)
@@ -33,16 +34,29 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
             return score
 
         # Step 1: Create binary masks
-        if edge1.edge_window is None:
-            mask1: NDArray[np.uint8] = self.to_binary_mask(edge1)
-            edge1.edge_window = self.extract_edge_window_from_mask(
+        # if edge1.edge_window is None:
+        #     mask1: NDArray[np.uint8] = self.to_binary_mask(edge1)
+        #     edge1.edge_window = self.extract_edge_window_from_mask(
+        #         mask1, edge1, self.max_height, self.max_length
+        #     )
+        # if edge2.edge_window is None:
+        #     mask2: NDArray[np.uint8] = self.to_binary_mask(edge2)
+        #     edge2.edge_window = self.extract_edge_window_from_mask(
+        #         mask2, edge2, self.max_height, self.max_length
+        #     )
+        mask1: NDArray[np.uint8] = self.to_binary_mask(edge1)
+        edge1.edge_window = self.extract_edge_window_from_mask(
                 mask1, edge1, self.max_height, self.max_length
             )
-        if edge2.edge_window is None:
-            mask2: NDArray[np.uint8] = self.to_binary_mask(edge2)
-            edge2.edge_window = self.extract_edge_window_from_mask(
-                mask2, edge2, self.max_height, self.max_length
-            )
+        mask2: NDArray[np.uint8] = self.to_binary_mask(edge2)
+        edge2.edge_window = self.extract_edge_window_from_mask(
+            mask2, edge2, self.max_height, self.max_length
+        )
+        cv2.imwrite(f"mask_{edge1.piece_id}.png", mask1)
+        cv2.imwrite(f"mask_{edge2.piece_id}.png", mask2)
+        cv2.imwrite(f"window_{edge1.piece_id}.png", edge1.edge_window)
+        cv2.imwrite(f"window_{edge2.piece_id}.png", edge2.edge_window)
+
         # Step 3: Rotate edge 2 by 180°
         rot_center = (
             edge2.edge_window.shape[1] // 2,
@@ -56,12 +70,15 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
             flags=cv2.INTER_NEAREST,
             borderValue=(0, 0, 0),
         )
+        cv2.imwrite(f"rotated_mask2_{edge2.piece_id}.png", rotated_mask2)
 
         # Step 4: XOR comparison
         xor_result = cv2.bitwise_xor(edge1.edge_window, rotated_mask2)
+        cv2.imwrite(f"xor_{edge1.piece_id}_{edge2.piece_id}.png", xor_result)
 
         # Step 5: Calculate score from a cropped center window
         cropped_xor_result = self.crop_center_window(xor_result, edge1, edge2)  # type: ignore
+        cv2.imwrite(f"cropped_xor_{edge1.piece_id}_{edge2.piece_id}.png", cropped_xor_result)
 
         total_pixels = cropped_xor_result.size
         mismatched_pixels = np.count_nonzero(cropped_xor_result)
@@ -75,6 +92,8 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         if edge.piece_id is None:
             raise ValueError("Edge is not associated with a PuzzlePiece.")
         # Temporary debugging fix for image path
+        piece = [piece for piece in self.puzzle if piece.id == edge.piece_id][0]
+
         img = [piece for piece in self.puzzle if piece.id == edge.piece_id][0].image_data
         if img is None:
             raise ValueError("Puzzle piece doesn't have image data.")
@@ -88,7 +107,7 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
         _, mask = cv2.threshold(gray, 41, 255, cv2.THRESH_BINARY)  # type: ignore
 
-        return mask  # type: ignore
+        return mask
 
     @staticmethod
     def extract_edge_window_from_mask(
@@ -143,8 +162,23 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
 
         m = cv2.getPerspectiveTransform(src_quad, dst_quad)
         warped = cv2.warpPerspective(mask, m, output_size, flags=cv2.INTER_NEAREST)
+        # Nach dem warpen:
+        if warped.ndim == 2 or (warped.ndim == 3 and warped.shape[2] == 1):
+            warped_bgr = cv2.cvtColor(warped, cv2.COLOR_GRAY2BGR)
+        else:
+            warped_bgr = warped.copy()  # Ist schon BGR
 
-        return warped  # type: ignore
+        h, w = warped_bgr.shape[:2]
+        center_x = w // 2
+        center_y = h // 2
+
+        cv2.line(warped_bgr, (0, center_y), (w - 1, center_y), (0, 0, 255), 2)  # horizontal
+        cv2.line(warped_bgr, (center_x, 0), (center_x, h - 1), (0, 0, 255), 2)  # vertikal
+
+        cv2.imwrite(f"window_farbe_{edge.piece_id}.png", warped_bgr)
+
+        # Für Rückgabe:
+        return warped
 
     @staticmethod
     def _horizontal_mirror(points: List[Tuple[float, float]], height: int) -> NDArray[np.int32]:
@@ -203,6 +237,22 @@ class ImageBitmapEdgeMatcher(EdgeMatcher):
         result[mask == 0] = 255  # make background white
         cv2.polylines(mask, [hull], isClosed=False, color=(255, 0), thickness=2)
         cv2.polylines(mask, [hull], isClosed=False, color=(0, 255), thickness=1)
+
+        if result.ndim == 2 or (result.ndim == 3 and result.shape[2] == 1):
+            result_vis = cv2.cvtColor(result, cv2.COLOR_GRAY2BGR)
+        else:
+            result_vis = result.copy()
+
+        # 1. Die Kontur der Kante einzeichnen (z.B. von edge1)
+        #    (alle Punkte entlang der Kante, als geschlossene rote Linie)
+        contour_points = np.array([(int(pt.x), int(pt.y + y_offset)) for pt in edge1.get_points()], dtype=np.int32)
+        cv2.polylines(result_vis, [contour_points], isClosed=False, color=(0, 0, 255), thickness=2)  # rot
+
+        # 2. Die konvexe Hülle (Hull) einzeichnen
+        cv2.polylines(result_vis, [hull], isClosed=True, color=(0, 0, 255), thickness=2)  # rot
+
+        # 3. Bild abspeichern (z.B. mit den Edge-IDs als Namen)
+        cv2.imwrite(f"hull_and_edge_{edge1.piece_id}_{edge2.piece_id}.png", result_vis)
         return result
 
     def crop_center_window(
