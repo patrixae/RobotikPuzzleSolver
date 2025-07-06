@@ -39,4 +39,4 @@ class HausdorffEdgeMatcher(EdgeMatcher):
         distance: float = self.hausdorff_distance_extractor.computeDistance(
             anchor_points, fixture_points
         )
-        return distance
+        return 1 / (1 + distance)

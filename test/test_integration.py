@@ -23,6 +23,9 @@ class TestIntegration(unittest.TestCase):
     def test_integration_euclidean(self):
         self._run_test([EdgeMatchingAlgorithm.EUCLIDEAN], "integration_test_euclidean")
 
+    def test_integration_frechet(self):
+        self._run_test([EdgeMatchingAlgorithm.FRECHET], "integration_test_frechet")
+
     def solve(self, puzzle: Puzzle, algorithms: list[EdgeMatchingAlgorithm]) -> list[list[PuzzlePiece]]:
         normalized_puzzle = puzzle.get_normalize()
         edge_matcher = CompositeEdgeMatcher(algorithms, normalized_puzzle)
@@ -39,7 +42,7 @@ class TestIntegration(unittest.TestCase):
         )
         return solver.solve()
 
-    def _run_test(self, algorithms:list[EdgeMatchingAlgorithm], test_name: str):
+    def _run_test(self, algorithms: list[EdgeMatchingAlgorithm], test_name: str):
         puzzle = get_puzzle_104()
         og_puzzle = deepcopy(puzzle)
         solved_puzzle = self.solve(puzzle, algorithms)
@@ -48,4 +51,3 @@ class TestIntegration(unittest.TestCase):
         piece_placer = LinProgPiecePlacer(og_puzzle)
         placed_pieces = piece_placer.generate_piece_positions(solved_puzzle)
         plot_placed_puzzle(placed_pieces, og_puzzle.pieces, test_name)
-
